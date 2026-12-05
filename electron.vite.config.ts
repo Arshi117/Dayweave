@@ -3,6 +3,7 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import { readdirSync, readFileSync } from 'node:fs'
 import type { Plugin, UserConfig } from 'vite'
+import { rendererCsp } from './src/shared/csp'
 
 // Some Chinese teaching-system PDFs refer to standard CJK fonts instead of
 // embedding them. Keep PDF.js character maps and font resources fully offline.
@@ -24,10 +25,23 @@ const pdfResourcePlugin: Plugin = {
   },
 }
 
+// Inject the renderer Content-Security-Policy (ADR 0004). The dev server gets
+// the same policy plus the allowances Vite's HMR needs; builds get the strict one.
+let cspDevServerOrigin: string | undefined
+const cspPlugin: Plugin = {
+  name: 'dayweave-csp',
+  configResolved(config) {
+    cspDevServerOrigin = config.command === 'serve' ? `http://${config.server.host || '127.0.0.1'}:${config.server.port || 5173}` : undefined
+  },
+  transformIndexHtml() {
+    return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: rendererCsp({ devServerOrigin: cspDevServerOrigin }) }, injectTo: 'head-prepend' }]
+  },
+}
+
 export const rendererConfig: UserConfig = {
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-  plugins: [react(), pdfResourcePlugin],
+  plugins: [react(), pdfResourcePlugin, cspPlugin],
 }
 
 export default defineConfig({
