@@ -23,7 +23,8 @@ export function initLogging(directory: string): string {
 }
 
 export function formatRecord(level: LogLevel, event: string, fields: Record<string, unknown> = {}, now = new Date()): LogRecord {
-  const safe = redactFields(fields) as Record<string, unknown>
+  const { time: _time, level: _level, event: _event, ...safe } = redactFields(fields) as Record<string, unknown>
+  // Reserved keys always describe the record itself, never a caller's field.
   return { time: now.toISOString(), level, event, ...safe }
 }
 

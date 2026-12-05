@@ -216,7 +216,7 @@ export class FocusWindow {
     })
     // Renderer warnings and errors are otherwise invisible in packaged builds.
     window.webContents.on('console-message', event => {
-      if (event.level === 'warning' || event.level === 'error') log.warn('renderer.console', { level: event.level, message: event.message, source: event.sourceId, line: event.lineNumber })
+      if (event.level === 'warning' || event.level === 'error') log.warn('renderer.console', { consoleLevel: event.level, message: event.message, source: event.sourceId, line: event.lineNumber })
     })
     if (process.env.ELECTRON_RENDERER_URL) {
       const url = new URL(process.env.ELECTRON_RENDERER_URL)
