@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Check, RefreshCw } from 'lucide-react'
 import type { GoogleCalendarState } from '../../../shared/google-calendar'
+import { SourceNameEditor } from './SourceNameEditor'
 
-interface Props { state: GoogleCalendarState; onState: (state: GoogleCalendarState) => void }
-export function GoogleConnection({ state, onState }: Props) {
+interface Props { state: GoogleCalendarState; onState: (state: GoogleCalendarState) => void; name?: string; onRename: (name: string) => boolean }
+export function GoogleConnection({ state, onState, name = 'Google 日历', onRename }: Props) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [selection, setSelection] = useState<string[]>([])
@@ -25,7 +26,7 @@ export function GoogleConnection({ state, onState }: Props) {
   const busy = pending || state.refreshing || state.authorizing
   const visibleError = error || state.error || (!state.configured ? '此版本暂时无法连接 Google 账号，请更新应用。' : selection.length > 20 ? '最多选择 20 本日历。' : '')
   return <section className="google-connection" aria-label="Google 账号连接">
-    <div className="google-connection-heading"><CalendarDays size={14} /><strong>Google 日历</strong>{state.connected && <span><Check size={11} />已连接 · 只读</span>}</div>
+    <div className="google-connection-heading source-name-heading"><CalendarDays size={14} /><strong title={name}>{name}</strong>{state.connected && <><SourceNameEditor name={name} disabled={pending || state.authorizing} onSave={onRename} /><span><Check size={11} />已连接 · 只读</span></>}</div>
       {state.authorizing ? <div className="google-auth-wait" role="status"><span>请在系统浏览器完成登录授权…</span><button onClick={() => { void action('cancel') }}>取消</button></div>
         : !state.connected || state.reconnectRequired ? <button className="google-connect-button" disabled={busy || !state.configured} onClick={() => { void action('connect') }}>{state.reconnectRequired ? '重新授权 Google 账号' : '连接 Google 账号'}</button> : null}
       {state.connected && <>

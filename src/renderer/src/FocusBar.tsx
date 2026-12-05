@@ -8,6 +8,7 @@ import { ImportConnections } from './components/ImportConnections'
 import { EMPTY_GOOGLE, type GoogleCalendarState } from '../../shared/google-calendar'
 import { combinedImports, EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION, type MicrosoftTodoState } from '../../shared/imports'
 import type { CalendarLinksState } from '../../shared/import-links'
+import { calendarLinkName, SOURCE_NAMES_KEY, sourceNameError, sourceNamesFromStorage } from '../../shared/source-names'
 import { FocusTasks, taskDeadline } from './components/FocusTasks'
 import { dateKey } from './calendar'
 import { AppearancePicker } from './components/AppearancePicker'
@@ -61,12 +62,13 @@ export function FocusBar() {
   const [ticktick, setTickTick] = useState<SubscriptionSnapshot>(EMPTY_SUBSCRIPTION)
   const [microsoft, setMicrosoft] = useState<MicrosoftTodoState>(EMPTY_MICROSOFT)
   const [links, setLinks] = useState<CalendarLinksState>({ sources: [], error: '' })
+  const [sourceNames, setSourceNames] = useState(() => sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(() => { const saved = read<unknown>(TASK_KEY, null); return typeof saved === 'string' ? saved : null })
   const [syncOpen, setSyncOpen] = useState(false)
   const [connectionTarget, setConnectionTarget] = useState('home')
   const hints = useFirstUseHints()
   const [completionHint, setCompletionHint] = useState(false)
-  const activeFeed = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources), [google, feed, ticktick, microsoft, links.sources])
+  const activeFeed = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames), [google, feed, ticktick, microsoft, links.sources, sourceNames])
   const [feedLoaded, setFeedLoaded] = useState(false)
   const [settings, setSettings] = useState(false)
   const [appearance, setAppearance] = useState(readAppearance)
@@ -82,22 +84,6 @@ export function FocusBar() {
   function collapse() { resetDetails(); if (placement.menuBar) window.focusControls?.hide() }
   function openCalendar() { setExpanded(true); setCalendar(true); setSettings(false); setAppearanceOpen(false); setSyncOpen(false) }
   function openConnections(id = 'home') { setConnectionTarget(id); setExpanded(true); setSettings(true); setCalendar(false); setAppearanceOpen(false); setSyncOpen(false) }
-  useEffect(() => {
-    function dismissOutside() {
-      if (document.querySelector('dialog[open], [aria-modal="true"]')) return
-      if (calendar) setCalendar(false)
-      else if (expanded) collapse()
-    }
-    function backgroundPointerDown(event: globalThis.PointerEvent) {
-      if (event.button !== 0 || !(event.target instanceof Element)) return
-      // The shared window also covers transparent space beside the shorter
-      // panel. Treat that space as desktop, rather than swallowing its clicks.
-      if (!event.target.closest('.focus-strip, .focus-details, .focus-calendar-panel, .first-use-hint')) dismissOutside()
-    }
-    const off = window.focusControls?.onOutsideClick?.(dismissOutside)
-    document.addEventListener('pointerdown', backgroundPointerDown, true)
-    return () => { off?.(); document.removeEventListener('pointerdown', backgroundPointerDown, true) }
-  }, [calendar, expanded, placement.menuBar])
   useEffect(() => { if (expanded) hints.dismiss('pull') }, [expanded])
   useEffect(() => {
     if (expanded || hints.seen.move) return
@@ -167,6 +153,13 @@ export function FocusBar() {
     catch { setError('本次操作未保存，请重试。'); return false }
   }
   function changeSession(next: FocusSession | null) { if (persist(SESSION_KEY, next)) setSession(next) }
+  function renameSource(id: string, name: string) {
+    if (sourceNameError(name)) return false
+    const next = { ...sourceNames, [id]: name.trim() }
+    if (!persist(SOURCE_NAMES_KEY, next)) return false
+    setSourceNames(next)
+    return true
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     const refreshClock = () => setNow(Date.now())
@@ -177,6 +170,7 @@ export function FocusBar() {
       if (event.key === TASK_COMPLETION_KEY || event.key === null) setTaskCompletion(readTaskCompletion())
       if (event.key === TASK_KEY || event.key === null) { const saved = read<unknown>(TASK_KEY, null); setSelectedTaskId(typeof saved === 'string' ? saved : null) }
       if (event.key === APPEARANCE_KEY || event.key === null) setAppearance(readAppearance())
+      if (event.key === SOURCE_NAMES_KEY || event.key === null) setSourceNames(sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
     }
     window.addEventListener('storage', sync)
     window.addEventListener('focus', refreshClock)
@@ -254,12 +248,12 @@ export function FocusBar() {
     else setLinks(await api.refreshCalendarLink(id))
   }
   const syncSources: SyncSource[] = []
-  const addSyncSource = (id: string, name: string, state: Pick<SyncSource, 'lastSynced' | 'refreshing' | 'error' | 'reconnectRequired' | 'file'>) => syncSources.push({ id, name, ...state, retry: () => retrySource(id) })
+  const addSyncSource = (id: string, name: string, state: Pick<SyncSource, 'lastSynced' | 'refreshing' | 'error' | 'reconnectRequired' | 'file'>) => syncSources.push({ id, name: sourceNames[id] || name, ...state, retry: () => retrySource(id) })
   if (google.connected || google.reconnectRequired || google.error) addSyncSource('google', 'Google 日历', google)
   if (feed.configured && !(google.connected && /(^|\.)google\.com$/i.test(feed.sourceLabel))) addSyncSource('legacy', feed.calendarName || '日历订阅', feed)
   if (ticktick.configured) addSyncSource('ticktick', ticktick.calendarName || 'TickTick', ticktick)
   if (microsoft.connected || microsoft.reconnectRequired || microsoft.error) addSyncSource('microsoft', 'Microsoft To Do', microsoft)
-  for (const source of links.sources) addSyncSource(source.id, source.snapshot.calendarName || (source.provider === 'ticktick' ? 'TickTick' : source.snapshot.sourceLabel), { ...source.snapshot, file: source.kind === 'file' })
+  for (const source of links.sources) addSyncSource(source.id, calendarLinkName(source), { ...source.snapshot, file: source.kind === 'file' })
   const syncProblem = syncSources.some(source => source.error || source.reconnectRequired)
   const syncBusy = syncSources.some(source => source.refreshing)
   const today = dateKey(new Date(now))
@@ -319,7 +313,7 @@ export function FocusBar() {
       {completionHint && !hints.seen.completion && <FirstUseHint kind="completion" onDismiss={() => { hints.dismiss('completion'); setCompletionHint(false) }} />}
       {appearanceOpen ? <AppearancePicker value={appearance} onChange={changeAppearance} /> : settings ? <div className="focus-settings">
         <ImportConnections key={connectionTarget} initialView={connectionTarget} google={google} feed={feed} ticktick={ticktick} microsoft={microsoft} links={links}
-          onGoogle={setGoogle} onFeed={setFeed} onTickTick={setTickTick} onMicrosoft={setMicrosoft} onLinks={setLinks} />
+          onGoogle={setGoogle} onFeed={setFeed} onTickTick={setTickTick} onMicrosoft={setMicrosoft} onLinks={setLinks} sourceNames={sourceNames} onRename={renameSource} />
       </div> : <>
         <div className="focus-main">
           {view.current ? <div className="focus-session is-current">
