@@ -28,6 +28,13 @@
   --ev-1: #3a332b; --ev-1-text: #f0d8bd; --ev-2: #2a3a31; --ev-2-text: #bfe6cf; --ev-3: #312f40; --ev-3-text: #d6cff5;
   color-scheme: dark;
 }
+[data-theme='silver'] {
+  --page: #e4e9ef; --surface: #f4f7fa; --raised: #ffffff; --sunken: #e9eef4; --hover: #5d7eaf14;
+  --text: #2f3b4c; --muted: #6b7a8e; --faint: #aab5c3; --accent: #5d7eaf; --accent-soft: #5d7eaf1f; --on-accent: #ffffff;
+  --glow: #6f9be0; --ok: #3f7a6a; --shadow-1: 0 1px 2px #172b450f, 0 4px 14px #172b4514; --shadow-2: 0 2px 6px #172b4512, 0 18px 40px #172b4521;
+  --ev-1: #dde6f2; --ev-1-text: #34507a; --ev-2: #dcebe6; --ev-2-text: #2f5f52; --ev-3: #e6e1f1; --ev-3-text: #54497a;
+  color-scheme: light;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--page); color: var(--text); font: 13px/1.5 var(--font); -webkit-font-smoothing: antialiased; transition: background var(--dur-base); }
@@ -54,12 +61,13 @@ section.block { margin-top: 44px; }
 .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .row.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .stage { position: relative; min-height: 330px; padding: 28px 20px 20px; border-radius: var(--radius-l); background: linear-gradient(160deg, color-mix(in srgb, var(--page) 70%, #a9c2d4) 0%, var(--page) 70%); overflow: hidden; }
+[data-theme='silver'] .stage { background: linear-gradient(160deg, #cbd8e6 0%, var(--page) 70%); }
 [data-theme='graphite'] .stage { background: linear-gradient(160deg, #1f2a2c 0%, var(--page) 75%); }
 .stage-label { position: absolute; left: 20px; bottom: 16px; right: 20px; color: var(--muted); font-size: 12px; }
 .stage-label strong { color: var(--text); font-weight: 600; margin-right: 6px; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0 0 16px; color: var(--muted); font-size: 12px; }
 .controls input[type=range] { width: 180px; accent-color: var(--accent); }
-.pill-btn { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-1); color: var(--text); font-size: 12px; }
+.pill-btn { white-space: nowrap; padding: 6px 12px; border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-1); color: var(--text); font-size: 12px; }
 @media (max-width: 980px) { .row.three, .row.two { grid-template-columns: 1fr; } }
 
 /* ---------- S1: the card ---------- */
@@ -75,9 +83,9 @@ section.block { margin-top: 44px; }
 .ring .track { stroke: var(--accent); stroke-opacity: 0; stroke-width: 1.5; }
 .ring .glow { stroke: var(--glow); stroke-width: 6; filter: blur(5px); opacity: .55; }
 .ring .core { stroke: var(--glow); stroke-width: 1.6; opacity: .95; }
-.card.is-done .ring .glow { animation: halo 900ms var(--ease) forwards; }
+.is-done .ring .glow { animation: halo 900ms var(--ease) forwards; }
 @keyframes halo { 0% { opacity: .55; } 40% { opacity: 1; stroke-width: 12; } 100% { opacity: 0; stroke-width: 14; } }
-.card.is-done .ring .core { animation: fade-out 900ms 500ms var(--ease) forwards; }
+.is-done .ring .core { animation: fade-out 900ms 500ms var(--ease) forwards; }
 @keyframes fade-out { to { opacity: 0; } }
 .glyph .clock, .glyph .check { position: absolute; transition: transform var(--dur-slow) var(--ease), opacity var(--dur-base); }
 .glyph .check { opacity: 0; transform: scale(.4) rotate(-30deg); color: var(--ok); }
@@ -87,7 +95,7 @@ section.block { margin-top: 44px; }
 .card.is-done .title { color: var(--muted); }
 
 /* D1 (a) flip */
-.flip { perspective: 900px; width: 240px; margin: 0 auto; }
+.flip { position: relative; perspective: 900px; width: 240px; margin: 0 auto; }
 .flip .card { transition: transform var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); transform-style: preserve-3d; height: 56px; margin: 0; }
 .flip.is-open .card { transform: rotateY(180deg); height: 176px; }
 .flip .front, .flip .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--radius-m); }
@@ -159,6 +167,9 @@ section.block { margin-top: 44px; }
 .source-more input { flex: 1 1 100%; height: 30px; padding: 0 9px; border: 0; border-radius: 9px; background: var(--raised); color: var(--text); font: inherit; }
 .mini { padding: 5px 10px; border-radius: 8px; background: var(--raised); font-size: 12px; }
 .mini.danger { color: #b45a3c; }
+.switch { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 8px; background: var(--raised); font-size: 12px; }
+.switch::before { content: ''; width: 26px; height: 16px; border-radius: 8px; background: var(--faint); box-shadow: inset -10px 0 0 2px var(--faint), inset 0 0 0 2px var(--faint), inset 10px 0 0 6px var(--raised); transition: background var(--dur-fast), box-shadow var(--dur-base) var(--ease); }
+.switch[aria-checked='true']::before { background: var(--accent); box-shadow: inset 10px 0 0 2px var(--accent), inset 0 0 0 2px var(--accent), inset -10px 0 0 6px var(--raised); }
 .accounts { display: flex; gap: 8px; margin-top: 12px; }
 .accounts button { flex: 1; padding: 8px; border-radius: 12px; background: var(--sunken); font-size: 12px; color: var(--muted); }
 .accounts button:hover { color: var(--text); }
@@ -178,7 +189,7 @@ section.block { margin-top: 44px; }
 .tray-hint { margin-top: auto; color: var(--faint); font-size: 11px; padding: 0 4px; }
 .week { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; }
 .week-head { display: flex; align-items: center; gap: 6px; padding: 14px 16px 6px 20px; }
-.week-head h3 { margin: 0 10px 0 0; font-size: 17px; font-weight: 600; }
+.week-head h3 { white-space: nowrap; margin: 0 10px 0 0; font-size: 17px; font-weight: 600; }
 .week-head h3 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
 .week-head .grow { flex: 1; }
 .legend { display: flex; gap: 6px; }
@@ -208,10 +219,6 @@ section.block { margin-top: 44px; }
 .now { position: absolute; z-index: 3; height: 0; pointer-events: none; }
 .now::before { content: ''; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .now::after { content: ''; position: absolute; left: 4px; right: 0; top: -1px; height: 2px; border-radius: 2px; background: var(--accent); opacity: .5; }
-.confirm { position: absolute; z-index: 6; width: 210px; padding: 12px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow-2); font-size: 12px; }
-.confirm p { margin: 0 0 4px; font-weight: 600; font-size: 13px; }
-.confirm small { color: var(--muted); display: block; margin-bottom: 10px; }
-.confirm .actions { padding-top: 0; }
 .legend-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 
 /* ---------- S5: resize edge ---------- */
@@ -221,6 +228,17 @@ section.block { margin-top: 44px; }
 .edge::after { content: ''; position: absolute; top: 20%; bottom: 20%; left: 4px; width: 2px; border-radius: 2px; background: var(--accent); opacity: 0; transition: opacity var(--dur-fast); box-shadow: 0 0 8px var(--glow); }
 .edge:hover::after, .edge.is-active::after { opacity: .8; }
 
+/* ---------- S6: logo directions ---------- */
+.logos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.logo-card { padding: 22px; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow-1); }
+.logo-card h3 { margin: 0 0 4px; font-size: 15px; }
+.logo-card p { margin: 0 0 18px; color: var(--muted); font-size: 12px; min-height: 54px; }
+.lockup { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.lockup span { font-size: 26px; font-weight: 650; letter-spacing: -.4px; }
+.sizes { display: flex; align-items: flex-end; gap: 14px; padding: 14px; border-radius: 14px; background: var(--sunken); }
+.sizes.dark { background: #161a18; margin-top: 8px; }
+.mark { display: block; }
+@media (max-width: 980px) { .logos { grid-template-columns: 1fr; } }
 .decision { margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-1); }
 .decision b { color: var(--accent); }
 footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
@@ -248,6 +266,7 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
   <div class="seg" role="group" aria-label="外观">
     <button aria-pressed="true" data-theme-btn="paper">纸感</button>
     <button aria-pressed="false" data-theme-btn="graphite">深色</button>
+    <button aria-pressed="false" data-theme-btn="silver">冷灰</button>
   </div>
 </div>
 
@@ -255,38 +274,24 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
 
 <!-- ============ S1 ============ -->
 <section class="block">
-  <header><h2>1 · 悬浮卡片与进度光</h2><span class="tag">F1 F3 F4 · 选 D1</span></header>
-  <p class="lead">长胶囊改为紧凑卡片。进度不再是顶部细线，而是一道沿卡片边缘流动的柔光，走完一圈后收成对勾并短暂高亮。整张卡片都可以拖动；单击（移动不超过 4px）才打开详情，两种手势不再冲突。</p>
+  <header><h2>1 · 悬浮卡片与进度光</h2><span class="tag">F1 F3 F4 · D1 = 翻转</span></header>
+  <p class="lead">长胶囊改为紧凑卡片，正面只显示名称，不显示倒计时：剩余时间由沿卡片边缘流动的柔光表示，走完一圈后收成对勾并短暂高亮。整张卡片都可以拖动；单击（移动不超过 4px）翻到背面看详情，两种手势不再冲突。</p>
   <div class="controls">
     <label>已过去 <input id="progress" type="range" min="0" max="100" value="38"> <span id="progress-out">38%</span></label>
     <button class="pill-btn" id="finish">演示完成</button>
     <button class="pill-btn" id="reset">重置</button>
   </div>
-  <div class="row three">
-    <div class="stage">
+  <div class="row two">
+    <div class="stage" style="min-height:300px">
       <div class="flip" id="flip">
         <div class="card" data-card>
-          <div class="front"><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div></div>
-          <div class="back"><strong>课程复习</strong><p class="detail-meta">20:45 — 21:30 · 还剩 27 分钟</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div>
+          <div class="front"><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span></div></div>
+          <div class="back"><strong>课程复习</strong><p class="detail-meta">20:45 — 21:30</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div>
         </div>
       </div>
-      <p class="stage-label"><strong>D1 (a) 点击翻转</strong>正面看时间，翻到背面看详情和操作；再点标题翻回。</p>
+      <p class="stage-label"><strong>点卡片翻转</strong>正面只有名称和进度光；背面是时间、下一项和操作，再点一下翻回。</p>
     </div>
-    <div class="stage">
-      <div class="tabbed" id="tabbed">
-        <div class="card" data-card><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div></div>
-        <div class="drawer"><div class="inner"><p class="detail-meta" style="margin:0">20:45 — 21:30</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div></div>
-        <button class="pull-tab" aria-label="拉开详情"><svg class="i"><use href="#down"/></svg></button>
-      </div>
-      <p class="stage-label"><strong>D1 (b) 书签拉手</strong>卡片下方一个明显的书签，点击或下拉像拉窗帘一样拉出详情。</p>
-    </div>
-    <div class="stage">
-      <div class="grow-card" id="grow">
-        <div class="card" data-card><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div>
-          <div class="more"><p class="detail-meta" style="margin:0">20:45 — 21:30</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div></div>
-      </div>
-      <p class="stage-label"><strong>D1 (c) 原地展开</strong>点击卡片向下长高，内容在同一张卡片里出现，不翻转。</p>
-    </div>
+    <div class="before-after"><span>现在（改版前）：长胶囊 + 顶部细进度线 + 倒计时</span><img src="../../evidence/dw-003-before/paper-03-strip.png" alt="改版前的悬浮条"></div>
   </div>
 </section>
 
@@ -308,7 +313,7 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
             <div class="menu-group"><span>外观</span><div class="swatches">
               <button class="swatch paper" aria-pressed="true" data-theme-btn="paper" aria-label="纸感留白"></button>
               <button class="swatch graphite" aria-pressed="false" data-theme-btn="graphite" aria-label="专注深色"></button>
-              <button class="swatch silver" aria-pressed="false" aria-label="冷灰（待定 D2）"></button>
+              <button class="swatch silver" aria-pressed="false" data-theme-btn="silver" aria-label="冷灰悬浮"></button>
             </div></div>
           </div>
         </div>
@@ -335,9 +340,9 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
         <div class="panel-body">
           <div class="add-field"><input placeholder="粘贴日程链接（https://…）" aria-label="日程链接"><button>添加</button><button aria-label="导入文件" style="padding:0 9px"><svg class="i"><use href="#file"/></svg></button></div>
           <div class="sources" id="sources">
-            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#d8a47c"></span><span class="name">学校课表</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="学校课表" aria-label="名称"><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
-            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#8fb79c"></span><span class="name">Google 日历</span><small>5 分钟前</small></button><div class="source-more"><div><div class="inner"><input value="Google 日历" aria-label="名称"><button class="mini">选择日历</button><button class="mini">现在更新</button><button class="mini danger">断开</button></div></div></div></div>
-            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#a99bd3"></span><span class="name">TickTick</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="TickTick" aria-label="名称"><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#d8a47c"></span><span class="name">学校课表</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="学校课表" aria-label="名称"><button class="switch" role="switch" aria-checked="true">在日历中显示</button><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#8fb79c"></span><span class="name">Google 日历</span><small>5 分钟前</small></button><div class="source-more"><div><div class="inner"><input value="Google 日历" aria-label="名称"><button class="switch" role="switch" aria-checked="true">在日历中显示</button><button class="mini">选择日历</button><button class="mini">现在更新</button><button class="mini danger">断开</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#a99bd3"></span><span class="name">TickTick</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="TickTick" aria-label="名称"><button class="switch" role="switch" aria-checked="false">在日历中显示</button><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
             <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#86a9cf"></span><span class="name">Microsoft To Do</span><small><span class="dot warn" style="display:inline-block;margin-right:4px"></span>需重新登录</small></button><div class="source-more"><div><div class="inner"><button class="mini">重新登录</button><button class="mini danger">断开</button></div></div></div></div>
           </div>
           <div class="accounts"><button>+ Google 账号</button><button>+ 微软账号</button></div>
@@ -350,8 +355,8 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
 
 <!-- ============ S4 ============ -->
 <section class="block">
-  <header><h2>4 · 日历：周视图优先，拖任务进时段</h2><span class="tag">F8 · 选 D3</span></header>
-  <p class="lead">打开就是整周。顶部只有一行：周次、前后翻页、今天、来源标签。待办放在左侧托盘里（可收起），把任务拖到某天某个时段，原地确认就保存为本机日程。没有表格线：用整点的明暗交替和今天的底色区分。</p>
+  <header><h2>4 · 日历：周视图优先，拖任务进时段</h2><span class="tag">F8 · D3 = 在连接里控制</span></header>
+  <p class="lead">打开就是整周。顶部只有一行：周次、前后翻页、今天。待办放在左侧托盘里（可收起），把任务拖到某天某个时段，松手即保存为本机日程，不弹任何提示；原应用里的待办不变。没有表格线：用整点的明暗交替和今天的底色区分。</p>
   <div class="controls"><button class="pill-btn" id="tray-toggle">收起/展开待办托盘</button><span>试试把左侧任务拖进格子里。</span></div>
   <div class="cal" id="cal">
     <aside class="tray">
@@ -368,17 +373,12 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
         <button class="icon-btn" aria-label="下一周"><svg class="i"><use href="#right"/></svg></button>
         <button class="pill-btn" style="box-shadow:none;background:var(--sunken)">今天</button>
         <div class="grow"></div>
-        <div class="legend" aria-label="显示哪些来源（D3 a）">
-          <button aria-pressed="true"><span class="chip-color" style="background:#d8a47c"></span>学校课表</button>
-          <button aria-pressed="true"><span class="chip-color" style="background:#8fb79c"></span>Google</button>
-          <button aria-pressed="true"><span class="chip-color" style="background:#a99bd3"></span>本机</button>
-        </div>
       </div>
       <div class="days" id="days"></div>
       <div class="grid-scroll" id="grid-scroll"><div class="grid" id="grid"></div></div>
     </div>
   </div>
-  <p class="legend-note">D3 (a) 如上：来源在日历顶部用彩色标签显示/隐藏。D3 (b)：日历里不放筛选，只在“连接与导入”里关掉某个来源。</p>
+  <p class="legend-note">D3 = 只在“连接与导入”里控制：每个来源展开后有“在日历中显示”开关，日历本身不放筛选。</p>
 </section>
 
 <!-- ============ S5 ============ -->
@@ -387,19 +387,31 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
   <p class="lead">卡片边缘有看不见的感应区；鼠标靠近时光标变成双向箭头，边缘亮起一小段柔光，拖动时保持亮起。</p>
   <div class="stage" style="min-height:180px">
     <div class="resizable" id="resizable">
-      <div class="card" style="width:100%"><div class="card-face"><span class="glyph"><svg class="i"><use href="#clock"/></svg></span><span class="title">课程复习</span><span class="count">27<small>:41</small></span></div></div>
+      <div class="card" style="width:100%"><div class="card-face"><span class="glyph"><svg class="i"><use href="#clock"/></svg></span><span class="title">课程复习</span></div></div>
       <span class="edge l" data-edge="-1"></span><span class="edge r" data-edge="1"></span>
     </div>
   </div>
 </section>
 
+<!-- ============ S6 ============ -->
 <section class="block">
-  <header><h2>需要你选择</h2></header>
-  <div class="decision"><b>D1</b> 卡片怎么打开详情：(a) 点击翻转 · (b) 书签拉手 · (c) 原地展开</div>
-  <div class="decision"><b>D2</b> 外观：保留三种 · 只留浅色和深色（草图里冷灰暂时没有做）</div>
-  <div class="decision"><b>D3</b> 日历来源筛选：(a) 日历顶部彩色标签 · (b) 只在连接与导入里</div>
-  <div class="decision"><b>D4</b> Logo：你来设计 · 我先出 2–3 个方向</div>
-  <div class="decision"><b>D5</b> 顺序：按计划 S1→S6 · 日历（S4）提前</div>
+  <header><h2>6 · Logo 方向</h2><span class="tag">F12 · D4</span></header>
+  <p class="lead">要求：醒目、极简、一看就是时间规划工具。三个方向都是“深色圆角方块 + 一个粗图形 + 一点暖色”，没有细线，16 px 也能认出来。下面依次是大图、64/32/24/16 px，以及深色背景上的反色版本。</p>
+  <div class="logos">
+    <div class="logo-card"><h3>A · 进度环</h3><p>一圈快走完的进度环，和卡片边缘的进度光是同一个意象：时间在走，事情快做完。</p><div class="lockup"><svg class="mark" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fbf9f5" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#fbf9f5"/></svg><span>Dayweave</span></div><div class="sizes"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fbf9f5" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#fbf9f5"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fbf9f5" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#fbf9f5"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fbf9f5" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#fbf9f5"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="15" fill="none" stroke="#fbf9f5" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#fbf9f5"/></svg></div><div class="sizes dark"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#2b2c27" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#2b2c27"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#2b2c27" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#2b2c27"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#2b2c27" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#2b2c27"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="15" fill="none" stroke="#2b2c27" stroke-opacity=".22" stroke-width="7"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#e0a878" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="4.5" fill="#2b2c27"/></svg></div></div>
+    <div class="logo-card"><h3>B · D 字日程块</h3><p>字母 D 的内部放一个时间块，直接说“把一件事放进一天里”。最像品牌字标。</p><div class="lockup"><svg class="mark" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><span>Dayweave</span></div><div class="sizes"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg></div><div class="sizes dark"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#2b2c27"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#2b2c27"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#2b2c27"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#2b2c27"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/></svg></div></div>
+    <div class="logo-card"><h3>C · 完成钟</h3><p>一个圆形表盘，指针摆成对勾：守时，并且把事做完。最直白。</p><div class="lockup"><svg class="mark" width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="18" fill="#fbf9f5"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Dayweave</span></div><div class="sizes"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="18" fill="#fbf9f5"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="18" fill="#fbf9f5"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="18" fill="#fbf9f5"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b2c27"/><circle cx="32" cy="32" r="18" fill="#fbf9f5"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="sizes dark"><svg class="mark" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="18" fill="#2b2c27"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="18" fill="#2b2c27"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="18" fill="#2b2c27"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="mark" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f4efe6"/><circle cx="32" cy="32" r="18" fill="#2b2c27"/><path d="M24 33l6 6 11-14" fill="none" stroke="#e0a878" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+  </div>
+</section>
+
+<section class="block">
+  <header><h2>决定记录</h2></header>
+  <div class="decision"><b>D1</b> 已定：点击翻转（a）。正面只有名称和进度光，不显示倒计时。</div>
+  <div class="decision"><b>D2</b> 已定：保留三种外观（纸感、深色、冷灰），右上角可切换。</div>
+  <div class="decision"><b>D3</b> 已定：（b）只在“连接与导入”里用开关控制来源是否显示在日历中。</div>
+  <div class="decision"><b>D4</b> 待选：上面 A / B / C 三个 Logo 方向。</div>
+  <div class="decision"><b>D5</b> 待定：按计划 S1→S6，或日历（S4）提前。</div>
+  <div class="decision"><b>评论</b> 已处理：卡片不显示时间；拖待办进日历后直接保存，不弹提示。</div>
 </section>
 <footer class="notes">DW-003 S0 · 草图只用于选择方向，数值（尺寸、颜色、时长）会在正式实现时按真实窗口调整。</footer>
 </main>
@@ -419,12 +431,13 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
   for (const card of cards) {
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'ring'); svg.setAttribute('aria-hidden', 'true')
     for (const cls of ['track', 'glow', 'core']) { const r = document.createElementNS(ns, 'rect'); r.setAttribute('class', cls); r.setAttribute('pathLength', '100'); svg.append(r) }
-    card.prepend(svg)
+    const host = card.closest('.flip') || card
+    host.prepend(svg); card.ring = svg
   }
   const layoutRings = () => {
     for (const card of cards) {
       const w = card.offsetWidth + 2, h = card.offsetHeight + 2
-      card.querySelectorAll('.ring rect').forEach(r => { r.setAttribute('x', 1); r.setAttribute('y', 1); r.setAttribute('width', w - 2); r.setAttribute('height', h - 2); r.setAttribute('rx', 16); r.setAttribute('stroke-dasharray', '100 100') })
+      card.ring.querySelectorAll('rect').forEach(r => { r.setAttribute('x', 1); r.setAttribute('y', 1); r.setAttribute('width', w - 2); r.setAttribute('height', h - 2); r.setAttribute('rx', 16); r.setAttribute('stroke-dasharray', '100 100') })
     }
   }
   const progress = document.getElementById('progress'), out = document.getElementById('progress-out')
@@ -436,14 +449,14 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
     // Start at the top-left corner and travel clockwise.
     document.querySelectorAll('.ring rect').forEach(r => r.style.strokeDashoffset = String(100 - value))
   }
-  progress.addEventListener('input', () => { cards.forEach(c => c.classList.remove('is-done')); render(+progress.value) })
+  progress.addEventListener('input', () => { cards.forEach(c => { c.classList.remove('is-done'); c.closest('.flip')?.classList.remove('is-done') }); render(+progress.value) })
   const finish = () => {
     progress.value = 100; render(100)
-    setTimeout(() => cards.forEach(c => c.classList.add('is-done')), 620)
+    setTimeout(() => cards.forEach(c => { c.classList.add('is-done'); c.closest('.flip')?.classList.add('is-done') }), 620)
   }
   document.getElementById('finish').addEventListener('click', finish)
   document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', event => { event.stopPropagation(); finish() }))
-  document.getElementById('reset').addEventListener('click', () => { cards.forEach(c => c.classList.remove('is-done')); progress.value = 38; render(38) })
+  document.getElementById('reset').addEventListener('click', () => { cards.forEach(c => { c.classList.remove('is-done'); c.closest('.flip')?.classList.remove('is-done') }); progress.value = 38; render(38) })
 
   // A click (< 4px movement) toggles; a longer press-and-move would drag the window in the app.
   const clickOnly = (el, fn) => {
@@ -453,9 +466,6 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
   }
   const watchSize = el => new ResizeObserver(layoutRings).observe(el)
   const flip = document.getElementById('flip'); clickOnly(flip, () => flip.classList.toggle('is-open'))
-  const grow = document.getElementById('grow'); clickOnly(grow, () => grow.classList.toggle('is-open'))
-  const tabbed = document.getElementById('tabbed')
-  tabbed.querySelector('.pull-tab').addEventListener('click', () => tabbed.classList.toggle('is-open'))
   cards.forEach(watchSize)
   layoutRings(); render(+progress.value)
 
@@ -496,7 +506,7 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
   now.style.top = (0.95 * rowH) + 'px'; now.style.left = '0'; now.style.right = '0'; todaySlot.append(now)
   const scroller = document.getElementById('grid-scroll'); requestAnimationFrame(() => { scroller.scrollTop = (13 - firstHour) * rowH })
 
-  let dragging = null, confirmBox = null
+  let dragging = null
   document.querySelectorAll('.task').forEach(t => t.addEventListener('dragstart', e => { dragging = t; e.dataTransfer.setData('text/plain', t.dataset.title); e.dataTransfer.effectAllowed = 'move' }))
   grid.addEventListener('dragover', e => { const s = e.target.closest('.slot'); if (!s || !dragging) return; e.preventDefault(); grid.querySelectorAll('.is-over').forEach(o => o !== s && o.classList.remove('is-over')); s.classList.add('is-over') })
   grid.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('is-over') })
@@ -504,27 +514,20 @@ footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
     const s = e.target.closest('.slot'); if (!s || !dragging) return
     e.preventDefault(); s.classList.remove('is-over')
     const day = +s.dataset.day, hour = +s.dataset.hour, title = dragging.dataset.title, task = dragging
-    const ev = place(day, hour, hour + 1, title, 'c3', ' is-new')
-    confirmBox?.remove()
-    confirmBox = document.createElement('div'); confirmBox.className = 'confirm'
-    confirmBox.innerHTML = `<p>${title}</p><small>周${dayNames[day]} ${String(hour).padStart(2, '0')}:00 – ${String(hour + 1).padStart(2, '0')}:00 · 保存为本机日程，原应用的待办不变。</small><div class="actions"><button class="primary">保存</button><button>取消</button></div>`
-    // Anchor next to the dropped slot inside the scrolling grid, on the side with room.
-    confirmBox.style.left = (day >= 4 ? s.offsetLeft - 218 : s.offsetLeft + s.offsetWidth + 8) + 'px'
-    confirmBox.style.top = Math.max(4, s.offsetTop - 8) + 'px'
-    grid.append(confirmBox)
-    const [save, cancel] = confirmBox.querySelectorAll('button')
-    save.addEventListener('click', () => { task.remove(); confirmBox.remove(); confirmBox = null; ev.classList.remove('is-new') })
-    cancel.addEventListener('click', () => { ev.remove(); confirmBox.remove(); confirmBox = null })
+    place(day, hour, hour + 1, title, 'c3', ' is-new')
+    task.remove()
+    const count = document.querySelectorAll('.task').length
+    document.querySelector('.tray-head b').nextSibling.textContent = ' ' + count
     dragging = null
   })
   document.getElementById('tray-toggle').addEventListener('click', () => document.getElementById('cal').classList.toggle('tray-closed'))
-  document.querySelectorAll('.legend button').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))))
+  document.querySelectorAll('.switch').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'))))
 
   // ?demo opens every state at once for screenshots (scripts/capture-ui-preview.cjs).
   const demo = new URLSearchParams(location.search)
   if (demo.has('demo')) {
-    if (demo.get('demo') === 'graphite') setTheme('graphite')
-    flip.classList.add('is-open'); grow.classList.add('is-open'); tabbed.classList.add('is-open')
+    if (['graphite', 'silver'].includes(demo.get('demo'))) setTheme(demo.get('demo'))
+    flip.classList.add('is-open')
     moreBtn.click(); sources[1].querySelector('.source-row').click()
     requestAnimationFrame(() => {
       scroller.scrollTop = (13 - firstHour) * rowH

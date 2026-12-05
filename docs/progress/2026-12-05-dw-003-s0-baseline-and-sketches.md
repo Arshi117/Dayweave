@@ -1,8 +1,8 @@
 # DW-003 S0 Baseline screenshots and design sketches
 
 Date: 2026-12-05 · Branch: `claude/nifty-bose-8f0bdc` · Plan:
-`docs/plans/DW-003-design-revision.md` · Status: done locally, waiting for
-owner decisions D1–D5
+`docs/plans/DW-003-design-revision.md` · Status: done locally; D1–D3
+decided, D4 (logo) and D5 pending
 
 ## Goal
 
@@ -69,6 +69,24 @@ levels, a `glow` colour for progress. No `--line` token.
 - `.claude/launch.json` (local, untracked) defines the `ui-preview` and
   `design-sketches` servers for the desktop app's browser pane.
 
+## Owner review of the sketch (same day)
+
+Decisions: D1 = (a) flip; D2 = keep three appearances; D3 = (b) control in
+connections only; D4 = agent proposes a prominent, minimal logo for a
+time-planning tool. Comments drawn on the sketch: remove the countdown from
+the card; dropping a task into the calendar must not show any prompt.
+
+Sketch updated accordingly: only the flip variant remains, with no countdown
+(front or back); the edge light is drawn on the non-rotating wrapper so it no
+longer mirrors on the back face; silver theme added (toggle and popover
+swatch); calendar legend chips removed and a "在日历中显示" switch added to each
+expanded source; drop saves immediately and updates the tray count; new
+section 6 with logo directions A/B/C at 64/32/24/16 px on light and dark.
+Sketch captures re-taken in all three themes as JPEG (21 files, 1.9 MB;
+the capture script writes JPEG for sketch URLs and PNG for app states).
+Checked in the browser pane: no console errors; a simulated drop leaves no
+prompt and the tray shows 2 tasks.
+
 ## Next
 
-Owner chooses D1–D5 from the sketches; then S1 (or S4 if D5 says so).
+Owner picks a logo direction (D4) and the order (D5); then S1 or S4.

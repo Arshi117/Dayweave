@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); waiting for D1–D5, 2026-12-05 · Input:
+Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); D1–D3 decided, D4 logo choice and D5 pending, 2026-12-05 · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal
@@ -69,9 +69,10 @@ pass and the owner has looked at the screenshots.
   check mark and a short highlight, then settles.
 - Reshape the long capsule into a compact card (title, countdown); size stays
   user-resizable within new limits.
-- Expansion: one gesture only. Decision D1 picks either click-to-flip (card
-  turns to show details) or a visible pull tab ("curtain") that is not
-  confused with dragging. Remove the thin pull handle either way.
+- Expansion: click to flip (D1). A click is a press that moves less than
+  4 px; anything longer drags the window. Remove the thin pull handle. The
+  card face shows the title and edge light only; time range, next item and
+  actions are on the back.
 - Taskbar dock and Mac menu-bar presentations get the same card language
   without outlines (F11).
 - Checks: `npm run check`; `verify-calendar-imports.cjs` (uses `.focus-pill`
@@ -109,10 +110,10 @@ pass and the owner has looked at the screenshots.
   it at the default size.
 - One quiet header row: week label with previous/next, "today". Remove the
   separate date-range line and the "全部安排" select; source visibility moves
-  to colour chips in a compact legend or to connections (decision D3).
-- Tasks live in a slim tray (collapsed by default) from which they are dragged
-  into a day and time; drop creates the local event as today, confirm inline
-  instead of a dialog where possible.
+  to a per-source switch in connections (D3).
+- Tasks live in a slim tray (collapsible) from which they are dragged into a
+  day and time; the drop saves the local event immediately with no prompt
+  (owner comment). Undo is through editing or deleting the event.
 - Event inspection as a small popover next to the event, not a side panel.
 - Remove decorative grid lines; hours shown by alternating tone or ticks.
 - Checks: `npm run check`; existing calendar tests in `tests/`; new pure
@@ -133,15 +134,20 @@ pass and the owner has looked at the screenshots.
 - Checks: icon renders at 16/32/256 px; website demo walk-through matches the
   app; release notes in `CHANGELOG.md`.
 
-## Decisions needed from the owner
+## Decisions
 
-| ID | Question | Options |
+| ID | Question | Decision (owner, 2026-12-05) |
 | --- | --- | --- |
-| D1 | How does the card open details? | (a) click to flip, (b) visible pull tab, (c) click to expand downward without flip |
-| D2 | Keep three appearances? | keep all three / reduce to light + dark |
-| D3 | Where does the calendar source filter go? | legend chips in the drawer / only in connections |
-| D4 | Logo | owner designs / agent proposes 2–3 options |
-| D5 | Order | as above, or calendar (S4) right after S0 because it got the strongest criticism |
+| D1 | How does the card open details? | (a) Click to flip. The front shows only the title and the edge light; no countdown on the card. |
+| D2 | Keep three appearances? | Keep all three (paper, graphite, silver). |
+| D3 | Where does the calendar source filter go? | (b) Only in connections: a per-source "在日历中显示" switch; no filter in the calendar. |
+| D4 | Logo | Agent proposes directions; must be prominent and minimal for a time-planning tool. Three directions (A progress ring, B D with time block, C check clock) in the sketch, section 6. Choice pending. |
+| D5 | Order | Pending. |
+
+Owner comments on the S0 sketch, also binding for S1/S4:
+- No remaining-time countdown on the card face.
+- Dropping a task into the calendar saves it at once, with no confirmation
+  prompt; the source app's task is unchanged.
 
 ## Permissions and limits
 

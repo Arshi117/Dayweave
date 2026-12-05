@@ -26,7 +26,10 @@ async function open(url, width, height) {
   const save = async (name, selector) => {
     await pause(900)
     const rect = selector ? await run(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r && { x: Math.max(0, Math.floor(r.x) - 12), y: Math.max(0, Math.floor(r.y) - 12), width: Math.ceil(r.width) + 24, height: Math.ceil(r.height) + 24 } })()`) : undefined
-    writeFileSync(join(output, name + '.png'), (await win.webContents.capturePage(rect || undefined)).toPNG())
+    const image = await win.webContents.capturePage(rect || undefined)
+    // Sketch pages are large gradients: JPEG keeps evidence small; app captures stay PNG.
+    if (target) writeFileSync(join(output, name + '.jpg'), image.toJPEG(85))
+    else writeFileSync(join(output, name + '.png'), image.toPNG())
     console.log('saved', name)
   }
   return { win, run, pause, save }
