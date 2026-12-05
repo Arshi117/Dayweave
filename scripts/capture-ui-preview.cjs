@@ -1,0 +1,72 @@
+// Capture screenshots of the UI preview for design before/after records (DW-003).
+// Usage: start `npm run preview:ui` (port 5174), then
+//   npx electron scripts/capture-ui-preview.cjs <output-folder> [prefix query url]
+// e.g. ... out sketch-paper demo=paper http://localhost:5180/plans/DW-003-sketches/index.html
+// The url must be the last argument: Electron 38 on Windows exits with code 127
+// when an http(s) argument is followed by another argument.
+// Uses the preview's synthetic fixtures and an isolated temporary profile; it
+// never touches a real Dayweave profile. With a url other than the preview
+// (for example a design sketch), it saves one full-page capture.
+const { app, BrowserWindow } = require('electron')
+const { mkdirSync, mkdtempSync, writeFileSync } = require('node:fs')
+const { tmpdir } = require('node:os')
+const { join, resolve } = require('node:path')
+
+const output = resolve(process.argv[2] || 'ui-captures')
+const target = process.argv[5]
+app.commandLine.appendSwitch('user-data-dir', mkdtempSync(join(tmpdir(), 'dayweave-capture-')))
+const timeout = setTimeout(() => { console.error('capture timed out'); app.exit(1) }, 60000)
+
+async function open(url, width, height) {
+  const win = new BrowserWindow({ width, height, show: true, opacity: 0, focusable: false, skipTaskbar: true, webPreferences: { backgroundThrottling: false } })
+  win.setIgnoreMouseEvents(true) // invisible and click-through while capturing
+  await win.loadURL(url)
+  const run = code => win.webContents.executeJavaScript(code, true)
+  const pause = ms => new Promise(done => setTimeout(done, ms))
+  const save = async (name, selector) => {
+    await pause(900)
+    const rect = selector ? await run(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r && { x: Math.max(0, Math.floor(r.x) - 12), y: Math.max(0, Math.floor(r.y) - 12), width: Math.ceil(r.width) + 24, height: Math.ceil(r.height) + 24 } })()`) : undefined
+    writeFileSync(join(output, name + '.png'), (await win.webContents.capturePage(rect || undefined)).toPNG())
+    console.log('saved', name)
+  }
+  return { win, run, pause, save }
+}
+const clickLabel = label => `document.querySelector('[aria-label=${JSON.stringify(label)}]')?.click()`
+const clickText = text => `Array.from(document.querySelectorAll('button, summary')).find(node => node.textContent.trim().endsWith(${JSON.stringify(text)}))?.click()`
+
+app.on('window-all-closed', () => {}) // keep running between captures
+app.whenReady().then(async () => {
+  mkdirSync(output, { recursive: true })
+  try {
+    if (target) {
+      // One image per `section.block` (the design sketch layout); else the viewport.
+      const page = await open(target + (process.argv[4] && process.argv[4] !== '-' ? '?' + process.argv[4] : ''), 1360, 1000)
+      const prefix = process.argv[3] || 'sketch'
+      await page.pause(1200)
+      const count = await page.run(`document.querySelectorAll('section.block').length`)
+      if (!count) await page.save(prefix)
+      for (let index = 0; index < count; index++) {
+        await page.run(`(() => { const s = document.querySelectorAll('section.block')[${index}]; window.scrollTo(0, s.getBoundingClientRect().top + scrollY - 70) })()`)
+        await page.save(prefix + '-' + String(index + 1).padStart(2, '0'), `section.block:nth-of-type(${index + 1})`)
+      }
+    } else {
+      for (const appearance of ['paper', 'graphite']) {
+        const base = 'http://127.0.0.1:5174/?preview=1'
+        const page = await open(base, 1200, 820)
+        await page.run(`localStorage.setItem('dayweave.appearance.v1', JSON.stringify(${JSON.stringify(appearance)})); localStorage.setItem('dayweave.hints.seen.v1', JSON.stringify({ move: true, pull: true, completion: true, split: true }))`)
+        await page.win.loadURL(base); await page.pause(1200)
+        const shot = (name, selector = '.focus-shell') => page.save(appearance + '-' + name, selector)
+        await shot('01-connections-home')
+        await page.run(clickText('管理')); await shot('02-connections-manage')
+        await page.run(clickLabel('收起面板')); await shot('03-strip', '.focus-strip')
+        await page.run(clickLabel('拉开当前安排')); await page.pause(1200); await shot('04-details')
+        await page.run(clickLabel('同步状态')); await shot('05-sync-status')
+        await page.run(clickLabel('同步状态')); await page.run(clickLabel('切换外观')); await shot('06-appearance')
+        await page.win.loadURL(base); await page.pause(1200)
+        await page.run(clickLabel('展开日历')); await page.pause(1500); await shot('07-calendar', 'main')
+        page.win.destroy()
+      }
+    }
+    clearTimeout(timeout); app.exit(0)
+  } catch (error) { console.error(error); clearTimeout(timeout); app.exit(1) }
+})

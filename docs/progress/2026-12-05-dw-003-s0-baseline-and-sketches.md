@@ -1,0 +1,74 @@
+# DW-003 S0 Baseline screenshots and design sketches
+
+Date: 2026-12-05 · Branch: `claude/nifty-bose-8f0bdc` · Plan:
+`docs/plans/DW-003-design-revision.md` · Status: done locally, waiting for
+owner decisions D1–D5
+
+## Goal
+
+Record the current UI as a "before" set, then show the proposed direction as
+interactive sketches the owner can choose from. No production code changes.
+
+## Changes
+
+- `scripts/capture-ui-preview.cjs`: Electron capture tool. Without a URL it
+  walks the UI preview (`npm run preview:ui`, synthetic fixtures, temporary
+  profile) through 7 states in two appearances. With a URL it saves one image
+  per `section.block` of a sketch page. The window is shown at opacity 0,
+  unfocusable and click-through: hidden windows did not repaint after a large
+  layout change, so the calendar came out blank.
+- `docs/evidence/dw-003-before/`: 14 PNGs (paper and graphite: connections
+  home, source management, strip, details, sync status, appearance page,
+  calendar).
+- `docs/plans/DW-003-sketches/index.html`: one self-contained page (no
+  dependencies, not part of the build) with the proposed tokens and five
+  interactive sections:
+  1. Card with ambient edge progress and completion check, three D1 variants
+     (flip, pull tab, grow in place); click vs drag separated by a 4 px
+     threshold.
+  2. Detail panel with three header buttons; sync, connections and appearance
+     in one popover; appearance applies on click.
+  3. Connections as one list with in-place expansion and one "完成".
+  4. Week-first calendar: one header row, legend chips (D3 a), collapsible
+     task tray, drag a task into a slot and confirm in place, no grid lines.
+  5. Edge resize with no visible grip.
+  `?demo=paper|graphite` opens every state at once for screenshots.
+- `docs/evidence/dw-003-sketches/`: 12 PNGs, sections 1–6 in both themes.
+
+Proposed tokens (in the sketch's `:root`): spacing 4/8/12/16/24/32, radii
+10/16/22/pill, durations 140/240/420 ms with one easing, surface tones
+`page / surface / raised / sunken` instead of border colours, two shadow
+levels, a `glow` colour for progress. No `--line` token.
+
+## Evidence
+
+- `npm run check`: typecheck clean, 69/69 tests, build succeeded (no app code
+  changed).
+- Baseline: `npx electron scripts/capture-ui-preview.cjs
+  docs/evidence/dw-003-before` with the preview server on 5174.
+- Sketches: served with `npx vite docs --port 5180`, then
+  `npx electron scripts/capture-ui-preview.cjs docs/evidence/dw-003-sketches
+  paper demo=paper http://localhost:5180/plans/DW-003-sketches/index.html`
+  (and `graphite`). Every interactive state was also exercised in the browser
+  pane: flip/pull/grow open and close, popover theme switch, source row
+  expansion, task drag and drop with confirm.
+
+## Not covered
+
+- Native surfaces: Windows taskbar dock and the Mac menu bar cannot be shown
+  in the browser preview; the dock preview page rendered without the strip
+  and was left out. S1 will capture them on the real app.
+- The third appearance (冷灰/silver) has no sketch theme yet (D2).
+- In the flip variant the progress glow runs mirrored on the back face; to
+  fix in S1 if D1 = (a).
+
+## Findings
+
+- Electron 38 on Windows exits with code 127 when an `http(s)` argument is
+  followed by another argument; the capture script takes the URL last.
+- `.claude/launch.json` (local, untracked) defines the `ui-preview` and
+  `design-sketches` servers for the desktop app's browser pane.
+
+## Next
+
+Owner chooses D1–D5 from the sketches; then S1 (or S4 if D5 says so).

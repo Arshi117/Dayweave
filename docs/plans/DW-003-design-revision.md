@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: Draft for owner review, 2026-12-05 · Input:
+Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); waiting for D1–D5, 2026-12-05 · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal

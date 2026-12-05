@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayweave 改版草图</title>
+<!-- DW-003 S0 design sketch. Self-contained, not part of the app build.
+     Open directly in a browser. Tokens here are the proposal for the new look. -->
+<style>
+/* ---------- Proposed design tokens (P1: no decorative lines) ---------- */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-s: 10px; --radius-m: 16px; --radius-l: 22px; --radius-pill: 999px;
+  --dur-fast: 140ms; --dur-base: 240ms; --dur-slow: 420ms; --ease: cubic-bezier(.2,.75,.25,1);
+  --font: 'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+}
+[data-theme='paper'] {
+  --page: #ebe6de; --surface: #fbf9f5; --raised: #ffffff; --sunken: #f3efe8; --hover: #9b6d4c12;
+  --text: #34352f; --muted: #85867b; --faint: #b9b7ad; --accent: #9b6d4c; --accent-soft: #9b6d4c1f; --on-accent: #fffdfa;
+  --glow: #e0a878; --ok: #4e7f63; --shadow-1: 0 1px 2px #4535210f, 0 4px 14px #45352114; --shadow-2: 0 2px 6px #45352112, 0 18px 40px #4535211f;
+  --ev-1: #e9dccd; --ev-1-text: #6f4d33; --ev-2: #dde5dc; --ev-2-text: #3f5f4c; --ev-3: #e3dfee; --ev-3-text: #574a7c;
+  color-scheme: light;
+}
+[data-theme='graphite'] {
+  --page: #121513; --surface: #1d2220; --raised: #262c29; --sunken: #171b19; --hover: #ffffff0d;
+  --text: #edf1ec; --muted: #9eada4; --faint: #5f6b64; --accent: #b8d8c5; --accent-soft: #b8d8c522; --on-accent: #1d3328;
+  --glow: #9fe0bd; --ok: #9fe0bd; --shadow-1: 0 1px 2px #0005, 0 6px 18px #0006; --shadow-2: 0 2px 6px #0006, 0 22px 50px #0008;
+  --ev-1: #3a332b; --ev-1-text: #f0d8bd; --ev-2: #2a3a31; --ev-2-text: #bfe6cf; --ev-3: #312f40; --ev-3-text: #d6cff5;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--text); font: 13px/1.5 var(--font); -webkit-font-smoothing: antialiased; transition: background var(--dur-base); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+
+/* ---------- Page chrome ---------- */
+.top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: var(--space-4); padding: 14px 32px; background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(10px); }
+.top h1 { margin: 0; font-size: 15px; font-weight: 600; }
+.top p { margin: 0; color: var(--muted); font-size: 12px; }
+.top .grow { flex: 1; }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--sunken); }
+.seg button { padding: 5px 12px; border-radius: var(--radius-pill); color: var(--muted); font-size: 12px; }
+.seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); box-shadow: var(--shadow-1); }
+main.sheet { max-width: 1240px; margin: 0 auto; padding: 8px 32px 80px; }
+section.block { margin-top: 44px; }
+.block > header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.block > header h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.tag { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+.block > .lead { margin: 0 0 18px; color: var(--muted); max-width: 760px; }
+.row { display: grid; gap: 20px; }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.stage { position: relative; min-height: 330px; padding: 28px 20px 20px; border-radius: var(--radius-l); background: linear-gradient(160deg, color-mix(in srgb, var(--page) 70%, #a9c2d4) 0%, var(--page) 70%); overflow: hidden; }
+[data-theme='graphite'] .stage { background: linear-gradient(160deg, #1f2a2c 0%, var(--page) 75%); }
+.stage-label { position: absolute; left: 20px; bottom: 16px; right: 20px; color: var(--muted); font-size: 12px; }
+.stage-label strong { color: var(--text); font-weight: 600; margin-right: 6px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0 0 16px; color: var(--muted); font-size: 12px; }
+.controls input[type=range] { width: 180px; accent-color: var(--accent); }
+.pill-btn { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-1); color: var(--text); font-size: 12px; }
+@media (max-width: 980px) { .row.three, .row.two { grid-template-columns: 1fr; } }
+
+/* ---------- S1: the card ---------- */
+.card { position: relative; width: 240px; margin: 0 auto; border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-2); cursor: grab; user-select: none; }
+.card-face { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px 0 14px; }
+.card .glyph { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--accent); }
+.card .title { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .count { font-variant-numeric: tabular-nums; font-size: 15px; letter-spacing: .2px; }
+.card .count small { color: var(--muted); font-size: 15px; }
+/* Ambient progress: a soft light travelling along the card edge (F1). */
+.ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); pointer-events: none; overflow: visible; }
+.ring rect { fill: none; stroke-linecap: round; transition: stroke-dashoffset 600ms linear, opacity var(--dur-base); }
+.ring .track { stroke: var(--accent); stroke-opacity: 0; stroke-width: 1.5; }
+.ring .glow { stroke: var(--glow); stroke-width: 6; filter: blur(5px); opacity: .55; }
+.ring .core { stroke: var(--glow); stroke-width: 1.6; opacity: .95; }
+.card.is-done .ring .glow { animation: halo 900ms var(--ease) forwards; }
+@keyframes halo { 0% { opacity: .55; } 40% { opacity: 1; stroke-width: 12; } 100% { opacity: 0; stroke-width: 14; } }
+.card.is-done .ring .core { animation: fade-out 900ms 500ms var(--ease) forwards; }
+@keyframes fade-out { to { opacity: 0; } }
+.glyph .clock, .glyph .check { position: absolute; transition: transform var(--dur-slow) var(--ease), opacity var(--dur-base); }
+.glyph .check { opacity: 0; transform: scale(.4) rotate(-30deg); color: var(--ok); }
+.card.is-done .glyph { background: color-mix(in srgb, var(--ok) 16%, transparent); transition: background var(--dur-slow); }
+.card.is-done .glyph .clock { opacity: 0; transform: scale(.4) rotate(30deg); }
+.card.is-done .glyph .check { opacity: 1; transform: none; }
+.card.is-done .title { color: var(--muted); }
+
+/* D1 (a) flip */
+.flip { perspective: 900px; width: 240px; margin: 0 auto; }
+.flip .card { transition: transform var(--dur-slow) var(--ease), height var(--dur-slow) var(--ease); transform-style: preserve-3d; height: 56px; margin: 0; }
+.flip.is-open .card { transform: rotateY(180deg); height: 176px; }
+.flip .front, .flip .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--radius-m); }
+.flip .back { transform: rotateY(180deg); padding: 14px 16px; background: var(--surface); display: flex; flex-direction: column; }
+/* D1 (b) pull tab */
+.tabbed { width: 240px; margin: 0 auto; }
+.drawer { overflow: hidden; height: 0; margin: 0 10px; border-radius: 0 0 var(--radius-m) var(--radius-m); background: var(--raised); box-shadow: var(--shadow-1); transition: height var(--dur-slow) var(--ease); }
+.tabbed.is-open .drawer { height: 128px; }
+.drawer .inner { padding: 12px 14px; }
+.pull-tab { display: grid; place-items: center; width: 44px; height: 18px; margin: 0 auto; border-radius: 0 0 10px 10px; background: var(--raised); box-shadow: var(--shadow-1); color: var(--muted); cursor: ns-resize; transition: transform var(--dur-base) var(--ease); }
+.pull-tab:hover { color: var(--accent); transform: translateY(2px); }
+.pull-tab svg { width: 14px; height: 14px; transition: transform var(--dur-base); }
+.tabbed.is-open .pull-tab svg { transform: rotate(180deg); }
+/* D1 (c) grow in place */
+.grow-card .card { transition: height var(--dur-slow) var(--ease); height: 56px; overflow: hidden; }
+.grow-card.is-open .card { height: 176px; }
+.grow-card .more { padding: 0 16px 14px; opacity: 0; transform: translateY(-6px); transition: opacity var(--dur-base) 80ms, transform var(--dur-base) var(--ease) 80ms; }
+.grow-card.is-open .more { opacity: 1; transform: none; }
+
+.detail-meta { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+.detail-next { margin-top: 10px; color: var(--muted); font-size: 12px; }
+.detail-next b { color: var(--text); font-weight: 500; }
+.actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.actions button { flex: 1; height: 32px; border-radius: var(--radius-s); background: var(--sunken); font-size: 12px; }
+.actions .primary { background: var(--text); color: var(--surface); }
+[data-theme='graphite'] .actions .primary { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- S2: panel with popover ---------- */
+.panel { width: 300px; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow-2); }
+.panel-head { position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 12px 6px 18px; }
+.panel-head .title { flex: 1; font-weight: 600; font-size: 14px; }
+.icon-btn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--muted); }
+.icon-btn:hover, .icon-btn[aria-expanded='true'], .icon-btn[aria-pressed='true'] { background: var(--hover); color: var(--text); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.dot.warn { background: #d29a4f; }
+.panel-body { padding: 4px 18px 18px; }
+.panel-body h3 { margin: 4px 0 2px; font-size: 20px; font-weight: 500; }
+.popover { position: absolute; z-index: 5; top: 46px; right: 10px; width: 236px; padding: 6px; border-radius: var(--radius-m); background: var(--raised); box-shadow: var(--shadow-2); opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top right; pointer-events: none; transition: opacity var(--dur-fast), transform var(--dur-base) var(--ease); }
+.popover.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; }
+.menu-item:hover { background: var(--hover); }
+.menu-item small { margin-left: auto; color: var(--muted); font-size: 11px; }
+.menu-group { padding: 8px 10px 10px; }
+.menu-group span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+.swatches { display: flex; gap: 10px; }
+.swatch { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0000000f; position: relative; }
+.swatch[aria-pressed='true']::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
+.swatch.paper { background: linear-gradient(135deg, #fbf9f5 50%, #9b6d4c 50%); }
+.swatch.graphite { background: linear-gradient(135deg, #1d2220 50%, #b8d8c5 50%); }
+.swatch.silver { background: linear-gradient(135deg, #f2f5f8 50%, #5d7eaf 50%); }
+.gap-note { margin: 0; color: var(--muted); font-size: 12px; }
+
+/* ---------- S3: connections, one level ---------- */
+.add-field { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--sunken); }
+.add-field input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 0; background: transparent; color: var(--text); font: inherit; outline: none; }
+.add-field button { padding: 0 12px; border-radius: 10px; background: var(--raised); box-shadow: var(--shadow-1); font-size: 12px; }
+.sources { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; max-height: 260px; overflow: auto; scrollbar-gutter: stable; }
+.source { border-radius: 12px; transition: background var(--dur-fast); }
+.source[aria-expanded='true'] { background: var(--sunken); }
+.source-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; text-align: left; border-radius: 12px; }
+.source-row:hover { background: var(--hover); }
+.source-row .name { flex: 1; }
+.source-row small { color: var(--muted); font-size: 11px; }
+.chip-color { width: 10px; height: 10px; border-radius: 4px; }
+.source-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-base) var(--ease); }
+.source[aria-expanded='true'] .source-more { grid-template-rows: 1fr; }
+.source-more > div { overflow: hidden; }
+.source-more .inner { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px 30px; }
+.source-more input { flex: 1 1 100%; height: 30px; padding: 0 9px; border: 0; border-radius: 9px; background: var(--raised); color: var(--text); font: inherit; }
+.mini { padding: 5px 10px; border-radius: 8px; background: var(--raised); font-size: 12px; }
+.mini.danger { color: #b45a3c; }
+.accounts { display: flex; gap: 8px; margin-top: 12px; }
+.accounts button { flex: 1; padding: 8px; border-radius: 12px; background: var(--sunken); font-size: 12px; color: var(--muted); }
+.accounts button:hover { color: var(--text); }
+.before-after { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 12px; }
+.before-after img { width: 100%; border-radius: var(--radius-m); box-shadow: var(--shadow-1); }
+
+/* ---------- S4: calendar, week first ---------- */
+.cal { display: grid; grid-template-columns: 200px minmax(0, 1fr); height: 560px; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow-2); overflow: hidden; }
+.cal.tray-closed { grid-template-columns: 52px minmax(0, 1fr); }
+.tray { display: flex; flex-direction: column; gap: 6px; padding: 16px 10px; background: var(--sunken); transition: width var(--dur-base); }
+.tray-head { display: flex; align-items: center; gap: 6px; padding: 0 4px 6px; color: var(--muted); font-size: 12px; }
+.tray-head b { color: var(--text); font-weight: 600; }
+.cal.tray-closed .tray-head span, .cal.tray-closed .task, .cal.tray-closed .tray-hint { display: none; }
+.task { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--raised); box-shadow: var(--shadow-1); cursor: grab; font-size: 12px; }
+.task:active { cursor: grabbing; }
+.task i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+.tray-hint { margin-top: auto; color: var(--faint); font-size: 11px; padding: 0 4px; }
+.week { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; }
+.week-head { display: flex; align-items: center; gap: 6px; padding: 14px 16px 6px 20px; }
+.week-head h3 { margin: 0 10px 0 0; font-size: 17px; font-weight: 600; }
+.week-head h3 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+.week-head .grow { flex: 1; }
+.legend { display: flex; gap: 6px; }
+.legend button { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: var(--radius-pill); background: var(--sunken); font-size: 11px; color: var(--text); transition: opacity var(--dur-fast); }
+.legend button[aria-pressed='false'] { opacity: .45; }
+.legend button[aria-pressed='false'] .chip-color { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.days { display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)); padding: 4px 8px 6px 0; }
+.days div { text-align: center; color: var(--muted); font-size: 11px; }
+.days div b { display: block; color: var(--text); font-size: 17px; font-weight: 500; line-height: 30px; }
+.days .today b { width: 30px; margin: 0 auto; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.grid-scroll { overflow: auto; scrollbar-gutter: stable; padding-right: 8px; }
+.grid { position: relative; display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)); grid-auto-rows: 44px; }
+.hour { grid-column: 1; color: var(--faint); font-size: 10px; text-align: right; padding-right: 8px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+.slot { position: relative; transition: background var(--dur-fast); }
+.slot.odd { background: color-mix(in srgb, var(--sunken) 55%, transparent); }
+.slot.today { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.slot.odd.today { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+.slot.is-over { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+.ev { position: absolute; z-index: 2; left: 3px; right: 3px; padding: 5px 7px; border-radius: 9px; font-size: 11px; line-height: 1.3; overflow: hidden; cursor: pointer; transition: transform var(--dur-fast); }
+.ev:hover { transform: translateY(-1px); }
+.ev small { display: block; opacity: .75; }
+.ev.c1 { background: var(--ev-1); color: var(--ev-1-text); }
+.ev.c2 { background: var(--ev-2); color: var(--ev-2-text); }
+.ev.c3 { background: var(--ev-3); color: var(--ev-3-text); }
+.ev.is-new { animation: drop-in var(--dur-slow) var(--ease); }
+@keyframes drop-in { from { transform: scale(.9); opacity: 0; } }
+.now { position: absolute; z-index: 3; height: 0; pointer-events: none; }
+.now::before { content: ''; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.now::after { content: ''; position: absolute; left: 4px; right: 0; top: -1px; height: 2px; border-radius: 2px; background: var(--accent); opacity: .5; }
+.confirm { position: absolute; z-index: 6; width: 210px; padding: 12px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow-2); font-size: 12px; }
+.confirm p { margin: 0 0 4px; font-weight: 600; font-size: 13px; }
+.confirm small { color: var(--muted); display: block; margin-bottom: 10px; }
+.confirm .actions { padding-top: 0; }
+.legend-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* ---------- S5: resize edge ---------- */
+.resizable { position: relative; width: 260px; margin: 40px auto 0; }
+.edge { position: absolute; top: 8px; bottom: 8px; width: 10px; cursor: ew-resize; }
+.edge.l { left: -5px; } .edge.r { right: -5px; }
+.edge::after { content: ''; position: absolute; top: 20%; bottom: 20%; left: 4px; width: 2px; border-radius: 2px; background: var(--accent); opacity: 0; transition: opacity var(--dur-fast); box-shadow: 0 0 8px var(--glow); }
+.edge:hover::after, .edge.is-active::after { opacity: .8; }
+
+.decision { margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-1); }
+.decision b { color: var(--accent); }
+footer.notes { margin-top: 56px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body data-theme="paper">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M14.5 6.5L9 12l5.5 5.5"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M9.5 6.5L15 12l-5.5 5.5"/></symbol>
+  <symbol id="sync" viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.3 0M5 16a7.5 7.5 0 0 0 13.3 0M19 4v4h-4M5 20v-4h4"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></symbol>
+  <symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6.5h10M9 12h10M9 17.5h10"/><circle cx="5" cy="6.5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="17.5" r="1"/></symbol>
+</svg>
+
+<div class="top">
+  <div><h1>Dayweave 改版草图 · DW-003 S0</h1><p>交互草图，不是最终视觉。所有方案都没有装饰线条（P1），只有一层（P2）。</p></div>
+  <div class="grow"></div>
+  <div class="seg" role="group" aria-label="外观">
+    <button aria-pressed="true" data-theme-btn="paper">纸感</button>
+    <button aria-pressed="false" data-theme-btn="graphite">深色</button>
+  </div>
+</div>
+
+<main class="sheet">
+
+<!-- ============ S1 ============ -->
+<section class="block">
+  <header><h2>1 · 悬浮卡片与进度光</h2><span class="tag">F1 F3 F4 · 选 D1</span></header>
+  <p class="lead">长胶囊改为紧凑卡片。进度不再是顶部细线，而是一道沿卡片边缘流动的柔光，走完一圈后收成对勾并短暂高亮。整张卡片都可以拖动；单击（移动不超过 4px）才打开详情，两种手势不再冲突。</p>
+  <div class="controls">
+    <label>已过去 <input id="progress" type="range" min="0" max="100" value="38"> <span id="progress-out">38%</span></label>
+    <button class="pill-btn" id="finish">演示完成</button>
+    <button class="pill-btn" id="reset">重置</button>
+  </div>
+  <div class="row three">
+    <div class="stage">
+      <div class="flip" id="flip">
+        <div class="card" data-card>
+          <div class="front"><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div></div>
+          <div class="back"><strong>课程复习</strong><p class="detail-meta">20:45 — 21:30 · 还剩 27 分钟</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div>
+        </div>
+      </div>
+      <p class="stage-label"><strong>D1 (a) 点击翻转</strong>正面看时间，翻到背面看详情和操作；再点标题翻回。</p>
+    </div>
+    <div class="stage">
+      <div class="tabbed" id="tabbed">
+        <div class="card" data-card><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div></div>
+        <div class="drawer"><div class="inner"><p class="detail-meta" style="margin:0">20:45 — 21:30</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div></div>
+        <button class="pull-tab" aria-label="拉开详情"><svg class="i"><use href="#down"/></svg></button>
+      </div>
+      <p class="stage-label"><strong>D1 (b) 书签拉手</strong>卡片下方一个明显的书签，点击或下拉像拉窗帘一样拉出详情。</p>
+    </div>
+    <div class="stage">
+      <div class="grow-card" id="grow">
+        <div class="card" data-card><div class="card-face"><span class="glyph"><svg class="i clock"><use href="#clock"/></svg><svg class="i check"><use href="#check"/></svg></span><span class="title">课程复习</span><span class="count" data-count>27<small>:41</small></span></div>
+          <div class="more"><p class="detail-meta" style="margin:0">20:45 — 21:30</p><p class="detail-next">下一项 <b>21:40 小组讨论</b></p><div class="actions"><button class="primary" data-done>完成</button><button>+15 分钟</button></div></div></div>
+      </div>
+      <p class="stage-label"><strong>D1 (c) 原地展开</strong>点击卡片向下长高，内容在同一张卡片里出现，不翻转。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ S2 ============ -->
+<section class="block">
+  <header><h2>2 · 详情面板：三个按钮 + 浮层</h2><span class="tag">F5 F9</span></header>
+  <p class="lead">顶部只留：日历、更多、关闭。同步状态、外观、连接与导入都收进“更多”浮层；外观在浮层里点一下就生效，没有新页面，也没有返回键。</p>
+  <div class="row two">
+    <div class="stage" style="min-height:360px">
+      <div class="panel" style="margin:0 auto">
+        <div class="panel-head">
+          <span class="title">现在</span>
+          <button class="icon-btn" aria-label="日历"><svg class="i"><use href="#cal"/></svg></button>
+          <button class="icon-btn" id="more-btn" aria-label="更多" aria-expanded="false"><svg class="i"><use href="#more"/></svg></button>
+          <button class="icon-btn" aria-label="收起"><svg class="i"><use href="#x"/></svg></button>
+          <div class="popover" id="more-pop" role="menu">
+            <button class="menu-item"><span class="dot"></span>同步正常<small>4 个来源 · 刚刚</small></button>
+            <button class="menu-item"><svg class="i"><use href="#link"/></svg>连接与导入</button>
+            <div class="menu-group"><span>外观</span><div class="swatches">
+              <button class="swatch paper" aria-pressed="true" data-theme-btn="paper" aria-label="纸感留白"></button>
+              <button class="swatch graphite" aria-pressed="false" data-theme-btn="graphite" aria-label="专注深色"></button>
+              <button class="swatch silver" aria-pressed="false" aria-label="冷灰（待定 D2）"></button>
+            </div></div>
+          </div>
+        </div>
+        <div class="panel-body">
+          <h3>课程复习</h3><p class="detail-meta">20:45 — 21:30</p>
+          <p class="detail-next">下一项 <b>21:40 小组讨论</b></p>
+          <div class="actions"><button class="primary">完成</button><button>+15 分钟</button></div>
+        </div>
+      </div>
+      <p class="stage-label"><strong>点“…”</strong>试试外观切换：整页立即换色。</p>
+    </div>
+    <div class="before-after"><span>现在（改版前）：5 个图标 + 外观是二级页面，带返回键</span><img src="../../evidence/dw-003-before/paper-06-appearance.png" alt="改版前的外观页面"></div>
+  </div>
+</section>
+
+<!-- ============ S3 ============ -->
+<section class="block">
+  <header><h2>3 · 连接与导入：一层列表</h2><span class="tag">F6 F7</span></header>
+  <p class="lead">添加链接和导入文件放在最上面；已连接的来源直接列出，点一行在原地展开改名、更新、移除。面板高度固定，展开不会挤出滚动条或让外框收缩；全程只有一个“完成”。</p>
+  <div class="row two">
+    <div class="stage" style="min-height:420px">
+      <div class="panel" style="margin:0 auto">
+        <div class="panel-head"><span class="title">连接与导入</span><button class="pill-btn" style="box-shadow:none;background:var(--sunken)">完成</button></div>
+        <div class="panel-body">
+          <div class="add-field"><input placeholder="粘贴日程链接（https://…）" aria-label="日程链接"><button>添加</button><button aria-label="导入文件" style="padding:0 9px"><svg class="i"><use href="#file"/></svg></button></div>
+          <div class="sources" id="sources">
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#d8a47c"></span><span class="name">学校课表</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="学校课表" aria-label="名称"><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#8fb79c"></span><span class="name">Google 日历</span><small>5 分钟前</small></button><div class="source-more"><div><div class="inner"><input value="Google 日历" aria-label="名称"><button class="mini">选择日历</button><button class="mini">现在更新</button><button class="mini danger">断开</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#a99bd3"></span><span class="name">TickTick</span><small>刚刚</small></button><div class="source-more"><div><div class="inner"><input value="TickTick" aria-label="名称"><button class="mini">现在更新</button><button class="mini danger">移除</button></div></div></div></div>
+            <div class="source" aria-expanded="false"><button class="source-row"><span class="chip-color" style="background:#86a9cf"></span><span class="name">Microsoft To Do</span><small><span class="dot warn" style="display:inline-block;margin-right:4px"></span>需重新登录</small></button><div class="source-more"><div><div class="inner"><button class="mini">重新登录</button><button class="mini danger">断开</button></div></div></div></div>
+          </div>
+          <div class="accounts"><button>+ Google 账号</button><button>+ 微软账号</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="before-after"><span>现在：首页 → 管理 → 来源详情，三层，两个返回键同时出现</span><img src="../../evidence/dw-003-before/paper-02-connections-manage.png" alt="改版前的来源管理"></div>
+  </div>
+</section>
+
+<!-- ============ S4 ============ -->
+<section class="block">
+  <header><h2>4 · 日历：周视图优先，拖任务进时段</h2><span class="tag">F8 · 选 D3</span></header>
+  <p class="lead">打开就是整周。顶部只有一行：周次、前后翻页、今天、来源标签。待办放在左侧托盘里（可收起），把任务拖到某天某个时段，原地确认就保存为本机日程。没有表格线：用整点的明暗交替和今天的底色区分。</p>
+  <div class="controls"><button class="pill-btn" id="tray-toggle">收起/展开待办托盘</button><span>试试把左侧任务拖进格子里。</span></div>
+  <div class="cal" id="cal">
+    <aside class="tray">
+      <div class="tray-head"><svg class="i"><use href="#tasks"/></svg><span><b>待办</b> 3</span></div>
+      <div class="task" draggable="true" data-title="整理课程笔记"><i></i>整理课程笔记</div>
+      <div class="task" draggable="true" data-title="准备小组讨论"><i></i>准备小组讨论</div>
+      <div class="task" draggable="true" data-title="提交实验报告"><i></i>提交实验报告</div>
+      <p class="tray-hint">拖到右侧任意时段</p>
+    </aside>
+    <div class="week">
+      <div class="week-head">
+        <h3>12 月<span>第 49 周</span></h3>
+        <button class="icon-btn" aria-label="上一周"><svg class="i"><use href="#left"/></svg></button>
+        <button class="icon-btn" aria-label="下一周"><svg class="i"><use href="#right"/></svg></button>
+        <button class="pill-btn" style="box-shadow:none;background:var(--sunken)">今天</button>
+        <div class="grow"></div>
+        <div class="legend" aria-label="显示哪些来源（D3 a）">
+          <button aria-pressed="true"><span class="chip-color" style="background:#d8a47c"></span>学校课表</button>
+          <button aria-pressed="true"><span class="chip-color" style="background:#8fb79c"></span>Google</button>
+          <button aria-pressed="true"><span class="chip-color" style="background:#a99bd3"></span>本机</button>
+        </div>
+      </div>
+      <div class="days" id="days"></div>
+      <div class="grid-scroll" id="grid-scroll"><div class="grid" id="grid"></div></div>
+    </div>
+  </div>
+  <p class="legend-note">D3 (a) 如上：来源在日历顶部用彩色标签显示/隐藏。D3 (b)：日历里不放筛选，只在“连接与导入”里关掉某个来源。</p>
+</section>
+
+<!-- ============ S5 ============ -->
+<section class="block">
+  <header><h2>5 · 调整宽度：没有把手线</h2><span class="tag">F10</span></header>
+  <p class="lead">卡片边缘有看不见的感应区；鼠标靠近时光标变成双向箭头，边缘亮起一小段柔光，拖动时保持亮起。</p>
+  <div class="stage" style="min-height:180px">
+    <div class="resizable" id="resizable">
+      <div class="card" style="width:100%"><div class="card-face"><span class="glyph"><svg class="i"><use href="#clock"/></svg></span><span class="title">课程复习</span><span class="count">27<small>:41</small></span></div></div>
+      <span class="edge l" data-edge="-1"></span><span class="edge r" data-edge="1"></span>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <header><h2>需要你选择</h2></header>
+  <div class="decision"><b>D1</b> 卡片怎么打开详情：(a) 点击翻转 · (b) 书签拉手 · (c) 原地展开</div>
+  <div class="decision"><b>D2</b> 外观：保留三种 · 只留浅色和深色（草图里冷灰暂时没有做）</div>
+  <div class="decision"><b>D3</b> 日历来源筛选：(a) 日历顶部彩色标签 · (b) 只在连接与导入里</div>
+  <div class="decision"><b>D4</b> Logo：你来设计 · 我先出 2–3 个方向</div>
+  <div class="decision"><b>D5</b> 顺序：按计划 S1→S6 · 日历（S4）提前</div>
+</section>
+<footer class="notes">DW-003 S0 · 草图只用于选择方向，数值（尺寸、颜色、时长）会在正式实现时按真实窗口调整。</footer>
+</main>
+
+<script>
+(() => {
+  // Theme switching, shared by the top toggle and the popover swatches.
+  const setTheme = theme => {
+    document.body.dataset.theme = theme
+    document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === theme)))
+  }
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeBtn)))
+
+  // Ambient progress ring on every card.
+  const ns = 'http://www.w3.org/2000/svg'
+  const cards = [...document.querySelectorAll('[data-card]')]
+  for (const card of cards) {
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'ring'); svg.setAttribute('aria-hidden', 'true')
+    for (const cls of ['track', 'glow', 'core']) { const r = document.createElementNS(ns, 'rect'); r.setAttribute('class', cls); r.setAttribute('pathLength', '100'); svg.append(r) }
+    card.prepend(svg)
+  }
+  const layoutRings = () => {
+    for (const card of cards) {
+      const w = card.offsetWidth + 2, h = card.offsetHeight + 2
+      card.querySelectorAll('.ring rect').forEach(r => { r.setAttribute('x', 1); r.setAttribute('y', 1); r.setAttribute('width', w - 2); r.setAttribute('height', h - 2); r.setAttribute('rx', 16); r.setAttribute('stroke-dasharray', '100 100') })
+    }
+  }
+  const progress = document.getElementById('progress'), out = document.getElementById('progress-out')
+  const total = 45 * 60
+  const render = value => {
+    out.textContent = value + '%'
+    const left = Math.round(total * (1 - value / 100)), mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0')
+    document.querySelectorAll('[data-count]').forEach(c => { c.innerHTML = mm + '<small>:' + ss + '</small>' })
+    // Start at the top-left corner and travel clockwise.
+    document.querySelectorAll('.ring rect').forEach(r => r.style.strokeDashoffset = String(100 - value))
+  }
+  progress.addEventListener('input', () => { cards.forEach(c => c.classList.remove('is-done')); render(+progress.value) })
+  const finish = () => {
+    progress.value = 100; render(100)
+    setTimeout(() => cards.forEach(c => c.classList.add('is-done')), 620)
+  }
+  document.getElementById('finish').addEventListener('click', finish)
+  document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', event => { event.stopPropagation(); finish() }))
+  document.getElementById('reset').addEventListener('click', () => { cards.forEach(c => c.classList.remove('is-done')); progress.value = 38; render(38) })
+
+  // A click (< 4px movement) toggles; a longer press-and-move would drag the window in the app.
+  const clickOnly = (el, fn) => {
+    let start = null
+    el.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY] })
+    el.addEventListener('pointerup', e => { if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 4 && !e.target.closest('button')) fn(); start = null })
+  }
+  const watchSize = el => new ResizeObserver(layoutRings).observe(el)
+  const flip = document.getElementById('flip'); clickOnly(flip, () => flip.classList.toggle('is-open'))
+  const grow = document.getElementById('grow'); clickOnly(grow, () => grow.classList.toggle('is-open'))
+  const tabbed = document.getElementById('tabbed')
+  tabbed.querySelector('.pull-tab').addEventListener('click', () => tabbed.classList.toggle('is-open'))
+  cards.forEach(watchSize)
+  layoutRings(); render(+progress.value)
+
+  // Popover.
+  const moreBtn = document.getElementById('more-btn'), pop = document.getElementById('more-pop')
+  moreBtn.addEventListener('click', e => { e.stopPropagation(); const open = !pop.classList.contains('is-open'); pop.classList.toggle('is-open', open); moreBtn.setAttribute('aria-expanded', String(open)) })
+  document.addEventListener('click', e => { if (!pop.contains(e.target)) { pop.classList.remove('is-open'); moreBtn.setAttribute('aria-expanded', 'false') } })
+
+  // Sources expand in place; only one open at a time.
+  const sources = [...document.querySelectorAll('.source')]
+  sources.forEach(s => s.querySelector('.source-row').addEventListener('click', () => {
+    const open = s.getAttribute('aria-expanded') !== 'true'
+    sources.forEach(o => o.setAttribute('aria-expanded', 'false')); s.setAttribute('aria-expanded', String(open))
+  }))
+
+  // Week calendar.
+  const dayNames = ['日', '一', '二', '三', '四', '五', '六'], dates = [29, 30, 1, 2, 3, 4, 5], todayIndex = 6
+  document.getElementById('days').innerHTML = '<div></div>' + dates.map((d, i) => `<div class="${i === todayIndex ? 'today' : ''}">周${dayNames[i]}<b>${d}</b></div>`).join('')
+  const grid = document.getElementById('grid'), firstHour = 7, lastHour = 23, rowH = 44
+  let html = ''
+  for (let h = firstHour; h < lastHour; h++) {
+    html += `<div class="hour" style="grid-row:${h - firstHour + 1}">${String(h).padStart(2, '0')}:00</div>`
+    for (let d = 0; d < 7; d++) html += `<div class="slot ${h % 2 ? 'odd' : ''} ${d === todayIndex ? 'today' : ''}" data-day="${d}" data-hour="${h}" style="grid-row:${h - firstHour + 1};grid-column:${d + 2}"></div>`
+  }
+  grid.innerHTML = html
+  const place = (day, start, end, title, cls, extra = '') => {
+    const slot = grid.querySelector(`.slot[data-day="${day}"][data-hour="${Math.floor(start)}"]`)
+    const ev = document.createElement('div'); ev.className = 'ev ' + cls + extra
+    ev.style.top = ((start % 1) * rowH + 2) + 'px'; ev.style.height = ((end - start) * rowH - 4) + 'px'
+    const fmt = t => String(Math.floor(t)).padStart(2, '0') + ':' + String(Math.round((t % 1) * 60)).padStart(2, '0')
+    ev.innerHTML = `${title}<small>${fmt(start)} – ${fmt(end)}</small>`
+    slot.append(ev); return ev
+  }
+  place(1, 8, 9.67, '高等数学', 'c1'); place(3, 8, 9.67, '高等数学', 'c1'); place(2, 10, 11.5, '大学英语', 'c1')
+  place(4, 14, 15.5, '实验课', 'c1'); place(0, 16, 17, '组会', 'c2'); place(5, 19, 20, '跑步', 'c3'); place(6, 20.75, 21.5, '课程复习', 'c3')
+  const now = document.createElement('div'); now.className = 'now'
+  const todaySlot = grid.querySelector(`.slot[data-day="${todayIndex}"][data-hour="20"]`)
+  now.style.top = (0.95 * rowH) + 'px'; now.style.left = '0'; now.style.right = '0'; todaySlot.append(now)
+  const scroller = document.getElementById('grid-scroll'); requestAnimationFrame(() => { scroller.scrollTop = (13 - firstHour) * rowH })
+
+  let dragging = null, confirmBox = null
+  document.querySelectorAll('.task').forEach(t => t.addEventListener('dragstart', e => { dragging = t; e.dataTransfer.setData('text/plain', t.dataset.title); e.dataTransfer.effectAllowed = 'move' }))
+  grid.addEventListener('dragover', e => { const s = e.target.closest('.slot'); if (!s || !dragging) return; e.preventDefault(); grid.querySelectorAll('.is-over').forEach(o => o !== s && o.classList.remove('is-over')); s.classList.add('is-over') })
+  grid.addEventListener('dragleave', e => { const s = e.target.closest('.slot'); if (s) s.classList.remove('is-over') })
+  grid.addEventListener('drop', e => {
+    const s = e.target.closest('.slot'); if (!s || !dragging) return
+    e.preventDefault(); s.classList.remove('is-over')
+    const day = +s.dataset.day, hour = +s.dataset.hour, title = dragging.dataset.title, task = dragging
+    const ev = place(day, hour, hour + 1, title, 'c3', ' is-new')
+    confirmBox?.remove()
+    confirmBox = document.createElement('div'); confirmBox.className = 'confirm'
+    confirmBox.innerHTML = `<p>${title}</p><small>周${dayNames[day]} ${String(hour).padStart(2, '0')}:00 – ${String(hour + 1).padStart(2, '0')}:00 · 保存为本机日程，原应用的待办不变。</small><div class="actions"><button class="primary">保存</button><button>取消</button></div>`
+    // Anchor next to the dropped slot inside the scrolling grid, on the side with room.
+    confirmBox.style.left = (day >= 4 ? s.offsetLeft - 218 : s.offsetLeft + s.offsetWidth + 8) + 'px'
+    confirmBox.style.top = Math.max(4, s.offsetTop - 8) + 'px'
+    grid.append(confirmBox)
+    const [save, cancel] = confirmBox.querySelectorAll('button')
+    save.addEventListener('click', () => { task.remove(); confirmBox.remove(); confirmBox = null; ev.classList.remove('is-new') })
+    cancel.addEventListener('click', () => { ev.remove(); confirmBox.remove(); confirmBox = null })
+    dragging = null
+  })
+  document.getElementById('tray-toggle').addEventListener('click', () => document.getElementById('cal').classList.toggle('tray-closed'))
+  document.querySelectorAll('.legend button').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))))
+
+  // ?demo opens every state at once for screenshots (scripts/capture-ui-preview.cjs).
+  const demo = new URLSearchParams(location.search)
+  if (demo.has('demo')) {
+    if (demo.get('demo') === 'graphite') setTheme('graphite')
+    flip.classList.add('is-open'); grow.classList.add('is-open'); tabbed.classList.add('is-open')
+    moreBtn.click(); sources[1].querySelector('.source-row').click()
+    requestAnimationFrame(() => {
+      scroller.scrollTop = (13 - firstHour) * rowH
+      const dt = new DataTransfer(), slot = grid.querySelector('.slot[data-day="2"][data-hour="13"]')
+      document.querySelector('.task').dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }))
+      slot.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }))
+      slot.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }))
+      box.querySelector('.edge.r').classList.add('is-active')
+    })
+  }
+
+  // Edge resize demo.
+  const box = document.getElementById('resizable')
+  box.querySelectorAll('.edge').forEach(edge => edge.addEventListener('pointerdown', e => {
+    e.preventDefault(); edge.setPointerCapture(e.pointerId); edge.classList.add('is-active')
+    const startX = e.clientX, startW = box.offsetWidth, dir = +edge.dataset.edge
+    const move = m => { box.style.width = Math.max(200, Math.min(420, startW + (m.clientX - startX) * dir * 2)) + 'px' }
+    const up = () => { edge.classList.remove('is-active'); edge.removeEventListener('pointermove', move); edge.removeEventListener('pointerup', up) }
+    edge.addEventListener('pointermove', move); edge.addEventListener('pointerup', up)
+  }))
+})()
+</script>
+</body>
+</html>
