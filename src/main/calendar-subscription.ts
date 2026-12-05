@@ -8,6 +8,7 @@ import type { ImportedTask } from '../shared/imports'
 import { parseCalendarTasks } from './task-feed'
 import { calendarSourceCounts } from './calendar-source'
 import { downloadCalendarResource } from './calendar-download'
+import { log } from './logger'
 
 const sameRange = (a: CalendarRange | undefined, b: CalendarRange | undefined) => a?.from === b?.from && a?.to === b?.to
 export function validCalendarRange(value: unknown): value is CalendarRange {
@@ -150,6 +151,7 @@ export class CalendarSubscription {
       this.snapshot = next
       succeeded = true
     } catch (error) {
+      log.warn('subscription.refresh-failed', { provider: this.provider, timedOut: controller.signal.aborted, error })
       if (revision === this.revision) {
         let message = calendarErrorMessage(error, controller.signal.aborted)
         if (this.provider === 'ticktick') {
