@@ -132,17 +132,22 @@ Each feed expands the entire current week and the following two weeks for focus 
 ```powershell
 npm install
 npm run dev
-npm run typecheck
-npm run build
+npm run check   # typecheck + all tests + production build; CI runs the same command
 npm start
 ```
+
+Contributors and coding agents start with `AGENTS.md` (rules) and `docs/` (project profile, architecture decisions, dated work records with `DW-NNN` task IDs). Commit subjects carry the task ID, for example `[DW-001]`.
+
+The main process writes a redacted JSON-lines diagnostic log to `logs/main.log` in the profile directory (`%APPDATA%/dayweave-desktop`, or `dayweave-dev` in development), rotated at about 1 MB. Feed addresses, tokens, email addresses and user names are removed before writing, so the file can be attached to a bug report. See `docs/architecture/0003-diagnostics-logging.md`.
 
 The project uses Electron, React, TypeScript, electron-vite, Lucide icons, and node-ical. Calendar parsing and its recurrence dependencies are bundled into the main process output. See `THIRD_PARTY_NOTICES.md` for dependency notices.
 
 ## Main files
 
 - `src/main/index.ts`: floating-window startup, tray menu, and shortcuts.
-- `src/main/focus-window.ts`: window anchoring, resize requests, subscription IPC, and notifications.
+- `src/main/focus-window.ts`: window anchoring, resize requests and guarded IPC registration.
+- `src/shared/ipc.ts`: every IPC channel between renderer and main (checked by `tests/ipc-contract.test.mjs`).
+- `src/main/logger.ts` and `src/shared/redact.ts`: redacted diagnostic log.
 - `src/shared/focus-window-layout.ts`: compact anchor, expansion direction, and display bounds.
 - `src/main/google-oauth.ts`: system-browser authorization, PKCE, loopback callback, token refresh, and safe errors.
 - `src/main/google-calendar.ts`: encrypted authorization, calendar selection, event paging, detail mapping, and cached refresh.
