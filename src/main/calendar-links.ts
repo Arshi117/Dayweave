@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import { log } from './logger'
 import { CalendarSubscription } from './calendar-subscription'
 import { identifyImportLink, type CalendarLinksState, type CalendarLinkResult } from '../shared/import-links'
 import type { CalendarRange } from '../shared/focus'
@@ -73,6 +74,7 @@ export class CalendarLinks {
       this.links.set(id, { provider, feed }); feed.start(); this.error = ''; this.publish()
       return { ...this.state(), addedId: id }
     } catch (error) {
+      log.warn('links.add-failed', { timedOut: controller.signal.aborted, error })
       return { ...this.state(), error: calendarErrorMessage(error, controller.signal.aborted) }
     } finally { clearTimeout(timeout); this.downloadController = null; if (!this.links.has(id)) feed.stop(); this.adding = null; this.busy = false }
   }
@@ -132,7 +134,7 @@ export class CalendarLinks {
       await item.feed.remove()
       await this.persist(this.registry().filter(item => item.id !== id))
       item.feed.stop(); this.links.delete(id); this.error = ''
-    } catch { this.error = '移除来源未保存，请重试。' }
+    } catch (error) { log.warn('links.remove-failed', { error }); this.error = '移除来源未保存，请重试。' }
     finally { this.busy = false; this.publish() }
     return this.state()
   }

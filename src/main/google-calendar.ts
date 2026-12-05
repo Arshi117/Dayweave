@@ -6,6 +6,7 @@ import { applicationClients } from './application-clients'
 import type { CalendarRange, FocusEvent } from '../shared/focus'
 import { EMPTY_GOOGLE, type GoogleCalendarItem, type GoogleCalendarState } from '../shared/google-calendar'
 import { validCalendarRange } from './calendar-subscription'
+import { log } from './logger'
 import { authorizeGoogle, GoogleConnectionError, googleErrorMessage, googleJSON, refreshGoogleToken, revokeGoogleToken, type GoogleClient, type GoogleTokens } from './google-oauth'
 
 const equalRange = (a?: CalendarRange, b?: CalendarRange) => a?.from === b?.from && a?.to === b?.to
@@ -143,6 +144,7 @@ export class GoogleCalendarConnection {
       this.publish()
       return await this.refresh()
     } catch (error) {
+      log.warn('google.connect-failed', { error })
       if (revision === this.revision) this.snapshot = { ...this.snapshot, authorizing: false, error: googleErrorMessage(error) }
     } finally {
       if (this.authorization === authorization) this.authorization = null
@@ -261,6 +263,7 @@ export class GoogleCalendarConnection {
       await this.cache(revision)
       succeeded = failed.length === 0
     } catch (error) {
+      log.warn('google.refresh-failed', { error })
       if (revision === this.revision) {
         this.controller.abort()
         this.snapshot = { ...this.snapshot, refreshing: false, error: googleErrorMessage(error),

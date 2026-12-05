@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { safeStorage } from 'electron'
 import { microsoftDueDate } from './microsoft-date'
 import { applicationClients } from './application-clients'
+import { log } from './logger'
 import { authorizeDesktop, GoogleConnectionError, googleJSON, tokenResult, type GoogleTokens } from './google-oauth'
 import { EMPTY_MICROSOFT, type ImportedTask, type MicrosoftTodoState, type TodoList } from '../shared/imports'
 
@@ -111,7 +112,7 @@ export class MicrosoftTodoConnection {
       this.snapshot = { ...this.snapshot, connected: true, reconnectRequired: false, authorizing: false, lists: [], tasks: [], lastSynced: null }
       await this.saveCache(revision); this.publish()
       return await this.refresh()
-    } catch (error) { if (revision === this.revision) this.snapshot = { ...this.snapshot, authorizing: false, error: errorMessage(error) } }
+    } catch (error) { log.warn('microsoft.connect-failed', { error }); if (revision === this.revision) this.snapshot = { ...this.snapshot, authorizing: false, error: errorMessage(error) } }
     finally { if (this.authorization === authorization) this.authorization = null; this.publish() }
     return this.snapshot
   }
@@ -191,6 +192,7 @@ export class MicrosoftTodoConnection {
         lastSynced: errors.length && errors.length === selected.length ? this.snapshot.lastSynced : Date.now(), error: errors[0] || '' }
       await this.saveCache(revision)
     } catch (error) {
+      log.warn('microsoft.refresh-failed', { error })
       if (revision === this.revision) {
         this.controller.abort()
         this.snapshot = { ...this.snapshot, refreshing: false, error: errorMessage(error),
