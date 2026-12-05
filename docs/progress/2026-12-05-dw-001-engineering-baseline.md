@@ -41,10 +41,13 @@ separately first, then "engineering + low-risk hardening"; splitting
 - `scripts/verify-dock-visibility.cjs` on the build: passed (5 checks: no
   z-order fight, restore after Explorer covers dock, hit test, focus kept,
   explicit hide kept).
-- `scripts/verify-bottom-dock.cjs` on the build: fails with "Native dock check
-  timed out". It fails identically on 596aa09 without any DW-001 change: the
-  script still sends `focus:outside-click`, which 596aa09 removed. Pre-existing;
-  the owner must decide what that verifier should now expect.
+- `scripts/verify-bottom-dock.cjs` first failed ("Native dock check timed
+  out"), identically on 596aa09: it still exercised outside-click dismissal,
+  which 596aa09 removed on purpose (`tests/focus-window-macos.test.mjs`: outside
+  clicks keep panels open). With owner approval the outside-click steps were
+  dropped and collapse goes through `focus:collapse`; it now passes 14 checks
+  (`docs/evidence/2026-12-05-dw-001-bottom-dock.txt`). README, CHANGELOG and
+  MAC_TESTING.md were corrected to the same behaviour.
 - Preload bundle still requires only `electron` (checked `out/preload/index.js`).
 
 ## Not run
@@ -58,6 +61,8 @@ separately first, then "engineering + low-risk hardening"; splitting
 - Electron warns that the renderer has no Content-Security-Policy (logged as
   `renderer.console` in unpackaged runs). Adding one needs care for PDF.js
   workers/wasm and inline styles; candidate task.
+- The marketing site (`marketing/`) still demonstrates outside-click
+  dismissal; not changed here.
 - `app.start` reports Electron's version when launched through a verifier
   script instead of the app's `package.json`; packaged builds are unaffected.
 
