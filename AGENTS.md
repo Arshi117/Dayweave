@@ -46,6 +46,9 @@ Decisions, plans and status belong in those files, never only in a chat.
   refresh keeps the last good cache.
 - Keep storage keys and file names stable (`*.v1`); a format change needs a
   new key or a migration plus a test.
+- The renderer Content-Security-Policy is built in `src/shared/csp.ts` (ADR
+  0004). A new kind of renderer resource changes that file, its test and the
+  ADR inventory; never add `'unsafe-eval'`.
 - Prefer pure functions in `src/shared/` for logic so it runs under
   `node --test` without Electron.
 - Do not add a runtime dependency without an ADR.

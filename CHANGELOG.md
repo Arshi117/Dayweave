@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: the renderer now runs under a strict Content-Security-Policy (no eval, no inline script, no remote loads); PDF import is unchanged (DW-002, ADR 0004).
 - Let each connected source be renamed locally without changing provider data.
 - Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes, renderer errors and failed refreshes or connections. Uncaught main-process errors are logged instead of showing a modal error dialog.
 - Save window position and size atomically so a crash cannot corrupt `focus-window.json`.
