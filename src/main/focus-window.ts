@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { CalendarSubscription, validCalendarRange } from './calendar-subscription'
 import { GoogleCalendarConnection } from './google-calendar'
 import { MicrosoftTodoConnection } from './microsoft-todo'
@@ -8,6 +8,9 @@ import { CalendarLinks } from './calendar-links'
 import { createTaskbarProbe } from './taskbar-visibility'
 import { createPointerReader, type PointerSample } from './pointer-state'
 import { shouldRecoverDock } from '../shared/dock-visibility'
+import { IpcEvent, IpcInvoke, IpcSend, type IpcInvokeChannel, type IpcSendChannel } from '../shared/ipc'
+import type { CalendarRange } from '../shared/focus'
+import { log } from './logger'
 import { readFocusMenuStatus, type FocusMenuStatus } from '../shared/focus-menu'
 import { FOCUS_WIDTH, FOCUS_COMPACT_HEIGHT, FOCUS_GAP, FOCUS_PADDING, DEFAULT_FOCUS_DIMENSIONS, focusDimensions, focusWindowLayout, bottomDockLayout, menuBarWindowLayout, isBottomDockCandidate, type FocusAnchor, type FocusDimensions, type ResizeTarget, type ResizeEdge } from '../shared/focus-window-layout'
 
@@ -48,92 +51,104 @@ export class FocusWindow {
   private readonly settingsFile: string
   constructor(private directory: string, private preload: string) {
     this.settingsFile = join(directory, 'focus-window.json')
-    this.feed = new CalendarSubscription(directory, state => this.window?.webContents.send('focus:subscription', state))
-    this.google = new GoogleCalendarConnection(directory, state => this.window?.webContents.send('focus:google-state', state))
-    this.ticktick = new CalendarSubscription(directory, state => this.window?.webContents.send('focus:ticktick-state', state), 'ticktick')
-    this.microsoft = new MicrosoftTodoConnection(directory, state => this.window?.webContents.send('focus:microsoft-state', state))
-    this.links = new CalendarLinks(directory, state => this.window?.webContents.send('focus:links-state', state))
+    this.feed = new CalendarSubscription(directory, state => this.window?.webContents.send(IpcEvent.subscription, state))
+    this.google = new GoogleCalendarConnection(directory, state => this.window?.webContents.send(IpcEvent.google, state))
+    this.ticktick = new CalendarSubscription(directory, state => this.window?.webContents.send(IpcEvent.tickTick, state), 'ticktick')
+    this.microsoft = new MicrosoftTodoConnection(directory, state => this.window?.webContents.send(IpcEvent.microsoft, state))
+    this.links = new CalendarLinks(directory, state => this.window?.webContents.send(IpcEvent.links, state))
     const allowed = (id: number) => this.window?.webContents.id === id
-    ipcMain.on('focus:strip-drag', event => { if (allowed(event.sender.id)) this.beginStripDrag('strip') })
-    ipcMain.on('focus:menu-status', (event, value: unknown) => {
-      if (process.platform !== 'darwin' || !allowed(event.sender.id)) return
+    // Every channel accepts only this window's renderer and logs failures with its name.
+    // Requests from any other sender resolve to null without running the handler.
+    const handle = (channel: IpcInvokeChannel, listener: (...args: unknown[]) => unknown) => ipcMain.handle(channel, async (event, ...args: unknown[]) => {
+      if (!allowed(event.sender.id)) return null
+      try { return await listener(...args) }
+      catch (error) { log.error('ipc.handler-failed', { channel, error }); throw error }
+    })
+    const listen = (channel: IpcSendChannel, listener: (...args: unknown[]) => void) => ipcMain.on(channel, (event, ...args: unknown[]) => {
+      if (!allowed(event.sender.id)) return
+      try { listener(...args) }
+      catch (error) { log.error('ipc.listener-failed', { channel, error }) }
+    })
+    const isRange = (range: unknown): range is CalendarRange => validCalendarRange(range)
+    const isId = (value: unknown, limit = 100): value is string => typeof value === 'string' && value.length <= limit
+    const isIdList = (ids: unknown): ids is string[] => Array.isArray(ids) && ids.length <= 20 && ids.every(id => isId(id, 2000))
+    listen(IpcSend.stripDrag, () => this.beginStripDrag('strip'))
+    listen(IpcSend.menuStatus, value => {
+      if (process.platform !== 'darwin') return
       const status = readFocusMenuStatus(value)
       if (status) { this.menuStatus = status; this.statusListener?.(status) }
     })
-    ipcMain.handle('focus:subscription-state', event => allowed(event.sender.id) ? this.feed.state() : null)
-    ipcMain.handle('focus:subscription-save', (event, value: unknown) => {
-      if (!allowed(event.sender.id) || typeof value !== 'string') return null
-      return this.feed.refresh(value)
-    })
-    ipcMain.handle('focus:subscription-refresh', event => allowed(event.sender.id) ? this.feed.refresh() : null)
-    ipcMain.handle('focus:subscription-remove', event => allowed(event.sender.id) ? this.feed.remove() : null)
-    ipcMain.handle('focus:subscription-range', (event, range: unknown) => allowed(event.sender.id) && validCalendarRange(range) ? this.feed.setRange(range) : null)
-    ipcMain.handle('focus:google-state', event => allowed(event.sender.id) ? this.google.state() : null)
-    ipcMain.handle('focus:google-configure', async event => {
-      if (!allowed(event.sender.id) || !this.window) return null
+    handle(IpcInvoke.subscriptionState, () => this.feed.state())
+    handle(IpcInvoke.subscriptionSave, value => typeof value === 'string' ? this.feed.refresh(value) : null)
+    handle(IpcInvoke.subscriptionRefresh, () => this.feed.refresh())
+    handle(IpcInvoke.subscriptionRemove, () => this.feed.remove())
+    handle(IpcInvoke.subscriptionRange, range => isRange(range) ? this.feed.setRange(range) : null)
+    handle(IpcInvoke.googleState, () => this.google.state())
+    handle(IpcInvoke.googleConfigure, async () => {
+      if (!this.window) return null
       if (this.google.state().connected || this.google.state().authorizing) return this.google.state()
       const result = await dialog.showOpenDialog(this.window, { title: '选择 Google 桌面应用配置', properties: ['openFile'], filters: [{ name: 'Google OAuth JSON', extensions: ['json'] }] })
       return result.canceled || !result.filePaths[0] ? this.google.state() : this.google.configure(result.filePaths[0])
     })
-    ipcMain.handle('focus:google-connect', event => allowed(event.sender.id) ? this.google.connect() : null)
-    ipcMain.handle('focus:google-cancel', event => allowed(event.sender.id) ? this.google.cancel() : null)
-    ipcMain.handle('focus:google-refresh', event => allowed(event.sender.id) ? this.google.refresh() : null)
-    ipcMain.handle('focus:google-disconnect', event => allowed(event.sender.id) ? this.google.disconnect() : null)
-    ipcMain.handle('focus:google-select', (event, ids: unknown) => allowed(event.sender.id) && Array.isArray(ids) && ids.length <= 20 && ids.every(id => typeof id === 'string' && id.length <= 2000) ? this.google.select(ids) : null)
-    ipcMain.handle('focus:google-range', (event, range: unknown) => allowed(event.sender.id) && validCalendarRange(range) ? this.google.setRange(range) : null)
-    ipcMain.handle('focus:google-open-event', (event, id: unknown) => allowed(event.sender.id) && typeof id === 'string' && id.length <= 200 ? this.google.openEvent(id) : undefined)
-    ipcMain.handle('focus:ticktick-state', event => allowed(event.sender.id) ? this.ticktick.state() : null)
-    ipcMain.handle('focus:ticktick-save', (event, value: unknown) => allowed(event.sender.id) && typeof value === 'string' && value.length <= 8192 ? this.ticktick.refresh(value) : null)
-    ipcMain.handle('focus:ticktick-refresh', event => allowed(event.sender.id) ? this.ticktick.refresh() : null)
-    ipcMain.handle('focus:ticktick-remove', event => allowed(event.sender.id) ? this.ticktick.remove() : null)
-    ipcMain.handle('focus:ticktick-range', (event, range: unknown) => allowed(event.sender.id) && validCalendarRange(range) ? this.ticktick.setRange(range) : null)
-    ipcMain.handle('focus:microsoft-state', event => allowed(event.sender.id) ? this.microsoft.state() : null)
-    ipcMain.handle('focus:microsoft-configure', (event, id: unknown) => allowed(event.sender.id) && typeof id === 'string' && id.length <= 100 ? this.microsoft.configure(id.trim()) : null)
-    ipcMain.handle('focus:microsoft-connect', event => allowed(event.sender.id) ? this.microsoft.connect() : null)
-    ipcMain.handle('focus:microsoft-cancel', event => allowed(event.sender.id) ? this.microsoft.cancel() : null)
-    ipcMain.handle('focus:microsoft-refresh', event => allowed(event.sender.id) ? this.microsoft.refresh() : null)
-    ipcMain.handle('focus:microsoft-disconnect', event => allowed(event.sender.id) ? this.microsoft.disconnect() : null)
-    ipcMain.handle('focus:microsoft-select', (event, ids: unknown) => allowed(event.sender.id) && Array.isArray(ids) && ids.length <= 20 && ids.every(id => typeof id === 'string' && id.length <= 2000) ? this.microsoft.select(ids) : null)
-    ipcMain.handle('focus:links-state', event => allowed(event.sender.id) ? this.links.state() : null)
-    ipcMain.handle('focus:file-preview', (event, name: unknown, text: unknown, replaceId: unknown) => allowed(event.sender.id) ? this.links.previewFile(name, text, replaceId) : null)
-    ipcMain.handle('focus:file-commit', (event, token: unknown) => allowed(event.sender.id) && typeof token === 'string' && token.length <= 100 ? this.links.commitFile(token) : null)
-    ipcMain.handle('focus:file-cancel', event => { if (allowed(event.sender.id)) this.links.cancelFile() })
-    ipcMain.handle('focus:calendar-source', (event, id: unknown) => {
-      if (!allowed(event.sender.id) || typeof id !== 'string' || id.length > 100) return null
+    handle(IpcInvoke.googleConnect, () => this.google.connect())
+    handle(IpcInvoke.googleCancel, () => this.google.cancel())
+    handle(IpcInvoke.googleRefresh, () => this.google.refresh())
+    handle(IpcInvoke.googleDisconnect, () => this.google.disconnect())
+    handle(IpcInvoke.googleSelect, ids => isIdList(ids) ? this.google.select(ids) : null)
+    handle(IpcInvoke.googleRange, range => isRange(range) ? this.google.setRange(range) : null)
+    handle(IpcInvoke.googleOpenEvent, id => isId(id, 200) ? this.google.openEvent(id) : undefined)
+    handle(IpcInvoke.tickTickState, () => this.ticktick.state())
+    handle(IpcInvoke.tickTickSave, value => isId(value, 8192) ? this.ticktick.refresh(value) : null)
+    handle(IpcInvoke.tickTickRefresh, () => this.ticktick.refresh())
+    handle(IpcInvoke.tickTickRemove, () => this.ticktick.remove())
+    handle(IpcInvoke.tickTickRange, range => isRange(range) ? this.ticktick.setRange(range) : null)
+    handle(IpcInvoke.microsoftState, () => this.microsoft.state())
+    handle(IpcInvoke.microsoftConfigure, id => isId(id) ? this.microsoft.configure(id.trim()) : null)
+    handle(IpcInvoke.microsoftConnect, () => this.microsoft.connect())
+    handle(IpcInvoke.microsoftCancel, () => this.microsoft.cancel())
+    handle(IpcInvoke.microsoftRefresh, () => this.microsoft.refresh())
+    handle(IpcInvoke.microsoftDisconnect, () => this.microsoft.disconnect())
+    handle(IpcInvoke.microsoftSelect, ids => isIdList(ids) ? this.microsoft.select(ids) : null)
+    handle(IpcInvoke.linksState, () => this.links.state())
+    handle(IpcInvoke.filePreview, (name, text, replaceId) => this.links.previewFile(name, text, replaceId))
+    handle(IpcInvoke.fileCommit, token => isId(token) ? this.links.commitFile(token) : null)
+    handle(IpcInvoke.fileCancel, () => { this.links.cancelFile() })
+    handle(IpcInvoke.calendarSource, id => {
+      if (!isId(id)) return null
       return id === 'legacy' ? this.feed.readSource() : id === 'ticktick' ? this.ticktick.readSource() : this.links.readSource(id)
     })
-    ipcMain.handle('focus:links-add', async (event, value: unknown) => {
-      if (!allowed(event.sender.id) || typeof value !== 'string' || value.length > 8192) return null
+    handle(IpcInvoke.linksAdd, async value => {
+      if (!isId(value, 8192)) return null
       // Existing addresses stay in their old encrypted files and are refreshed in place.
       const old = this.feed.matches(value) ? this.feed : this.ticktick.matches(value) ? this.ticktick : null
       if (old) { const state = await old.refresh(); return { ...this.links.state(), addedId: old === this.feed ? 'legacy' : 'ticktick', error: state.error } }
       return this.links.add(value)
     })
-    ipcMain.handle('focus:links-refresh', (event, id: unknown) => allowed(event.sender.id) && typeof id === 'string' && id.length <= 100 ? this.links.refresh(id) : null)
-    ipcMain.handle('focus:links-remove', (event, id: unknown) => allowed(event.sender.id) && typeof id === 'string' && id.length <= 100 ? this.links.remove(id) : null)
-    ipcMain.handle('focus:links-range', (event, range: unknown) => allowed(event.sender.id) && validCalendarRange(range) ? this.links.setRange(range) : null)
-    ipcMain.on('focus:hide', event => { if (allowed(event.sender.id)) this.window?.hide() })
-    ipcMain.handle('focus:calendar', event => { if (allowed(event.sender.id)) this.openCalendar() })
-    ipcMain.on('focus:resize', (event, height: unknown, calendar: unknown, expanded: unknown) => {
-      if (!allowed(event.sender.id) || !this.window) return
+    handle(IpcInvoke.linksRefresh, id => isId(id) ? this.links.refresh(id) : null)
+    handle(IpcInvoke.linksRemove, id => isId(id) ? this.links.remove(id) : null)
+    handle(IpcInvoke.linksRange, range => isRange(range) ? this.links.setRange(range) : null)
+    handle(IpcInvoke.openCalendar, () => { this.openCalendar() })
+    listen(IpcSend.hide, () => this.window?.hide())
+    listen(IpcSend.resize, (height, calendar, expanded) => {
+      if (!this.window) return
       if (typeof height !== 'number' || !Number.isFinite(height)) return
       this.contentHeight = Math.max(FOCUS_COMPACT_HEIGHT, Math.min(1000, Math.ceil(height)))
       this.calendarOpen = calendar === true
       this.expanded = expanded === true || this.calendarOpen
       this.keepVisible()
     })
-    ipcMain.on('focus:dimension-start', (event, target: unknown, edge: unknown) => {
-      if (!allowed(event.sender.id) || !this.validResize(target, edge)) return
+    listen(IpcSend.dimensionStart, (target, edge) => {
+      if (!this.validResize(target, edge)) return
       this.dimensionGesture = this.dimensionStart(target as ResizeTarget, edge as ResizeEdge)
     })
-    ipcMain.on('focus:dimension-move', event => {
-      if (!allowed(event.sender.id) || !this.dimensionGesture) return
+    listen(IpcSend.dimensionMove, () => {
+      if (!this.dimensionGesture) return
       const point = screen.getCursorScreenPoint()
       this.applyDimensions(this.dimensionGesture, point.x - this.dimensionGesture.x, point.y - this.dimensionGesture.y)
     })
-    ipcMain.on('focus:dimension-end', event => { if (allowed(event.sender.id)) this.finishDimensionResize() })
-    ipcMain.on('focus:dimension-step', (event, target: unknown, edge: unknown, dx: unknown, dy: unknown) => {
-      if (!allowed(event.sender.id) || !this.validResize(target, edge) || typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > 100 || Math.abs(dy) > 100) return
+    listen(IpcSend.dimensionEnd, () => this.finishDimensionResize())
+    listen(IpcSend.dimensionStep, (target, edge, dx, dy) => {
+      if (!this.validResize(target, edge) || typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > 100 || Math.abs(dy) > 100) return
       this.applyDimensions(this.dimensionStart(target as ResizeTarget, edge as ResizeEdge), dx, dy)
       this.savePosition()
     })
@@ -148,7 +163,10 @@ export class FocusWindow {
       this.alwaysOnTop = process.platform !== 'darwin' || saved.alwaysOnTop !== false
       this.menuBar = process.platform === 'darwin' && saved.menuBar !== false
       this.dimensions = focusDimensions(saved)
-    } catch { /* Use the platform's default placement on first use. */ }
+    } catch (error) {
+      // A missing file is first use; anything else is a damaged file we replace on next save.
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') log.warn('focus-window.settings-unreadable', { error })
+    }
     this.anchor = { x, y }
     const window = new BrowserWindow({ x, y, width: this.dimensions.stripWidth, height: FOCUS_COMPACT_HEIGHT, title: (process.env.DAYWEAVE_DEV === '1' ? 'Dayweave 开发版' : 'Dayweave') + ' · 当前安排', show: false,
       frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, alwaysOnTop: this.alwaysOnTop,
@@ -192,7 +210,14 @@ export class FocusWindow {
     window.on('moved', () => { if (!this.applyingBounds && process.platform !== 'darwin' && this.nativeMoving) this.finishNativeMove() })
     window.on('close', event => { event.preventDefault(); window.hide() })
     window.on('blur', () => this.finishDimensionResize())
-    window.webContents.on('render-process-gone', () => { if (!window.isDestroyed()) window.reload() })
+    window.webContents.on('render-process-gone', (_event, details) => {
+      log.error('focus-window.renderer-gone', { reason: details?.reason, exitCode: details?.exitCode })
+      if (!window.isDestroyed()) window.reload()
+    })
+    // Renderer warnings and errors are otherwise invisible in packaged builds.
+    window.webContents.on('console-message', event => {
+      if (event.level === 'warning' || event.level === 'error') log.warn('renderer.console', { level: event.level, message: event.message, source: event.sourceId, line: event.lineNumber })
+    })
     if (process.env.ELECTRON_RENDERER_URL) {
       const url = new URL(process.env.ELECTRON_RENDERER_URL)
       url.searchParams.set('surface', 'focus')
@@ -204,7 +229,7 @@ export class FocusWindow {
     try {
       this.readPointer = createPointerReader()
       if (this.readPointer) this.pointerTimer = setInterval(() => this.pollPointer(), 32)
-    } catch (error) { console.warn('Pointer state monitoring unavailable:', error instanceof Error ? error.message : String(error)) }
+    } catch (error) { log.warn('pointer-monitor.unavailable', { error }) }
     if (process.platform === 'win32') {
       try {
         const probe = createTaskbarProbe(window)
@@ -217,13 +242,17 @@ export class FocusWindow {
             }
           } catch { /* A destroyed or changing foreign HWND is transient. */ }
         }, 500)
-      } catch (error) { console.warn('Taskbar visibility monitoring unavailable:', error instanceof Error ? error.message : String(error)) }
+      } catch (error) { log.warn('taskbar-monitor.unavailable', { error }) }
     }
   }
   private savePosition() {
     if (!this.window || this.window.isDestroyed()) return
     const { x, y } = this.anchor
-    try { writeFileSync(this.settingsFile, JSON.stringify({ x, y, docked: this.docked, alwaysOnTop: this.alwaysOnTop, menuBar: this.menuBar, ...this.dimensions }), 'utf8') } catch { /* Movement and resizing remain usable for this session. */ }
+    try {
+      // Write then rename so a crash mid-write cannot leave a truncated settings file.
+      writeFileSync(this.settingsFile + '.tmp', JSON.stringify({ x, y, docked: this.docked, alwaysOnTop: this.alwaysOnTop, menuBar: this.menuBar, ...this.dimensions }), 'utf8')
+      renameSync(this.settingsFile + '.tmp', this.settingsFile)
+    } catch (error) { log.warn('focus-window.settings-save-failed', { error }) /* Movement and resizing remain usable for this session. */ }
   }
   private finishNativeMove() {
     if (!this.window || this.window.isDestroyed()) return
@@ -273,7 +302,7 @@ export class FocusWindow {
       if (down && !drag.active && Math.hypot(dx, dy) > 6) {
         drag.active = true
         this.menuBar = false; this.docked = false; this.expanded = false; this.calendarOpen = false; this.contentHeight = FOCUS_COMPACT_HEIGHT
-        this.window.webContents.send('focus:collapse')
+        this.window.webContents.send(IpcEvent.collapse)
         this.window.showInactive()
         this.statusListener?.(this.menuStatus)
       }
@@ -302,7 +331,7 @@ export class FocusWindow {
     this.calendarOpen = false
     this.contentHeight = FOCUS_COMPACT_HEIGHT
     this.keepVisible()
-    this.window?.webContents.send('focus:collapse')
+    this.window?.webContents.send(IpcEvent.collapse)
     this.savePosition()
     this.window?.showInactive()
     this.statusListener?.(this.menuStatus)
@@ -312,7 +341,7 @@ export class FocusWindow {
     this.finishDimensionResize()
     this.menuBar = true
     this.keepVisible()
-    this.window?.webContents.send('focus:collapse')
+    this.window?.webContents.send(IpcEvent.collapse)
     this.savePosition()
     this.window?.hide()
     this.statusListener?.(this.menuStatus)
@@ -377,7 +406,7 @@ export class FocusWindow {
     this.left = layout.left
     if (process.platform === 'win32') this.window.setAlwaysOnTop(true, this.docked ? 'pop-up-menu' : 'floating')
     const availableHeight = this.menuBar ? area.y + area.height - layout.anchor.y : this.docked ? this.anchor.y - (process.platform === 'darwin' ? area.y : display.bounds.y) + FOCUS_COMPACT_HEIGHT : area.height
-    this.window.webContents.send('focus:placement', { above: this.above, left: this.left, docked: !this.menuBar && this.docked, menuBar: this.menuBar, availableHeight, availableWidth: area.width, dimensions: this.dimensions })
+    this.window.webContents.send(IpcEvent.placement, { above: this.above, left: this.left, docked: !this.menuBar && this.docked, menuBar: this.menuBar, availableHeight, availableWidth: area.width, dimensions: this.dimensions })
     const current = this.window.getContentBounds()
     if (current.x === layout.bounds.x && current.y === layout.bounds.y && current.width === layout.bounds.width && current.height === layout.bounds.height) return
     this.applyingBounds = true
@@ -390,12 +419,12 @@ export class FocusWindow {
   show() {
     if (!this.window || this.window.isDestroyed()) return
     this.keepVisible()
-    if (this.menuBar) { this.window.webContents.send('focus:open-details'); this.window.show() }
+    if (this.menuBar) { this.window.webContents.send(IpcEvent.openDetails); this.window.show() }
     else this.window.showInactive()
   }
   toggle() { if (this.window?.isVisible()) this.window.hide(); else this.show() }
-  openCalendar() { this.show(); this.window?.webContents.send('focus:open-calendar') }
-  openSettings() { this.show(); this.window?.webContents.send('focus:open-settings') }
+  openCalendar() { this.show(); this.window?.webContents.send(IpcEvent.openCalendar) }
+  openSettings() { this.show(); this.window?.webContents.send(IpcEvent.openSettings) }
   stop() {
     if (this.pointerTimer) clearInterval(this.pointerTimer)
     if (this.dockVisibilityTimer) clearInterval(this.dockVisibilityTimer)
