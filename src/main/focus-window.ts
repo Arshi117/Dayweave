@@ -39,7 +39,6 @@ export class FocusWindow {
   private stripDrag: { source: 'tray' | 'strip'; origin: FocusAnchor; anchor: FocusAnchor; active: boolean } | null = null
   private pointerTimer: NodeJS.Timeout | null = null
   private readPointer: (() => PointerSample) | null = null
-  private pointerWasDown = false
   private menuBarBounds: (() => Electron.Rectangle | undefined) | null = null
   private menuStatus: FocusMenuStatus = { title: 'Dayweave', timer: '' }
   private statusListener: ((status: FocusMenuStatus) => void) | null = null
@@ -204,7 +203,6 @@ export class FocusWindow {
     if (!this.menuBar) this.show()
     try {
       this.readPointer = createPointerReader()
-      this.pointerWasDown = this.readPointer?.().down ?? false
       if (this.readPointer) this.pointerTimer = setInterval(() => this.pollPointer(), 32)
     } catch (error) { console.warn('Pointer state monitoring unavailable:', error instanceof Error ? error.message : String(error)) }
     if (process.platform === 'win32') {
@@ -264,8 +262,6 @@ export class FocusWindow {
   private pollPointer() {
     if (!this.readPointer || !this.window || this.window.isDestroyed()) return
     const { point, down } = this.readPointer()
-    const pressed = down && !this.pointerWasDown
-    this.pointerWasDown = down
     if (process.platform === 'win32' && this.dockDrag) {
       if (down) this.updateDockDrag(point)
       else this.finishNativeMove()
@@ -296,11 +292,6 @@ export class FocusWindow {
       }
       return
     }
-    if (!pressed || !this.window.isVisible() || this.nativeMoving || this.dimensionGesture) return
-    const inside = (rect: Electron.Rectangle) => point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height
-    const tray = this.menuBarBounds?.()
-    if (inside(this.window.getContentBounds()) || tray && inside(tray)) return
-    if (this.expanded || this.calendarOpen) this.window.webContents.send('focus:outside-click')
   }
   useFloatingStrip() {
     if (process.platform !== 'darwin') return

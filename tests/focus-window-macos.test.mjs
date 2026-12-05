@@ -179,7 +179,7 @@ test('Mac floating strips move freely, persist their position and return from me
   }
 })
 
-test('Mac drags directly from the status item to the desktop and back; outside clicks remain separate steps', async () => {
+test('Mac drags directly from the status item to the desktop and back; outside clicks keep panels open', async () => {
   const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
   const directory = mkdtempSync(join(tmpdir(), 'dayweave-mac-drag-'))
   Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -203,11 +203,11 @@ test('Mac drags directly from the status item to the desktop and back; outside c
     handlers.emit('focus:resize', { sender: { id: 1 } }, 600, true, true)
     win.messages.length = 0
     sample(10, 890, true); sample(10, 890, false); sample(10, 890, true)
-    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 2, 'both outside clicks reach the renderer, including after blur')
+    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 0, 'outside clicks do not request collapsing the calendar or current schedule')
     sample(10, 890, false)
     const origin = { x: win.bounds.x + 30, y: win.bounds.y + 16 }
     sample(origin.x, origin.y, true)
-    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 2, 'inside controls do not collapse')
+    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 0, 'inside controls do not collapse')
     focus.beginStripDrag('strip', origin)
     sample(1250, 10, true); sample(1250, 10, false)
     assert.equal(focus.isMenuBarMode(), true)
