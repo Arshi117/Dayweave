@@ -14,6 +14,14 @@ test('records are structured and redacted before formatting', () => {
   assert.equal(record.error.message, 'GET https://x.test/<redacted>')
 })
 
+test('caller fields cannot overwrite the record level, event or time', () => {
+  const record = formatRecord('warn', 'renderer.console', { level: 'warning', event: 'spoofed', time: 'never', message: 'x' }, new Date(0))
+  assert.equal(record.level, 'warn')
+  assert.equal(record.event, 'renderer.console')
+  assert.equal(record.time, '1970-01-01T00:00:00.000Z')
+  assert.equal(record.message, 'x')
+})
+
 test('log lines are appended as JSON to the profile log folder', t => {
   const directory = mkdtempSync(join(tmpdir(), 'dayweave-log-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
