@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Palette, Plus, RefreshCw, Settings2, X } from 'lucide-react'
-import { extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
-import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, type FocusPlacement } from '../../shared/focus-window-layout'
+import { edgeLightLength, extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
+import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, isStripClick, type FocusPlacement } from '../../shared/focus-window-layout'
 import type { PlannerEntry } from './types'
 import { CalendarPanel } from './components/CalendarPanel'
 import { ImportConnections } from './components/ImportConnections'
@@ -78,10 +78,29 @@ export function FocusBar() {
   const [placement, setPlacement] = useState<FocusPlacement>({ above: false, left: false, availableHeight: 800 })
   const dimensions = placement.dimensions ?? DEFAULT_FOCUS_DIMENSIONS
   const shell = useRef<HTMLElement>(null)
-  const pull = useRef<{ id: number; y: number; moved: boolean; direction: number } | null>(null)
+  const press = useRef<{ id: number; x: number; y: number } | null>(null)
+  const suppressClick = useRef(false)
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const [doneFlash, setDoneFlash] = useState(false)
+  const doneTimer = useRef<number | undefined>(undefined)
   const showDetails = expanded
-  function resetDetails() { setExpanded(false); setSettings(false); setAppearanceOpen(false); setCalendar(false); setSyncOpen(false) }
+  function resetDetails() { window.clearTimeout(closeTimer.current); setClosing(false); setExpanded(false); setSettings(false); setAppearanceOpen(false); setCalendar(false); setSyncOpen(false) }
   function collapse() { resetDetails(); if (placement.menuBar) window.focusControls?.hide() }
+  // The back face turns away before the card face returns (D1 flip); instant with reduced motion.
+  function flipClose() {
+    if (placement.menuBar || !expanded || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { collapse(); return }
+    setClosing(true)
+    window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(collapse, 170)
+  }
+  function toggleCard() { if (expanded) flipClose(); else setExpanded(true) }
+  function flashDone() {
+    setDoneFlash(true)
+    window.clearTimeout(doneTimer.current)
+    doneTimer.current = window.setTimeout(() => setDoneFlash(false), 1600)
+  }
+  useEffect(() => () => { window.clearTimeout(closeTimer.current); window.clearTimeout(doneTimer.current) }, [])
   function openCalendar() { setExpanded(true); setCalendar(true); setSettings(false); setAppearanceOpen(false); setSyncOpen(false) }
   function openConnections(id = 'home') { setConnectionTarget(id); setExpanded(true); setSettings(true); setCalendar(false); setAppearanceOpen(false); setSyncOpen(false) }
   useEffect(() => { if (expanded) hints.dismiss('pull') }, [expanded])
@@ -95,26 +114,19 @@ export function FocusBar() {
     }, 250)
     return () => window.clearInterval(timer)
   }, [expanded, hints.seen.move])
-  function pullStart(event: PointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0) return
-    event.preventDefault(); event.stopPropagation()
-    pull.current = { id: event.pointerId, y: event.screenY, moved: false, direction: placement.above ? -1 : 1 }
-    event.currentTarget.setPointerCapture(event.pointerId)
+  const manualDrag = placement.manualDrag ?? Boolean(window.focusControls?.manualStripDrag)
+  // A press that stays within 4 px flips the card; a longer one is a window drag run by main.
+  function cardDown(event: PointerEvent<HTMLElement>) {
+    if (event.button !== 0 || (event.target as Element).closest('button,input,select,a')) return
+    press.current = { id: event.pointerId, x: event.screenX, y: event.screenY }
+    suppressClick.current = false
+    if (manualDrag) { event.preventDefault(); window.focusControls?.beginStripDrag?.() }
   }
-  function pullMove(event: PointerEvent<HTMLButtonElement>) {
-    const current = pull.current
+  function cardUp(event: PointerEvent<HTMLElement>) {
+    const current = press.current
     if (!current || current.id !== event.pointerId) return
-    const delta = (event.screenY - current.y) * current.direction
-    if (Math.abs(delta) > 5) current.moved = true
-    if (delta > 12) setExpanded(true)
-    else if (delta < -12) collapse()
-  }
-  function pullEnd(event: PointerEvent<HTMLButtonElement>) {
-    const current = pull.current
-    if (!current || current.id !== event.pointerId) return
-    pull.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-    if (!current.moved) { if (expanded) collapse(); else setExpanded(true) }
+    press.current = null
+    suppressClick.current = !isStripClick(event.screenX - current.x, event.screenY - current.y)
   }
   useEffect(() => {
     const offDetails = window.focusControls?.onOpenDetails?.(() => { setExpanded(true); setSettings(false); setAppearanceOpen(false); setCalendar(false); setSyncOpen(false) })
@@ -147,6 +159,12 @@ export function FocusBar() {
   }, [google.connected, feed.sourceLabel])
   const events = useMemo(() => [...localFocusEvents(entries), ...activeFeed.events], [entries, activeFeed.events])
   const view = focusView(events, session, completed, now)
+  const lastCurrent = useRef<{ id: string; end: number } | null>(null)
+  useEffect(() => {
+    const previous = lastCurrent.current
+    if (previous && previous.id !== view.current?.id && now >= previous.end - 1000) flashDone()
+    lastCurrent.current = view.current ? { id: view.current.id, end: view.end } : null
+  }, [view.current?.id, view.end])
 
   function persist(key: string, value: unknown) {
     try { localStorage.setItem(key, JSON.stringify(value)); setError(''); return true }
@@ -207,7 +225,7 @@ export function FocusBar() {
   function complete() {
     if (!view.current) return
     const next = { ...readCompleted(), [view.current.id]: Date.now() }
-    if (persist(DONE_KEY, next)) { setCompleted(next); changeSession(null) }
+    if (persist(DONE_KEY, next)) { lastCurrent.current = null; setCompleted(next); changeSession(null); flashDone(); flipClose() }
   }
   function toggleTaskCompletion(id: string, done: boolean) {
     const next = { ...readTaskCompletion() }
@@ -272,29 +290,28 @@ export function FocusBar() {
   const menuTimer = view.current ? remainingTime : ''
   useEffect(() => { window.focusControls?.setMenuBarStatus?.({ title: stripTitle.slice(0, 500), timer: menuTimer }) }, [stripTitle, menuTimer])
   const problem = error || activeFeed.error
-  return <main ref={shell} data-appearance={appearance} style={{ '--focus-details-max': Math.max(120, placement.availableHeight - 64) + 'px', '--focus-sidebar-width': Math.max(FOCUS_WIDTH, dimensions.stripWidth) - 12 + 'px' } as CSSProperties} className={'focus-shell' + (expanded ? ' is-expanded' : '') + (settings || appearanceOpen ? ' is-settings' : '') + (calendar ? ' has-calendar' : '') + (placement.left ? ' calendar-left' : '') + (placement.above ? ' opens-above' : '') + (placement.docked ? ' is-docked' : '') + (placement.menuBar ? ' is-menu-bar' : '')}
+  return <main ref={shell} data-appearance={appearance} style={{ '--focus-details-max': Math.max(120, placement.availableHeight - 64) + 'px', '--focus-sidebar-width': Math.max(FOCUS_WIDTH, dimensions.stripWidth) - 12 + 'px' } as CSSProperties} className={'focus-shell' + (expanded ? ' is-expanded' : '') + (closing ? ' is-flipping-back' : '') + (settings || appearanceOpen ? ' is-settings' : '') + (calendar ? ' has-calendar' : '') + (placement.left ? ' calendar-left' : '') + (placement.above ? ' opens-above' : '') + (placement.docked ? ' is-docked' : '') + (placement.menuBar ? ' is-menu-bar' : '')}
     onKeyDown={event => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
-      if (calendar) setCalendar(false); else collapse()
+      if (calendar) setCalendar(false); else flipClose()
     }}>
     <div className="focus-sidebar">
-    {!placement.menuBar && <div className="focus-strip">
-    <section className={'focus-pill' + (problem ? ' has-problem' : '') + (window.focusControls?.manualStripDrag ? ' manual-drag' : '')} aria-label="当前安排悬浮条" title={placement.menuBar ? '按住拖到桌面，变为悬浮条' : '按住小条拖动；点击或拉动边缘细横线展开'} onPointerDown={event => {
-      if (event.button !== 0 || !window.focusControls?.manualStripDrag || (event.target as Element).closest('button,input,select,a,[role="button"]')) return
-      event.preventDefault(); window.focusControls.beginStripDrag?.()
-    }}>
-      <span className={'focus-pill-marker' + (view.current ? ' is-active' : '')}><span className="focus-status-badge">{view.current ? <Clock3 size={12} strokeWidth={1.7} /> : selectedTask ? <ListTodo size={12} strokeWidth={1.7} /> : <CalendarDays size={12} strokeWidth={1.7} />}</span></span>
+    {!placement.menuBar && !expanded && <div className="focus-strip">
+    <section className={'focus-pill' + (problem ? ' has-problem' : '') + (manualDrag ? ' manual-drag' : '') + (doneFlash ? ' is-done' : '')} role="button" tabIndex={0}
+      aria-label="拉开当前安排" aria-expanded={false} aria-controls="focus-details" title="点按翻到背面看详情；按住拖动"
+      onPointerDown={cardDown} onPointerUp={cardUp} onPointerCancel={() => { press.current = null }}
+      onClick={() => { if (suppressClick.current) { suppressClick.current = false; return } toggleCard() }}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleCard() } }}>
+      <span className={'focus-pill-marker' + (view.current ? ' is-active' : '')}><span className="focus-status-badge">{doneFlash ? <Check size={13} strokeWidth={2.2} /> : view.current ? <Clock3 size={12} strokeWidth={1.7} /> : selectedTask ? <ListTodo size={12} strokeWidth={1.7} /> : <CalendarDays size={12} strokeWidth={1.7} />}</span></span>
       <div className="focus-pill-summary">
-        <span className="focus-pill-title" title={view.current?.title ?? selectedTask?.title ?? view.next?.title}>{view.current?.title ?? selectedTask?.title ?? view.next?.title ?? '暂时空闲'}</span>
-        {view.current ? <span className="focus-pill-time focus-countdown" role="timer" aria-live="off" aria-label={'剩余时间 ' + remainingTime} title="剩余时间">{remainingTime.split(':').map((part, index, parts) => <span key={index} className={index === parts.length - 1 ? 'focus-countdown-seconds' : undefined}>{index > 0 && <span className="focus-countdown-colon">:</span>}{part}</span>)}</span> : selectedTask ? <span className="focus-pill-time">待办</span> : view.next ? <span className="focus-pill-time">{time(view.next.start)}</span> : null}
+        <span className="focus-pill-title" title={stripTitle}>{doneFlash ? '已完成' : stripTitle}</span>
       </div>
-      <div className="focus-pill-progress" role="progressbar" aria-label="时间段已过去的比例" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(view.progress * 100)}
-        style={{ '--focus-progress': view.current ? view.progress * 100 + '%' : '0%' } as CSSProperties}><span /></div>
+      {(view.current || doneFlash) && <svg className="focus-edge" role="progressbar" aria-label="时间段已过去的比例" aria-valuemin={0} aria-valuemax={100} aria-valuenow={doneFlash ? 100 : Math.round(view.progress * 100)}>
+        <rect className="focus-edge-track" pathLength={100} />
+        <rect className="focus-edge-light" pathLength={100} strokeDasharray={edgeLightLength(doneFlash ? 1 : view.progress) + ' 100'} />
+      </svg>}
     </section>
-      {!expanded && <><ResizeGrip target="strip" edge="left" /><ResizeGrip target="strip" edge="right" /></>}
-      <button className="focus-pull-handle" title={showDetails ? '向回推或点击收起' : placement.above ? '拉动上沿或点击展开' : '拉动下沿或点击展开'} aria-label={showDetails ? '收起当前安排' : '拉开当前安排'} aria-expanded={showDetails}
-        onPointerDown={pullStart} onPointerMove={pullMove} onPointerUp={pullEnd} onPointerCancel={() => { pull.current = null }} onLostPointerCapture={() => { pull.current = null }}
-        onClick={event => { if (event.detail === 0) { if (expanded) collapse(); else setExpanded(true) } }}><span /></button>
+      <ResizeGrip target="strip" edge="left" /><ResizeGrip target="strip" edge="right" />
     </div>}
     {!placement.menuBar && (!hints.seen.move ? <FirstUseHint kind="move" onDismiss={() => hints.dismiss('move')} /> : !expanded && !hints.seen.pull ? <FirstUseHint kind="pull" onDismiss={() => hints.dismiss('pull')} /> : null)}
     {showDetails && <section id="focus-details" className="focus-details" aria-label={appearanceOpen ? '外观设置' : settings ? '连接与导入' : '当前安排详情'}>
@@ -306,7 +323,7 @@ export function FocusBar() {
           <button title={calendar ? '收起日历' : '展开日历'} aria-label="展开日历" aria-pressed={calendar} onClick={() => { if (calendar) setCalendar(false); else openCalendar() }}><CalendarDays size={14} /></button>
           <button title="切换外观" aria-label="切换外观" aria-pressed={appearanceOpen} onClick={toggleAppearance}><Palette size={14} /></button>
           <button title="连接与导入" aria-label="连接与导入" aria-pressed={settings} onClick={toggleSettings}><Settings2 size={14} /></button>
-          <button title="收起面板" aria-label="收起面板" onClick={collapse}><X size={14} /></button>
+          <button title="收起面板" aria-label="收起面板" onClick={flipClose}><X size={14} /></button>
         </div>
       </header>
       {syncOpen && <SyncStatus sources={syncSources} now={now} onManage={openConnections} />}
@@ -317,7 +334,7 @@ export function FocusBar() {
       </div> : <>
         <div className="focus-main">
           {view.current ? <div className="focus-session is-current">
-            <div className="focus-session-copy"><h2 title={view.current.title}>{view.current.title}</h2><div className="focus-session-meta"><span>{time(view.current.start)} — {time(view.end)}{session?.extendedUntil ? ' · 已延长' : ''}</span></div></div>
+            <div className="focus-session-copy" title="点击翻回卡片" onClick={flipClose}><h2>{view.current.title}</h2><div className="focus-session-meta"><span>{time(view.current.start)} — {time(view.end)}{session?.extendedUntil ? ' · 已延长' : ''}</span></div></div>
           </div> : selectedTask ? <div className="focus-session is-task"><div className="focus-session-copy"><span className="focus-eyebrow"><i />待办事项</span><h2 title={selectedTask.title}>{selectedTask.title}</h2><p>{taskDeadline(selectedTask, today)}</p></div><label className="focus-selected-task-complete" title="仅在 Dayweave 标记完成，不会更改原应用"><input className="task-completion-checkbox" type="checkbox" checked={false} aria-label={'完成待办：' + selectedTask.title} onChange={event => toggleTaskCompletion(selectedTask.id, event.target.checked)} /><span>完成</span></label></div>
             : view.next ? <div className="focus-session is-upcoming"><div className="focus-session-copy"><span className="focus-eyebrow"><i />下一项安排</span><h2 title={view.next.title}>{view.next.title}</h2><p>{nextDate}{time(view.next.start)} 开始</p></div><span className="focus-session-symbol"><ArrowUpRight size={20} strokeWidth={1.5} /></span></div>
               : <div className="focus-rest"><span className="focus-session-symbol"><CalendarDays size={20} strokeWidth={1.5} /></span><div><h2>当前没有安排</h2><p>连接日历，或为今天添加一项安排。</p></div></div>}

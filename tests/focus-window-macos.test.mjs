@@ -94,6 +94,43 @@ test('Windows taskbar drags accumulate cursor movement, slide horizontally and d
   }
 })
 
+test('Windows card drags move the window only past the click slop and re-dock near the taskbar', async () => {
+  const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
+  const directory = mkdtempSync(join(tmpdir(), 'dayweave-windows-card-'))
+  Object.defineProperty(process, 'platform', { value: 'win32' })
+  let focus
+  try {
+    handlers.removeAllListeners()
+    fixture.pointer = { point: { x: 120, y: 865 }, down: false }
+    focus = new FocusWindow(directory, 'preload'); await focus.create()
+    const win = FakeWindow.latest
+    const placement = () => win.messages.filter(([channel]) => channel === 'focus:placement').at(-1)[1]
+    assert.equal(placement().manualDrag, true, 'the renderer is told to use manual card drag')
+    const start = { ...win.bounds }
+    // A short press: within the slop, nothing moves and the dock stays.
+    fixture.pointer = { point: { x: 120, y: 865 }, down: true }; handlers.emit('focus:strip-drag', { sender: { id: 1 } })
+    fixture.pointer = { point: { x: 122, y: 866 }, down: true }; focus.pollPointer()
+    fixture.pointer = { point: { x: 122, y: 866 }, down: false }; focus.pollPointer()
+    assert.deepEqual(win.bounds, start)
+    assert.equal(placement().docked, true)
+    // A drag up into the desktop detaches; dragging back down re-docks.
+    fixture.pointer = { point: { x: 120, y: 865 }, down: true }; handlers.emit('focus:strip-drag', { sender: { id: 1 } })
+    fixture.pointer = { point: { x: 300, y: 400 }, down: true }; focus.pollPointer()
+    assert.equal(placement().docked, false)
+    assert.equal(win.bounds.x, start.x + 180)
+    fixture.pointer.down = false; focus.pollPointer()
+    assert.equal(JSON.parse(readFileSync(join(directory, 'focus-window.json'), 'utf8')).docked, false)
+    fixture.pointer = { point: { x: 300, y: 400 }, down: true }; handlers.emit('focus:strip-drag', { sender: { id: 1 } })
+    fixture.pointer = { point: { x: 300, y: 866 }, down: true }; focus.pollPointer()
+    fixture.pointer.down = false; focus.pollPointer()
+    assert.equal(JSON.parse(readFileSync(join(directory, 'focus-window.json'), 'utf8')).docked, true)
+  } finally {
+    focus?.stop()
+    Object.defineProperty(process, 'platform', originalPlatform)
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('Mac menu-bar mode hides the desktop strip, restores after restart and anchors a transient panel beneath the status item', async () => {
   const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
   const directory = mkdtempSync(join(tmpdir(), 'dayweave-menu-controller-'))

@@ -14,7 +14,7 @@ function BrowserPreview() {
       <span className="browser-preview-label">Dayweave</span>
       <h1>从悬浮条开始安排一天</h1>
       <p>请在 Dayweave 文件夹中双击 <strong>Open Dayweave.cmd</strong> 启动桌面应用。</p>
-      <p>拉开长条下沿查看操作，点击日历图标展开时间表。</p>
+      <p>点一下悬浮卡片查看详情，点击日历图标展开时间表。</p>
     </div>
   </main>
 }

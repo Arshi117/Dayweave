@@ -12,7 +12,9 @@ app.on('browser-window-created', (_, win) => {
     const evaluate = text => win.webContents.executeJavaScript(text)
     const wait = async check => { const until = Date.now()+10000; while(Date.now()<until) { if(await check())return; await new Promise(r=>setTimeout(r,50)) } throw Error('Native dock check timed out') }
     const docked = () => evaluate('Boolean(document.querySelector(".focus-shell.is-docked"))')
-    const expand = () => evaluate('document.querySelector(".focus-pull-handle").click()')
+    // DW-003 S1: the card itself flips open; the back face closes with its own button.
+    const expand = () => evaluate('document.querySelector(".focus-pill").click()')
+    const collapse = () => evaluate('document.querySelector("[aria-label=\\"收起面板\\"]").click()')
     const move = async (x,y) => { let prevented=false;win.emit('will-move', { preventDefault() {prevented=true} }, {x,y,width:win.getBounds().width,height:win.getBounds().height}); if(!prevented)win.setPosition(x,y); await new Promise(r=>setTimeout(r,100)); win.emit('moved') }
     try {
       await wait(docked)
@@ -23,13 +25,13 @@ app.on('browser-window-created', (_, win) => {
       assert.equal(win.isAlwaysOnTop(),true)
       await expand(); await wait(()=>evaluate('Boolean(document.querySelector(".focus-details"))'))
       assert.equal(await evaluate('document.querySelector(".focus-shell").classList.contains("opens-above")'),true)
-      await expand(); await wait(()=>evaluate('!document.querySelector(".focus-details")'))
+      await collapse(); await wait(()=>evaluate('!document.querySelector(".focus-details")'))
       await move(area.x+180,area.y+Math.round(area.height*.45))
       await wait(async()=>!await docked())
       assert.equal(JSON.parse(readFileSync(join(directory,'focus-window.json'),'utf8')).docked,false)
       await expand(); await wait(()=>evaluate('Boolean(document.querySelector(".focus-details"))'))
       assert.equal(await evaluate('document.querySelector(".focus-shell").classList.contains("opens-above")'),false)
-      await expand(); await wait(()=>evaluate('!document.querySelector(".focus-details")'))
+      await collapse(); await wait(()=>evaluate('!document.querySelector(".focus-details")'))
       await move(area.x+300,area.y+area.height-44)
       await wait(docked)
       assert.equal(JSON.parse(readFileSync(join(directory,'focus-window.json'),'utf8')).docked,true)

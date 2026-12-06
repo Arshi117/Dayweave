@@ -40,7 +40,7 @@ app.on('browser-window-created',(_,win)=>{
       assert.equal(microsoft.configured,true);assert.equal(microsoft.connected,false)
       assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length,0)
       if(process.platform === 'darwin')win.webContents.send('focus:open-details')
-      else await evaluate('document.querySelector(".focus-pull-handle").click()')
+      else await evaluate('document.querySelector(".focus-pill").click()')
       await wait('Boolean(document.querySelector(".focus-details"))')
       if(process.platform === 'darwin') assert.equal(await evaluate('Boolean(document.querySelector(".focus-strip"))'),false,'menu-bar popups must not repeat the floating strip')
       await wait('Boolean(document.querySelector(".focus-shell.opens-above")) === '+(process.platform === 'win32'))

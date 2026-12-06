@@ -3,7 +3,7 @@ import type { ResizeTarget, ResizeEdge } from '../../../shared/focus-window-layo
 
 export function ResizeGrip({ target, edge }: { target: ResizeTarget; edge: ResizeEdge }) {
   const pointer = useRef<number | null>(null)
-  const label = target === 'strip' ? '拖动调整长条长度' : edge.includes('-') ? '拖动调整日历大小' : edge === 'top' || edge === 'bottom' ? '拖动调整日历高度' : '拖动调整日历宽度'
+  const label = target === 'strip' ? '拖动调整卡片宽度' : edge.includes('-') ? '拖动调整日历大小' : edge === 'top' || edge === 'bottom' ? '拖动调整日历高度' : '拖动调整日历宽度'
   function finish(event: PointerEvent<HTMLButtonElement>) {
     if (pointer.current !== event.pointerId) return
     pointer.current = null

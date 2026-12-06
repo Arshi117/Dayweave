@@ -23,31 +23,38 @@
 .focus-shell button, .focus-shell input, .focus-shell select { font-family: inherit; transition: background 140ms, border-color 140ms, color 140ms; }
 .focus-shell button:focus-visible, .focus-shell input:focus-visible, .focus-shell select:focus-visible, .focus-shell summary:focus-visible { outline: 2px solid var(--dw-accent); outline-offset: 2px; }
 .focus-shell button:disabled { opacity: .4; }
-.focus-pill { border-radius: var(--dw-radius); border-color: var(--dw-line); background: var(--dw-surface); box-shadow: var(--dw-shadow); }
-.focus-pill:hover { background: var(--dw-surface); border-color: var(--dw-accent); }
+/* DW-003 S1: the strip is a card. No outline (P1/F11); the edge light carries progress. */
+.focus-pill { border-color: transparent; border-radius: var(--dw-radius); background: var(--dw-surface); box-shadow: var(--dw-shadow); overflow: visible; }
+.focus-pill:hover { border-color: transparent; background: color-mix(in srgb, var(--dw-surface) 94%, var(--dw-accent)); }
+.focus-pill:focus-visible { outline: 2px solid var(--dw-accent); outline-offset: 2px; }
+.focus-pill-marker { -webkit-app-region: no-drag; }
+.focus-edge { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; pointer-events: none; }
+.focus-edge rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: var(--dw-radius); fill: none; stroke: var(--dw-accent); stroke-width: 2px; stroke-linecap: round; }
+.focus-edge-track { stroke-opacity: .1; }
+.focus-edge-light { stroke-opacity: .85; filter: drop-shadow(0 0 3px var(--dw-accent)); transition: stroke-dasharray 900ms linear; }
+.focus-pill.is-done { animation: dw-card-done 1600ms var(--dw-ease); }
+.focus-pill.is-done .focus-status-badge { color: var(--dw-green); }
+.focus-pill.is-done .focus-pill-title { color: var(--dw-muted); }
+.focus-pill.is-done .focus-edge-light { stroke: var(--dw-green); animation: dw-edge-settle 1600ms ease-out forwards; }
+.focus-strip { animation: dw-card-in 200ms var(--dw-ease); transform-origin: 50% 50%; }
 .focus-pill-marker { width: 31px; }
 .focus-status-badge { display: grid; place-items: center; width: 18px; height: 18px; color: var(--dw-muted); }
 .focus-pill-marker.is-active .focus-status-badge { color: var(--dw-accent); }
 .focus-pill-summary { gap: 9px; padding-right: 12px; }
 .focus-pill-title { font-size: 12px; color: var(--dw-text); font-weight: 500; }
-.focus-pill-time { color: var(--dw-muted); font-size: 10px; background: transparent; padding: 0; }
-.focus-pill-time.focus-countdown { display: inline-flex; justify-content: flex-end; min-width: 5ch; flex-shrink: 0; color: var(--dw-text); font-size: 13px; font-weight: 400; line-height: 1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-.focus-countdown-seconds { color: var(--dw-muted); }
-.focus-countdown-colon { display: inline-block; padding: 0 .04em; opacity: .5; }
-.focus-pill-progress { height: 2px; }
-.focus-pill-progress > span { background: var(--dw-accent); opacity: .75; transition: width 600ms linear; }
-.focus-pull-handle > span { width: 24px; background: var(--dw-line); transition: width 160ms var(--dw-ease); }
-.focus-pull-handle:hover > span { width: 34px; background: var(--dw-accent); }
 .focus-shell.is-expanded .focus-sidebar { gap: 0; border: 1px solid var(--dw-line); border-radius: var(--dw-radius); overflow: hidden; background: var(--dw-surface); box-shadow: var(--dw-shadow); }
-.focus-shell.is-expanded .focus-pill { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.focus-shell.is-expanded .focus-pill:hover { background: var(--dw-hover); }
 .focus-shell.is-docked.is-expanded .focus-sidebar { gap: 8px; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
-.focus-shell.is-docked .focus-pill { border: 0; border-radius: 4px; background: var(--dw-surface); box-shadow: none; }
+.focus-shell.is-docked .focus-pill { --dw-radius: 6px; border: 0; background: var(--dw-surface); box-shadow: none; }
 .focus-shell.is-docked.is-expanded .focus-details { border: 1px solid var(--dw-line); border-radius: var(--dw-radius); background: var(--dw-surface); box-shadow: var(--dw-shadow); }
 .focus-shell.is-docked .focus-details-header { border-top: 0; }
-.focus-shell.is-expanded .focus-details { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 9px 0 2px; animation: dw-unfold 180ms var(--dw-ease); }
+.focus-shell.is-expanded .focus-details { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 9px 0 2px; }
+/* D1: the card turns over to its back (details) and back again. */
+.focus-shell.is-expanded .focus-sidebar { animation: dw-flip-in 240ms var(--dw-ease); transform-origin: 50% 0; }
+.focus-shell.opens-above.is-expanded .focus-sidebar { transform-origin: 50% 100%; }
+.focus-shell.is-flipping-back .focus-sidebar { animation: dw-flip-out 170ms ease-in forwards; }
+.focus-session-copy { cursor: pointer; }
 .focus-details { scrollbar-color: var(--dw-line) transparent; }
-.focus-details-header { min-height: 33px; padding: 0 10px 0 15px; top: -9px; border-top: 1px solid var(--dw-line); background: var(--dw-surface); }
+.focus-details-header { min-height: 33px; padding: 0 10px 0 15px; top: -9px; background: var(--dw-surface); }
 .focus-panel-label { color: var(--dw-muted); font-size: 9px; letter-spacing: .5px; }
 .is-settings .focus-panel-label { font-size: 10px; letter-spacing: 0; }
 .focus-header-actions { gap: 2px; }
@@ -99,7 +106,6 @@
 .focus-shell[data-appearance='paper'] .focus-actions button:first-child { background: var(--dw-text); color: var(--dw-surface); }
 .focus-shell[data-appearance='graphite'] .focus-pill { border-radius: 22px; }
 .focus-shell[data-appearance='graphite'].is-expanded .focus-sidebar { gap: 8px; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
-.focus-shell[data-appearance='graphite'].is-expanded .focus-pill { border: 1px solid var(--dw-line); background: var(--dw-surface); box-shadow: var(--dw-shadow); }
 .focus-shell[data-appearance='graphite'].is-expanded .focus-details { border: 1px solid var(--dw-line); border-radius: 20px; background: var(--dw-surface); box-shadow: var(--dw-shadow); }
 .focus-shell[data-appearance='graphite'] .focus-details-header { border-top: 0; }
 .focus-shell[data-appearance='silver'] .is-task, .focus-shell[data-appearance='silver'] .is-upcoming { text-align: left; }
@@ -188,8 +194,13 @@
 .focus-shell .calendar-create-menu small { color: var(--dw-muted); }
 .focus-shell .selection-block { color: var(--dw-text); background: var(--dw-hover); border-color: var(--dw-accent); }
 @keyframes dw-unfold { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dw-flip-in { from { opacity: .3; transform: perspective(900px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
+@keyframes dw-flip-out { to { opacity: 0; transform: perspective(900px) rotateX(70deg); } }
+@keyframes dw-card-in { from { opacity: .4; transform: perspective(600px) rotateX(60deg); } to { opacity: 1; transform: none; } }
+@keyframes dw-card-done { 0%, 100% { box-shadow: var(--dw-shadow); } 30% { box-shadow: var(--dw-shadow), 0 0 0 3px color-mix(in srgb, var(--dw-green) 35%, transparent), 0 0 22px color-mix(in srgb, var(--dw-green) 45%, transparent); } }
+@keyframes dw-edge-settle { 0% { stroke-opacity: 1; } 100% { stroke-opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .focus-shell button, .focus-shell input, .focus-shell select, .focus-pill-progress > span, .focus-pull-handle > span { transition: none; }
-  .focus-shell.is-expanded .focus-details { animation: none; }
+  .focus-shell button, .focus-shell input, .focus-shell select, .focus-edge-light { transition: none; }
+  .focus-shell.is-expanded .focus-details, .focus-shell .focus-sidebar, .focus-strip, .focus-pill.is-done, .focus-pill.is-done .focus-edge-light { animation: none !important; }
 }
 

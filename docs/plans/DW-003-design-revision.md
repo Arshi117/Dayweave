@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); D1–D4 decided (D4 on 2026-12-06), D5 pending · Input:
+Status: S0 done (`docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); S1 done as DW-004 (`docs/progress/2026-12-06-dw-004-s1-strip-card.md`); D1–D5 decided · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal
@@ -62,7 +62,7 @@ pass and the owner has looked at the screenshots.
   below. No production code changes yet.
 - Checks: `npm run check`; sketches open in the browser preview.
 
-### S1 Strip as a card with ambient progress (F1, F3, F4)
+### S1 Strip as a card with ambient progress (F1, F3, F4) — DW-004, done
 
 - Replace the thin progress bar with a soft glow that travels around the
   card's edge in proportion to elapsed time; on completion it closes into a
@@ -142,7 +142,7 @@ pass and the owner has looked at the screenshots.
 | D2 | Keep three appearances? | Keep all three (paper, graphite, silver). |
 | D3 | Where does the calendar source filter go? | (b) Only in connections: a per-source "在日历中显示" switch; no filter in the calendar. |
 | D4 | Logo | B, the letter D holding a time block (owner, 2026-12-06, Figma comment). Prominent and minimal; S6 builds `build/icon.*` from it. |
-| D5 | Order | Pending. Asked in plain words: start with the card and edge light (S1), or with the calendar (S4)? The rest follows in order; logo and website last. |
+| D5 | Order | Card first (owner, 2026-12-06): S1 → S2 → S3 → S4 → S5 → S6. |
 
 Owner comments on the S0 sketch, also binding for S1/S4:
 - No remaining-time countdown on the card face.
