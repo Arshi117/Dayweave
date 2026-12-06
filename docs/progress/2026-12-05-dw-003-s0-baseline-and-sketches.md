@@ -103,4 +103,10 @@ sections 1, 4 and 6 in Figma.
 
 Limits: plain layers only (no components or variables); interactions (flip,
 drag, popover) are not prototyped; the edge glow comes out as a full outline
-instead of a partial arc; graphite and silver themes were not imported.
+instead of a partial arc.
+
+Follow-up (2026-12-06): graphite and silver were imported the same way. The
+file now has 21 frames on one page, one row per theme (纸感留白 / 专注胶囊 /
+冷灰悬浮) under a row label, each frame named `<theme> / <section>` and filled
+with that theme's page colour so light headings stay readable on the canvas.
+Checked by screenshot of graphite section 2 and silver section 4.
