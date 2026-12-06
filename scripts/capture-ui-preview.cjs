@@ -15,7 +15,7 @@ const { join, resolve } = require('node:path')
 const output = resolve(process.argv[2] || 'ui-captures')
 const target = process.argv[5]
 app.commandLine.appendSwitch('user-data-dir', mkdtempSync(join(tmpdir(), 'dayweave-capture-')))
-const timeout = setTimeout(() => { console.error('capture timed out'); app.exit(1) }, 60000)
+const timeout = setTimeout(() => { console.error('capture timed out'); app.exit(1) }, 120000)
 
 async function open(url, width, height) {
   const win = new BrowserWindow({ width, height, show: true, opacity: 0, focusable: false, skipTaskbar: true, webPreferences: { backgroundThrottling: false } })
@@ -71,6 +71,11 @@ app.whenReady().then(async () => {
         await page.run(clickLabel('同步状态')); await shot('06-more-sync-status')
         await page.win.loadURL(base); await page.pause(1200)
         await page.run(clickLabel('展开日历')); await page.pause(1500); await shot('07-calendar', 'main')
+        // DW-007: event popover beside the event, collapsed tray, short height.
+        await page.run(`document.querySelector('.calendar-event.is-subscribed')?.click()`); await page.pause(400); await shot('07b-calendar-popover', 'main')
+        await page.run(`document.querySelector('[aria-label="关闭日程详情"]')?.click(); document.querySelector('.calendar-tray-toggle')?.click()`); await page.pause(400); await shot('07c-calendar-tray-closed', 'main')
+        await page.win.loadURL(base + '&calendarHeight=480'); await page.pause(1200)
+        await page.run(clickLabel('展开日历')); await page.pause(1500); await shot('07d-calendar-short', 'main')
         page.win.destroy()
       }
     }

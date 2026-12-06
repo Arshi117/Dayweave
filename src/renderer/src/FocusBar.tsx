@@ -26,6 +26,7 @@ import './calendar-source.css'
 import './calendar-file.css'
 import './usability.css'
 import './connections.css'
+import './calendar-week.css'
 
 const ENTRY_KEY = 'dayweave.entries.v1'
 const SESSION_KEY = 'dayweave.focus.session.v1'

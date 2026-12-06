@@ -3,15 +3,18 @@ import { Plus } from 'lucide-react'
 import { calendarEventLayout, colorRgb, dateKey, DAY_MINUTES, EVENT_LABEL_HEIGHT, HOUR_HEIGHT, layoutDay, snapMinutes, timeLabel, toMinutes } from '../calendar'
 import type { TimedEntry } from '../types'
 import { TASK_DRAG_TYPE } from '../task-drag'
+import { dropSlot } from '../../../shared/calendar-drop'
 import '../calendar-event.css'
 interface Props {
   days: Date[]; entries: TimedEntry[]; now: Date
   allDayEntries?: TimedEntry[]
   readOnly?: boolean
   onCreate: (date: string, start: string, end: string) => void
-  onEdit: (entry: TimedEntry) => void
+  // anchor: the clicked event, so read-only details open beside it (DW-007).
+  onEdit: (entry: TimedEntry, anchor?: HTMLElement) => void
   onChange: (entry: TimedEntry) => void
   onTaskDrop?: (id: string, date: string, start: string, end: string) => void
+  highlightId?: string | null
 }
 interface Gesture {
   type: 'create' | 'move' | 'resize'
@@ -21,7 +24,7 @@ interface Gesture {
 interface CreateMenu { x: number; y: number; date: string; start: string; end: string; parallel: boolean }
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const SCROLL_KEY = 'dayweave.view-scroll'
-export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly = false, onCreate, onEdit, onChange, onTaskDrop }: Props) {
+export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly = false, onCreate, onEdit, onChange, onTaskDrop, highlightId }: Props) {
   const scroll = useRef<HTMLDivElement>(null)
   const calendar = useRef<HTMLElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -136,8 +139,7 @@ export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly 
     if (readOnly || !onTaskDrop || !content.current || !event.dataTransfer.types.includes(TASK_DRAG_TYPE)) return null
     event.preventDefault(); event.stopPropagation()
     event.dataTransfer.dropEffect = 'copy'
-    const minute = clamp(Math.floor((event.clientY - content.current.getBoundingClientRect().top) / HOUR_HEIGHT * 4) * 15, 0, DAY_MINUTES - 15)
-    return { day, start: minute, end: Math.min(minute + 60, DAY_MINUTES) }
+    return { day, ...dropSlot((event.clientY - content.current.getBoundingClientRect().top) / HOUR_HEIGHT * 60) }
   }
   function dragTask(event: DragEvent, day: number) {
     if (readOnly || !onTaskDrop || !event.dataTransfer.types.includes(TASK_DRAG_TYPE)) return
@@ -164,7 +166,7 @@ export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly 
       </div>)}
     </div>
     {allDayEntries.length > 0 && <div className="all-day-calendar-row" aria-label="全天安排">
-      <span>全天</span>{days.map(day => <div key={dateKey(day)} aria-label={dateKey(day) + '的全天安排'}>{allDayEntries.filter(entry => entry.date === dateKey(day)).map(entry => <button key={entry.id} title={entry.title + (entry.location ? '\n' + entry.location : '')} onClick={() => { if (!readOnly) onEdit(entry) }}>{entry.title}</button>)}</div>)}
+      <span>全天</span>{days.map(day => <div key={dateKey(day)} aria-label={dateKey(day) + '的全天安排'}>{allDayEntries.filter(entry => entry.date === dateKey(day)).map(entry => <button key={entry.id} title={entry.title + (entry.location ? '\n' + entry.location : '')} onClick={event => { if (!readOnly) onEdit(entry, event.currentTarget) }}>{entry.title}</button>)}</div>)}
     </div>}
     <div className="calendar-scroll" ref={scroll} onScroll={saveScroll}>
       <div ref={content} className="week-content" style={{ height: HOUR_HEIGHT * 24, '--hour-height': HOUR_HEIGHT + 'px' } as CSSProperties} onPointerMove={move} onPointerUp={finish} onPointerCancel={cancel} onLostPointerCapture={cancel}>
@@ -173,10 +175,10 @@ export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly 
           const key = dateKey(day)
           const events = layoutDay(entries.filter(entry => entry.date === key), EVENT_LABEL_HEIGHT)
           const currentMinute = now.getHours() * 60 + now.getMinutes()
-          return <div key={key} className="day-column" aria-label={key + '的时间安排'} onPointerDown={event => begin(event, index, 'create')} onContextMenu={event => openCreateMenu(event, index)} onDragOver={event => dragTask(event, index)} onDrop={event => dropTask(event, index)}>
+          return <div key={key} className={'day-column' + (key === today ? ' today' : '')} aria-label={key + '的时间安排'} onPointerDown={event => begin(event, index, 'create')} onContextMenu={event => openCreateMenu(event, index)} onDragOver={event => dragTask(event, index)} onDrop={event => dropTask(event, index)}>
             {events.map(({ entry, lane, laneCount, laneSpan }) => {
               const presentation = calendarEventLayout(toMinutes(entry.startTime), toMinutes(entry.endTime))
-              return <button key={entry.id} data-density={presentation.density} aria-label={entry.title + ' ' + entry.startTime + ' – ' + entry.endTime} className={'calendar-event' + (entry.readOnly ? ' is-subscribed' : '') + (gesture?.entry?.id === entry.id && gesture.moved ? ' being-dragged' : '')} style={{
+              return <button key={entry.id} data-density={presentation.density} aria-label={entry.title + ' ' + entry.startTime + ' – ' + entry.endTime} className={'calendar-event' + (entry.readOnly ? ' is-subscribed' : '') + (entry.id === highlightId ? ' is-new' : '') + (gesture?.entry?.id === entry.id && gesture.moved ? ' being-dragged' : '')} style={{
               top: presentation.top,
               height: presentation.height,
               left: 'calc(' + (lane / laneCount * 100) + '% + 3px)',
@@ -184,7 +186,7 @@ export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly 
               '--event-rgb': colorRgb(entry.color),
               '--duration-height': Math.max(1, presentation.durationHeight) + 'px',
               '--duration-offset': presentation.durationOffset + 'px',
-            } as CSSProperties} tabIndex={readOnly ? -1 : 0} title={entry.title + (entry.sourceTitle ? '\n原名称：' + entry.sourceTitle : '') + '\n' + entry.startTime + ' – ' + entry.endTime + (entry.location ? '\n' + entry.location : '') + (entry.readOnly ? '\n来自订阅日历 · 只读' : '') + (readOnly ? '' : '\n右键可在同一时段新建日程')} onContextMenu={event => openCreateMenu(event, index, entry)} onPointerDown={event => begin(event, index, 'move', entry)} onClick={event => { if (!readOnly && (entry.readOnly || event.detail === 0)) onEdit(entry) }}>
+            } as CSSProperties} tabIndex={readOnly ? -1 : 0} title={entry.title + (entry.sourceTitle ? '\n原名称：' + entry.sourceTitle : '') + '\n' + entry.startTime + ' – ' + entry.endTime + (entry.location ? '\n' + entry.location : '') + (entry.readOnly ? '\n来自订阅日历 · 只读' : '') + (readOnly ? '' : '\n右键可在同一时段新建日程')} onContextMenu={event => openCreateMenu(event, index, entry)} onPointerDown={event => begin(event, index, 'move', entry)} onClick={event => { if (!readOnly && (entry.readOnly || event.detail === 0)) onEdit(entry, event.currentTarget) }}>
               <strong>{entry.title}</strong>
               {presentation.showTime && <span>{entry.startTime} – {entry.endTime}</span>}
               {presentation.showLocation && entry.location && <span title={entry.location}>{entry.location}</span>}
@@ -194,7 +196,7 @@ export function WeekCalendar({ days, entries, allDayEntries = [], now, readOnly 
             {gesture?.day === index && <div className="selection-block" data-density={calendarEventLayout(gesture.start, gesture.end).density} style={{ top: calendarEventLayout(gesture.start, gesture.end).top, height: calendarEventLayout(gesture.start, gesture.end).height }}>
               <strong>{gesture.entry?.title ?? '新日程'}</strong>{calendarEventLayout(gesture.start, gesture.end).showTime && <span>{timeLabel(gesture.start)} – {timeLabel(gesture.end)}</span>}
             </div>}
-            {taskDrop?.day === index && <div className="selection-block task-drop-preview" style={{ top: taskDrop.start / 60 * HOUR_HEIGHT, height: (taskDrop.end - taskDrop.start) / 60 * HOUR_HEIGHT }}><strong>松开后确认</strong><span>{timeLabel(taskDrop.start)} — {timeLabel(taskDrop.end)}</span></div>}
+            {taskDrop?.day === index && <div className="selection-block task-drop-preview" style={{ top: taskDrop.start / 60 * HOUR_HEIGHT, height: (taskDrop.end - taskDrop.start) / 60 * HOUR_HEIGHT }}><strong>松开即保存</strong><span>{timeLabel(taskDrop.start)} — {timeLabel(taskDrop.end)}</span></div>}
           </div>
         })}
       </div>

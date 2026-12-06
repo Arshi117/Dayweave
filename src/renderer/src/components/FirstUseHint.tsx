@@ -19,7 +19,7 @@ export function useFirstUseHints() {
 const messages: Record<HintKind, string> = {
   move: '按住卡片任意位置，就能拖动它。',
   pull: '点一下卡片，翻到背面看时间和操作。',
-  split: '上下拖动待办与日历之间的横线，调整两部分大小。',
+  split: '把左侧的待办拖到日历的某个时段，松手即保存为本机日程。',
   completion: '已在本机标记完成，可在日历的「更多 → 已完成」中恢复。原应用不会更改。',
 }
 export function FirstUseHint({ kind, onDismiss }: { kind: HintKind; onDismiss: () => void }) {

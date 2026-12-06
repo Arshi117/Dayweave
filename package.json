@@ -18,6 +18,7 @@
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
     "test:imports-ui": "npm run build && electron scripts/verify-calendar-imports.cjs",
     "test:csp-ui": "npm run build && electron scripts/verify-renderer-csp.cjs",
+    "test:calendar-ui": "npm run build && electron scripts/verify-calendar-drawer.cjs",
     "dist:mac": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --mac zip --arm64 --x64 --publish never"
   },
   "devDependencies": {
