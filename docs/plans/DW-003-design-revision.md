@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: S0 done (`docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); S1 done as DW-004 (`docs/progress/2026-12-06-dw-004-s1-strip-card.md`); S2 done as DW-005 (`docs/progress/2026-12-06-dw-005-s2-detail-panel.md`); D1–D5 decided · Input:
+Status: S0 done (`docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); S1 done as DW-004 (`docs/progress/2026-12-06-dw-004-s1-strip-card.md`); S2 done as DW-005 (`docs/progress/2026-12-06-dw-005-s2-detail-panel.md`); S3 done as DW-006 (`docs/progress/2026-12-06-dw-006-s3-connections-list.md`); D1–D5 decided · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal

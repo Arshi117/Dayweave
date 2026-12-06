@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Plus, X } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Plus, X } from 'lucide-react'
 import { edgeLightLength, extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
 import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, isStripClick, type FocusPlacement } from '../../shared/focus-window-layout'
 import type { PlannerEntry } from './types'
@@ -9,6 +9,7 @@ import { EMPTY_GOOGLE, type GoogleCalendarState } from '../../shared/google-cale
 import { combinedImports, EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION, type MicrosoftTodoState } from '../../shared/imports'
 import type { CalendarLinksState } from '../../shared/import-links'
 import { calendarLinkName, SOURCE_NAMES_KEY, sourceNameError, sourceNamesFromStorage } from '../../shared/source-names'
+import { HIDDEN_SOURCES_KEY, hiddenSourcesFromStorage, setSourceVisible } from '../../shared/source-visibility'
 import { FocusTasks, taskDeadline } from './components/FocusTasks'
 import { dateKey } from './calendar'
 import { MoreMenu } from './components/MoreMenu'
@@ -24,6 +25,7 @@ import './task-completion.css'
 import './calendar-source.css'
 import './calendar-file.css'
 import './usability.css'
+import './connections.css'
 
 const ENTRY_KEY = 'dayweave.entries.v1'
 const SESSION_KEY = 'dayweave.focus.session.v1'
@@ -57,12 +59,13 @@ export function FocusBar() {
   const [microsoft, setMicrosoft] = useState<MicrosoftTodoState>(EMPTY_MICROSOFT)
   const [links, setLinks] = useState<CalendarLinksState>({ sources: [], error: '' })
   const [sourceNames, setSourceNames] = useState(() => sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
+  const [hiddenSources, setHiddenSources] = useState(() => hiddenSourcesFromStorage(read<unknown>(HIDDEN_SOURCES_KEY, [])))
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(() => { const saved = read<unknown>(TASK_KEY, null); return typeof saved === 'string' ? saved : null })
   const [syncOpen, setSyncOpen] = useState(false)
   const [connectionTarget, setConnectionTarget] = useState('home')
   const hints = useFirstUseHints()
   const [completionHint, setCompletionHint] = useState(false)
-  const activeFeed = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames), [google, feed, ticktick, microsoft, links.sources, sourceNames])
+  const activeFeed = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources), [google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources])
   const [feedLoaded, setFeedLoaded] = useState(false)
   const [settings, setSettings] = useState(false)
   const [appearance, setAppearance] = useState(readAppearance)
@@ -172,6 +175,13 @@ export function FocusBar() {
     setSourceNames(next)
     return true
   }
+  function changeVisibility(id: string, visible: boolean) {
+    const next = setSourceVisible(hiddenSources, id, visible)
+    if (next.length === hiddenSources.length && next.every((item, index) => item === hiddenSources[index])) return true
+    if (!persist(HIDDEN_SOURCES_KEY, next)) return false
+    setHiddenSources(next)
+    return true
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     const refreshClock = () => setNow(Date.now())
@@ -183,6 +193,7 @@ export function FocusBar() {
       if (event.key === TASK_KEY || event.key === null) { const saved = read<unknown>(TASK_KEY, null); setSelectedTaskId(typeof saved === 'string' ? saved : null) }
       if (event.key === APPEARANCE_KEY || event.key === null) setAppearance(readAppearance())
       if (event.key === SOURCE_NAMES_KEY || event.key === null) setSourceNames(sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
+      if (event.key === HIDDEN_SOURCES_KEY || event.key === null) setHiddenSources(hiddenSourcesFromStorage(read<unknown>(HIDDEN_SOURCES_KEY, [])))
     }
     window.addEventListener('storage', sync)
     window.addEventListener('focus', refreshClock)
@@ -300,10 +311,10 @@ export function FocusBar() {
       <ResizeGrip target="strip" edge="left" /><ResizeGrip target="strip" edge="right" />
     </div>}
     {!placement.menuBar && (!hints.seen.move ? <FirstUseHint kind="move" onDismiss={() => hints.dismiss('move')} /> : !expanded && !hints.seen.pull ? <FirstUseHint kind="pull" onDismiss={() => hints.dismiss('pull')} /> : null)}
-    {showDetails && <section id="focus-details" className={'focus-details' + (moreOpen ? ' has-more-menu' + (syncOpen ? ' has-more-sync' : '') : '')} aria-label={settings ? '连接与导入' : '当前安排详情'}>
+    {showDetails && <section id="focus-details" className={'focus-details' + (settings ? ' is-connections' : '') + (moreOpen ? ' has-more-menu' + (syncOpen ? ' has-more-sync' : '') : '')} aria-label={settings ? '连接与导入' : '当前安排详情'}>
       <header className="focus-details-header">
-        {settings && <button title="返回当前安排" aria-label="返回当前安排" onClick={() => setSettings(false)}><ArrowLeft size={14} /></button>}
         <span className="focus-panel-label">{settings ? '连接与导入' : view.current ? '现在' : 'Dayweave'}</span>
+        {settings && <button className="focus-settings-done" onClick={() => setSettings(false)}>完成</button>}
         <div className="focus-header-actions">
           <button title={calendar ? '收起日历' : '展开日历'} aria-label="展开日历" aria-pressed={calendar} onClick={() => { if (calendar) setCalendar(false); else openCalendar() }}><CalendarDays size={14} /></button>
           <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} sources={syncSources} now={now} syncOpen={syncOpen} onSyncOpenChange={setSyncOpen}
@@ -314,7 +325,8 @@ export function FocusBar() {
       {completionHint && !hints.seen.completion && <FirstUseHint kind="completion" onDismiss={() => { hints.dismiss('completion'); setCompletionHint(false) }} />}
       {settings ? <div className="focus-settings">
         <ImportConnections key={connectionTarget} initialView={connectionTarget} google={google} feed={feed} ticktick={ticktick} microsoft={microsoft} links={links}
-          onGoogle={setGoogle} onFeed={setFeed} onTickTick={setTickTick} onMicrosoft={setMicrosoft} onLinks={setLinks} sourceNames={sourceNames} onRename={renameSource} />
+          onGoogle={setGoogle} onFeed={setFeed} onTickTick={setTickTick} onMicrosoft={setMicrosoft} onLinks={setLinks} sourceNames={sourceNames} onRename={renameSource}
+          hiddenSources={hiddenSources} onVisibility={changeVisibility} now={now} />
       </div> : <>
         <div className="focus-main">
           {view.current ? <div className="focus-session is-current">

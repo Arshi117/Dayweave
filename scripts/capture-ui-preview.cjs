@@ -53,14 +53,18 @@ app.whenReady().then(async () => {
         await page.save(prefix + '-' + String(index + 1).padStart(2, '0'), `section.block:nth-of-type(${index + 1})`)
       }
     } else {
-      for (const appearance of ['paper', 'graphite']) {
+      for (const appearance of ['paper', 'graphite', 'silver']) {
         const base = 'http://127.0.0.1:5174/?preview=1'
         const page = await open(base, 1200, 820)
         await page.run(`localStorage.setItem('dayweave.appearance.v1', JSON.stringify(${JSON.stringify(appearance)})); localStorage.setItem('dayweave.hints.seen.v1', JSON.stringify({ move: true, pull: true, completion: true, split: true }))`)
         await page.win.loadURL(base); await page.pause(1200)
         const shot = (name, selector = '.focus-shell') => page.save(appearance + '-' + name, selector)
         await shot('01-connections-home')
-        await page.run(clickText('管理')); await shot('02-connections-manage')
+        // DW-006: one list. Expand a row in place, open the "+" menu, open one sheet.
+        await page.run(`document.querySelector('.unified-source-toggle')?.click()`); await page.pause(300); await shot('02-connections-row')
+        await page.run(clickLabel('更多添加方式')); await page.pause(250); await shot('02b-connections-add-menu')
+        await page.run(`document.querySelector('.unified-source-detail .source-link')?.click()`); await page.pause(300); await shot('02c-connections-sheet')
+        await page.run(`document.querySelector('.connection-sheet-close')?.click()`)
         await page.run(clickLabel('收起面板')); await shot('03-strip', '.focus-strip')
         await page.run(clickLabel('拉开当前安排')); await page.pause(1200); await shot('04-details')
         await page.run(clickLabel('更多')); await shot('05-more-menu')
