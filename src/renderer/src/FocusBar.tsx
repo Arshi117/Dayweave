@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent } from 'react'
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Plus, X } from 'lucide-react'
 import { edgeLightLength, extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
 import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, isStripClick, type FocusPlacement } from '../../shared/focus-window-layout'
@@ -14,6 +14,7 @@ import { FocusTasks, taskDeadline } from './components/FocusTasks'
 import { dateKey } from './calendar'
 import { MoreMenu } from './components/MoreMenu'
 import { ResizeGrip } from './components/ResizeGrip'
+import { isBlankPress, type PressNode } from '../../shared/card-flip'
 import { APPEARANCE_KEY, readAppearance, type Appearance } from './appearance'
 import { TASK_COMPLETION_KEY, readTaskCompletion } from './task-completion'
 import type { SyncSource } from './components/SyncStatus'
@@ -93,6 +94,20 @@ export function FocusBar() {
     closeTimer.current = window.setTimeout(collapse, 170)
   }
   function toggleCard() { if (expanded) flipClose(); else setExpanded(true) }
+  // DW-010: a click on blank space of the back face flips the card back. Not in
+  // connections (a form) or the menu-bar popup, not right after closing the
+  // 更多 popover with the same press, and not after a drag or text selection.
+  const backPress = useRef<{ x: number; y: number; moreOpen: boolean } | null>(null)
+  function backClick(event: ReactMouseEvent<HTMLElement>) {
+    const press = backPress.current
+    backPress.current = null
+    if (settings || placement.menuBar || !press || press.moreOpen || event.button !== 0) return
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return
+    const chain: PressNode[] = []
+    for (let node = event.target as Element | null; node && node !== event.currentTarget; node = node.parentElement)
+      chain.push({ tagName: node.tagName, role: node.getAttribute('role'), className: typeof node.className === 'string' ? node.className : node.getAttribute('class') || '', editable: (node as HTMLElement).isContentEditable })
+    if (isBlankPress(chain, !window.getSelection()?.toString())) flipClose()
+  }
   function flashDone() {
     setDoneFlash(true)
     window.clearTimeout(doneTimer.current)
@@ -312,7 +327,8 @@ export function FocusBar() {
       <ResizeGrip target="strip" edge="left" /><ResizeGrip target="strip" edge="right" />
     </div>}
     {!placement.menuBar && (!hints.seen.move ? <FirstUseHint kind="move" onDismiss={() => hints.dismiss('move')} /> : !expanded && !hints.seen.pull ? <FirstUseHint kind="pull" onDismiss={() => hints.dismiss('pull')} /> : null)}
-    {showDetails && <section id="focus-details" className={'focus-details' + (settings ? ' is-connections' : '') + (moreOpen ? ' has-more-menu' + (syncOpen ? ' has-more-sync' : '') : '')} aria-label={settings ? '连接与导入' : '当前安排详情'}>
+    {showDetails && <section id="focus-details" className={'focus-details' + (settings ? ' is-connections' : '') + (moreOpen ? ' has-more-menu' + (syncOpen ? ' has-more-sync' : '') : '')} aria-label={settings ? '连接与导入' : '当前安排详情'}
+      onPointerDown={event => { backPress.current = { x: event.clientX, y: event.clientY, moreOpen } }} onClick={backClick}>
       <header className="focus-details-header">
         <span className="focus-panel-label">{settings ? '连接与导入' : view.current ? '现在' : 'Dayweave'}</span>
         {settings && <button className="focus-settings-done" onClick={() => setSettings(false)}>完成</button>}
@@ -331,7 +347,7 @@ export function FocusBar() {
       </div> : <>
         <div className="focus-main">
           {view.current ? <div className="focus-session is-current">
-            <div className="focus-session-copy" title="点击翻回卡片" onClick={flipClose}><h2>{view.current.title}</h2><div className="focus-session-meta"><span>{time(view.current.start)} — {time(view.end)}{session?.extendedUntil ? ' · 已延长' : ''}</span></div></div>
+            <div className="focus-session-copy" title="点击空白处翻回卡片"><h2>{view.current.title}</h2><div className="focus-session-meta"><span>{time(view.current.start)} — {time(view.end)}{session?.extendedUntil ? ' · 已延长' : ''}</span></div></div>
           </div> : selectedTask ? <div className="focus-session is-task"><div className="focus-session-copy"><span className="focus-eyebrow"><i />待办事项</span><h2 title={selectedTask.title}>{selectedTask.title}</h2><p>{taskDeadline(selectedTask, today)}</p></div><label className="focus-selected-task-complete" title="仅在 Dayweave 标记完成，不会更改原应用"><input className="task-completion-checkbox" type="checkbox" checked={false} aria-label={'完成待办：' + selectedTask.title} onChange={event => toggleTaskCompletion(selectedTask.id, event.target.checked)} /><span>完成</span></label></div>
             : view.next ? <div className="focus-session is-upcoming"><div className="focus-session-copy"><span className="focus-eyebrow"><i />下一项安排</span><h2 title={view.next.title}>{view.next.title}</h2><p>{nextDate}{time(view.next.start)} 开始</p></div><span className="focus-session-symbol"><ArrowUpRight size={20} strokeWidth={1.5} /></span></div>
               : <div className="focus-rest"><span className="focus-session-symbol"><CalendarDays size={20} strokeWidth={1.5} /></span><div><h2>当前没有安排</h2><p>连接日历，或为今天添加一项安排。</p></div></div>}

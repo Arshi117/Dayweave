@@ -72,7 +72,8 @@ pass and the owner has looked at the screenshots.
 - Expansion: click to flip (D1). A click is a press that moves less than
   4 px; anything longer drags the window. Remove the thin pull handle. The
   card face shows the title and edge light only; time range, next item and
-  actions are on the back.
+  actions are on the back. A click on blank space of the back (no control
+  under it) flips it back (owner, 2026-12-06, DW-010).
 - Taskbar dock and Mac menu-bar presentations get the same card language
   without outlines (F11).
 - Checks: `npm run check`; `verify-calendar-imports.cjs` (uses `.focus-pill`

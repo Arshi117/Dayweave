@@ -26,6 +26,22 @@ app.on('browser-window-created', (_, win) => {
       wc.send('focus:google-state', { configured: true, connected: true, authorizing: false, refreshing: false, reconnectRequired: false, lastSynced: Date.now(), error: '',
         calendars: [{ id: 'c', name: '课程日历', selected: true, primary: true, accessRole: 'reader' }],
         events: [{ id: 'drawer-class', title: '高等数学', start: today.getTime(), end: today.getTime() + 95 * 60000, source: 'subscription', calendarName: '课程日历', location: '教学楼 A203' }] })
+      // DW-010: a click on blank space of the back face flips the card back; controls and
+      // the press that closes the 更多 popover do not.
+      const press = selector => evaluate(`(() => { const el = document.querySelector('${selector}'); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); el.click() })()`)
+      const flipOpen = async () => { await evaluate('document.querySelector(".focus-pill").click()'); await wait('Boolean(document.querySelector("#focus-details"))') }
+      await flipOpen()
+      await press('.focus-details-header .focus-more-trigger')
+      await wait('Boolean(document.querySelector("#focus-more-menu"))')
+      await press('.focus-main')
+      await wait('!document.querySelector("#focus-more-menu")')
+      await new Promise(done => setTimeout(done, 300))
+      assert.ok(await evaluate('Boolean(document.querySelector("#focus-details"))'), 'closing 更多 keeps the back face')
+      await press('.focus-panel-label')
+      await wait('!document.querySelector("#focus-details") && Boolean(document.querySelector(".focus-pill"))')
+      await flipOpen()
+      await press('.focus-main')
+      await wait('!document.querySelector("#focus-details")')
       wc.send('focus:open-calendar')
       await wait('Boolean(document.querySelector(".week-calendar")) && document.querySelectorAll(".calendar-tray-task").length === 2')
 
@@ -83,7 +99,7 @@ app.on('browser-window-created', (_, win) => {
       await evaluate(`document.querySelector('.focus-calendar-panel .dimension-grip.is-active').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse' }))`)
       await wait(`!document.querySelector('.dimension-grip.is-active')`)
 
-      console.log(JSON.stringify({ passed: true, directory, checks: ['one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover', 'resize edges invisible at rest, lit while dragging'] }))
+      console.log(JSON.stringify({ passed: true, directory, checks: ['blank click flips the card back, controls do not', 'one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover', 'resize edges invisible at rest, lit while dragging'] }))
       clearTimeout(timeout); app.exit(0)
     } catch (error) { console.error(error); clearTimeout(timeout); app.exit(1) }
   })
