@@ -35,7 +35,8 @@ app.on('browser-window-created', (_, win) => {
       for (const label of ['上一周', '下一周', '新建日程', '收起日历']) assert.ok(await evaluate(`Boolean(document.querySelector('.drawer-calendar-header [aria-label="${label}"]'))`), label)
       assert.ok(await evaluate(`Array.from(document.querySelectorAll('.drawer-calendar-header button')).some(button => button.textContent.trim() === '今天')`))
       // The week is the largest region; no grid lines.
-      assert.ok(await evaluate(`document.querySelector('.calendar-schedule-pane').getBoundingClientRect().width > document.querySelector('.focus-calendar-panel').getBoundingClientRect().width * .6`))
+      // The window widens after the drawer opens; wait for the layout to settle.
+      await wait(`document.querySelector('.calendar-schedule-pane').getBoundingClientRect().width > document.querySelector('.focus-calendar-panel').getBoundingClientRect().width * .6`)
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".day-column")).borderLeftWidth'), '0px')
       assert.ok((await evaluate('getComputedStyle(document.querySelector(".day-column")).backgroundImage')).includes('repeating-linear-gradient'))
       // The tone tile must span two hours, or only the transparent hour shows.
@@ -73,7 +74,16 @@ app.on('browser-window-created', (_, win) => {
       await wait('!document.querySelector(".calendar-inspection")')
       assert.ok(await evaluate('Boolean(document.querySelector(".week-calendar"))'), 'Escape closes only the popover')
 
-      console.log(JSON.stringify({ passed: true, directory, checks: ['one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover'] }))
+      // DW-008 (S5): resize edges are invisible at rest and light only while hovered or dragged.
+      const grips = await evaluate(`Array.from(document.querySelectorAll('.dimension-grip')).map(grip => ({ background: getComputedStyle(grip).backgroundColor, light: getComputedStyle(grip.firstElementChild).opacity, cursor: getComputedStyle(grip).cursor }))`)
+      assert.equal(grips.length, 3, 'calendar side, height and corner edges exist')
+      for (const grip of grips) { assert.equal(grip.background, 'rgba(0, 0, 0, 0)'); assert.equal(grip.light, '0'); assert.match(grip.cursor, /resize/) }
+      await evaluate(`document.querySelector('.focus-calendar-panel .grip-right, .focus-calendar-panel .grip-left').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse' }))`)
+      await wait(`document.querySelector('.focus-calendar-panel .dimension-grip.is-active') && getComputedStyle(document.querySelector('.focus-calendar-panel .dimension-grip.is-active > span')).opacity === '0.85'`)
+      await evaluate(`document.querySelector('.focus-calendar-panel .dimension-grip.is-active').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse' }))`)
+      await wait(`!document.querySelector('.dimension-grip.is-active')`)
+
+      console.log(JSON.stringify({ passed: true, directory, checks: ['one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover', 'resize edges invisible at rest, lit while dragging'] }))
       clearTimeout(timeout); app.exit(0)
     } catch (error) { console.error(error); clearTimeout(timeout); app.exit(1) }
   })

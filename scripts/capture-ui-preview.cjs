@@ -15,7 +15,7 @@ const { join, resolve } = require('node:path')
 const output = resolve(process.argv[2] || 'ui-captures')
 const target = process.argv[5]
 app.commandLine.appendSwitch('user-data-dir', mkdtempSync(join(tmpdir(), 'dayweave-capture-')))
-const timeout = setTimeout(() => { console.error('capture timed out'); app.exit(1) }, 120000)
+const timeout = setTimeout(() => { console.error('capture timed out'); app.exit(1) }, 150000)
 
 async function open(url, width, height) {
   const win = new BrowserWindow({ width, height, show: true, opacity: 0, focusable: false, skipTaskbar: true, webPreferences: { backgroundThrottling: false } })
@@ -76,6 +76,9 @@ app.whenReady().then(async () => {
         await page.run(`document.querySelector('[aria-label="关闭日程详情"]')?.click(); document.querySelector('.calendar-tray-toggle')?.click()`); await page.pause(400); await shot('07c-calendar-tray-closed', 'main')
         await page.win.loadURL(base + '&calendarHeight=480'); await page.pause(1200)
         await page.run(clickLabel('展开日历')); await page.pause(1500); await shot('07d-calendar-short', 'main')
+        // DW-008: edges are invisible; a drag lights the edge (corner shown).
+        await page.run(`document.querySelector('.focus-calendar-panel [class*="grip-bottom-"]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 9 }))`); await page.pause(300); await shot('07e-calendar-edge-active', 'main')
+        await page.run(`document.querySelector('.dimension-grip.is-active')?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 9 }))`)
         page.win.destroy()
       }
     }
