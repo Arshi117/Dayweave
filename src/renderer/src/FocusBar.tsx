@@ -43,12 +43,6 @@ function readCompleted(): Record<string, number> {
   return Object.fromEntries(Object.entries(saved).filter(([, time]) => typeof time === 'number' && time > Date.now() - 3 * 86_400_000))
 }
 function time(value: number) { return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(value) }
-function countdown(ms: number) {
-  const seconds = Math.max(0, Math.ceil(ms / 1000))
-  const minutes = Math.floor(seconds / 60)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return (minutes >= 60 ? Math.floor(minutes / 60) + ':' + pad(minutes % 60) : pad(minutes)) + ':' + pad(seconds % 60)
-}
 const EMPTY_FEED: SubscriptionSnapshot = { configured: false, sourceLabel: '', events: [], lastSynced: null, refreshing: false, error: '' }
 
 export function FocusBar() {
@@ -285,10 +279,9 @@ export function FocusBar() {
   const nextLabel = view.next ? nextDate + time(view.next.start) + ' ' + view.next.title : '暂无后续安排'
   const upcomingConflicts = view.conflicts.filter(event => event.start > now)
   const focusNote = upcomingConflicts.length ? '将与“' + upcomingConflicts[0].title + '”时间重叠' : ''
-  const remainingTime = countdown(view.current ? view.end - now : 0)
   const stripTitle = view.current?.title ?? selectedTask?.title ?? view.next?.title ?? '暂时空闲'
-  const menuTimer = view.current ? remainingTime : ''
-  useEffect(() => { window.focusControls?.setMenuBarStatus?.({ title: stripTitle.slice(0, 500), timer: menuTimer }) }, [stripTitle, menuTimer])
+  // D1 (owner, 2026-12-06): no countdown anywhere, the Mac menu-bar item included; it shows the title only.
+  useEffect(() => { window.focusControls?.setMenuBarStatus?.({ title: stripTitle.slice(0, 500), timer: '' }) }, [stripTitle])
   const problem = error || activeFeed.error
   return <main ref={shell} data-appearance={appearance} style={{ '--focus-details-max': Math.max(120, placement.availableHeight - 64) + 'px', '--focus-sidebar-width': Math.max(FOCUS_WIDTH, dimensions.stripWidth) - 12 + 'px' } as CSSProperties} className={'focus-shell' + (expanded ? ' is-expanded' : '') + (closing ? ' is-flipping-back' : '') + (settings || appearanceOpen ? ' is-settings' : '') + (calendar ? ' has-calendar' : '') + (placement.left ? ' calendar-left' : '') + (placement.above ? ' opens-above' : '') + (placement.docked ? ' is-docked' : '') + (placement.menuBar ? ' is-menu-bar' : '')}
     onKeyDown={event => {

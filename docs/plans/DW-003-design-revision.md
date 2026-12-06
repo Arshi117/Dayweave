@@ -138,7 +138,7 @@ pass and the owner has looked at the screenshots.
 
 | ID | Question | Decision (owner, 2026-12-05) |
 | --- | --- | --- |
-| D1 | How does the card open details? | (a) Click to flip. The front shows only the title and the edge light; no countdown on the card. |
+| D1 | How does the card open details? | (a) Click to flip. The front shows only the title and the edge light; no countdown on the card, nor in the Mac menu-bar item (2026-12-06). |
 | D2 | Keep three appearances? | Keep all three (paper, graphite, silver). |
 | D3 | Where does the calendar source filter go? | (b) Only in connections: a per-source "在日历中显示" switch; no filter in the calendar. |
 | D4 | Logo | B, the letter D holding a time block (owner, 2026-12-06, Figma comment). Prominent and minimal; S6 builds `build/icon.*` from it. |

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The floating strip is now a card that shows only the current title. Elapsed time is a soft light travelling around its edge; completing a session shows a check and a short highlight. Click the card (a press under 4 px) to flip it to its details; drag it to move, on Windows as well as macOS. The thin pull handle and the countdown on the strip are gone (DW-004).
+- The floating strip is now a card that shows only the current title. Elapsed time is a soft light travelling around its edge; completing a session shows a check and a short highlight. Click the card (a press under 4 px) to flip it to its details; drag it to move, on Windows as well as macOS. The thin pull handle and the countdown are gone, from the strip and from the Mac menu-bar item (DW-004).
 - Security: the renderer now runs under a strict Content-Security-Policy (no eval, no inline script, no remote loads); PDF import is unchanged (DW-002, ADR 0004).
 - Let each connected source be renamed locally without changing provider data.
 - Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes, renderer errors and failed refreshes or connections. Uncaught main-process errors are logged instead of showing a modal error dialog.
