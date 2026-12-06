@@ -110,3 +110,20 @@ file now has 21 frames on one page, one row per theme (纸感留白 / 专注胶�
 冷灰悬浮) under a row label, each frame named `<theme> / <section>` and filled
 with that theme's page colour so light headings stay readable on the canvas.
 Checked by screenshot of graphite section 2 and silver section 4.
+
+## Owner comments in Figma (2026-12-06)
+
+Read with the Figma MCP `get_comments` (4 threads on page v1):
+1. Section 3, Google expanded: too many controls. Now three quiet rows
+   (show-in-calendar switch, 包含的日历 3 个 ›, disconnect) with no name field
+   and no manual update; same pattern for the other sources.
+2. Section 3, "+ Google 账号 / + 微软账号": removed; connect and file import
+   moved into a "+" menu next to the link field.
+3. Section 6: logo B chosen (D4), card marked "已选".
+4. Section 7: D5 was unclear; reworded as a plain question.
+
+All three themes share one HTML file, so each change applies to paper,
+graphite and silver alike. The Figma file keeps the original on page
+"v1 · 原稿（含评论）" so the comment pins stay attached, and the revised 21 frames
+are on page "v2 · 按评论修改 2026-12-06". Sketch evidence JPEGs re-captured in
+all three themes. Checked section 3 in Figma for graphite and silver.

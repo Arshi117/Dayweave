@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); D1–D3 decided, D4 logo choice and D5 pending, 2026-12-05 · Input:
+Status: S0 done (see `docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); D1–D4 decided (D4 on 2026-12-06), D5 pending · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal
@@ -141,13 +141,23 @@ pass and the owner has looked at the screenshots.
 | D1 | How does the card open details? | (a) Click to flip. The front shows only the title and the edge light; no countdown on the card. |
 | D2 | Keep three appearances? | Keep all three (paper, graphite, silver). |
 | D3 | Where does the calendar source filter go? | (b) Only in connections: a per-source "在日历中显示" switch; no filter in the calendar. |
-| D4 | Logo | Agent proposes directions; must be prominent and minimal for a time-planning tool. Three directions (A progress ring, B D with time block, C check clock) in the sketch, section 6. Choice pending. |
-| D5 | Order | Pending. |
+| D4 | Logo | B, the letter D holding a time block (owner, 2026-12-06, Figma comment). Prominent and minimal; S6 builds `build/icon.*` from it. |
+| D5 | Order | Pending. Asked in plain words: start with the card and edge light (S1), or with the calendar (S4)? The rest follows in order; logo and website last. |
 
 Owner comments on the S0 sketch, also binding for S1/S4:
 - No remaining-time countdown on the card face.
 - Dropping a task into the calendar saves it at once, with no confirmation
   prompt; the source app's task is unchanged.
+
+Owner comments in Figma (2026-12-06), binding for S3:
+- An expanded source shows at most a few quiet setting rows: "在日历中显示"
+  switch, Google's "包含的日历" (count, opens the picker), and disconnect or
+  remove. No name field (rename by double-clicking the name) and no
+  "现在更新" (sync is automatic; a "重试" appears only after a failure).
+- No separate "+ Google 账号 / + 微软账号" buttons. Connecting Google
+  Calendar or Microsoft To Do and importing a file move into one "+" menu
+  beside the link field, so the connect behaviour survives with fewer
+  controls.
 
 ## Permissions and limits
 
