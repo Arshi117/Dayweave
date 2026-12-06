@@ -1,0 +1,27 @@
+DW-005 evidence, 2026-12-06, branch claude/nifty-bose-8f0bdc
+
+## npm run check (exit 0), key lines
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+ℹ tests 72
+ℹ pass 72
+ℹ fail 0
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ built in 853ms
+✓ built in 10ms
+✓ built in 2.60s
+
+## Electron UI verifiers on the build
+verify-calendar-imports.cjs: passed, 14 checks (sync status now opened through 更多)
+verify-renderer-csp.cjs: passed
+verify-dock-visibility.cjs: passed, 5 checks
+verify-bottom-dock.cjs: fails at line 51 after focus:outside-click (pre-existing, DW-001).
+  A temporary copy without the outside-click steps ran the updated S2 steps: 更多 -> 连接与导入 reflects and closes settings; a graphite swatch applies with the calendar still open and the popover staying open; open-settings closes the popover. All passed; it stopped only at a leftover outside-click wait.
+
+## Browser-pane preview interaction (http://localhost:5174/?preview=1)
+{"syncPanel":true,"appearance":"graphite","menuStillOpen":true,"stored":"\"graphite\"","menuAfterEsc":false,"detailsAfterEsc":true,"focusOnTrigger":"更多","menuAfterOutside":false,"settings":"连接与导入","menuAfterConn":false,"back":"paper","headerButtons":["展开日历","更多","收起面板"]}

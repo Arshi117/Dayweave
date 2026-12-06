@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Palette, Plus, RefreshCw, Settings2, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Plus, X } from 'lucide-react'
 import { edgeLightLength, extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
 import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, isStripClick, type FocusPlacement } from '../../shared/focus-window-layout'
 import type { PlannerEntry } from './types'
@@ -11,11 +11,11 @@ import type { CalendarLinksState } from '../../shared/import-links'
 import { calendarLinkName, SOURCE_NAMES_KEY, sourceNameError, sourceNamesFromStorage } from '../../shared/source-names'
 import { FocusTasks, taskDeadline } from './components/FocusTasks'
 import { dateKey } from './calendar'
-import { AppearancePicker } from './components/AppearancePicker'
+import { MoreMenu } from './components/MoreMenu'
 import { ResizeGrip } from './components/ResizeGrip'
 import { APPEARANCE_KEY, readAppearance, type Appearance } from './appearance'
 import { TASK_COMPLETION_KEY, readTaskCompletion } from './task-completion'
-import { SyncStatus, syncSummary, type SyncSource } from './components/SyncStatus'
+import type { SyncSource } from './components/SyncStatus'
 import { FirstUseHint, useFirstUseHints } from './components/FirstUseHint'
 import './focus.css'
 import './focus-theme.css'
@@ -66,7 +66,7 @@ export function FocusBar() {
   const [feedLoaded, setFeedLoaded] = useState(false)
   const [settings, setSettings] = useState(false)
   const [appearance, setAppearance] = useState(readAppearance)
-  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [calendar, setCalendar] = useState(false)
   const [placement, setPlacement] = useState<FocusPlacement>({ above: false, left: false, availableHeight: 800 })
@@ -79,7 +79,7 @@ export function FocusBar() {
   const [doneFlash, setDoneFlash] = useState(false)
   const doneTimer = useRef<number | undefined>(undefined)
   const showDetails = expanded
-  function resetDetails() { window.clearTimeout(closeTimer.current); setClosing(false); setExpanded(false); setSettings(false); setAppearanceOpen(false); setCalendar(false); setSyncOpen(false) }
+  function resetDetails() { window.clearTimeout(closeTimer.current); setClosing(false); setExpanded(false); setSettings(false); setMoreOpen(false); setCalendar(false); setSyncOpen(false) }
   function collapse() { resetDetails(); if (placement.menuBar) window.focusControls?.hide() }
   // The back face turns away before the card face returns (D1 flip); instant with reduced motion.
   function flipClose() {
@@ -95,8 +95,8 @@ export function FocusBar() {
     doneTimer.current = window.setTimeout(() => setDoneFlash(false), 1600)
   }
   useEffect(() => () => { window.clearTimeout(closeTimer.current); window.clearTimeout(doneTimer.current) }, [])
-  function openCalendar() { setExpanded(true); setCalendar(true); setSettings(false); setAppearanceOpen(false); setSyncOpen(false) }
-  function openConnections(id = 'home') { setConnectionTarget(id); setExpanded(true); setSettings(true); setCalendar(false); setAppearanceOpen(false); setSyncOpen(false) }
+  function openCalendar() { setExpanded(true); setCalendar(true); setSettings(false); setMoreOpen(false); setSyncOpen(false) }
+  function openConnections(id = 'home') { setConnectionTarget(id); setExpanded(true); setSettings(true); setCalendar(false); setMoreOpen(false); setSyncOpen(false) }
   useEffect(() => { if (expanded) hints.dismiss('pull') }, [expanded])
   useEffect(() => {
     if (expanded || hints.seen.move) return
@@ -123,7 +123,7 @@ export function FocusBar() {
     suppressClick.current = !isStripClick(event.screenX - current.x, event.screenY - current.y)
   }
   useEffect(() => {
-    const offDetails = window.focusControls?.onOpenDetails?.(() => { setExpanded(true); setSettings(false); setAppearanceOpen(false); setCalendar(false); setSyncOpen(false) })
+    const offDetails = window.focusControls?.onOpenDetails?.(() => { setExpanded(true); setSettings(false); setMoreOpen(false); setCalendar(false); setSyncOpen(false) })
     const offCollapse = window.focusControls?.onCollapse?.(resetDetails)
     const offPlacement = window.focusControls?.onPlacement(setPlacement)
     const offCalendar = window.focusControls?.onOpenCalendar(openCalendar)
@@ -233,14 +233,9 @@ export function FocusBar() {
   function toggleSettings() {
     setExpanded(true)
     setCalendar(false)
-    setAppearanceOpen(false)
+    setMoreOpen(false)
     setSyncOpen(false); setConnectionTarget('home')
     setSettings(current => !current)
-  }
-  function toggleAppearance() {
-    setExpanded(true)
-    setCalendar(false); setSettings(false); setSyncOpen(false)
-    setAppearanceOpen(current => !current)
   }
   function changeAppearance(next: Appearance) {
     if (persist(APPEARANCE_KEY, next)) setAppearance(next)
@@ -266,8 +261,6 @@ export function FocusBar() {
   if (ticktick.configured) addSyncSource('ticktick', ticktick.calendarName || 'TickTick', ticktick)
   if (microsoft.connected || microsoft.reconnectRequired || microsoft.error) addSyncSource('microsoft', 'Microsoft To Do', microsoft)
   for (const source of links.sources) addSyncSource(source.id, calendarLinkName(source), { ...source.snapshot, file: source.kind === 'file' })
-  const syncProblem = syncSources.some(source => source.error || source.reconnectRequired)
-  const syncBusy = syncSources.some(source => source.refreshing)
   const today = dateKey(new Date(now))
   const tasks = useMemo(() => (activeFeed.tasks || []).filter(task => !taskCompletion[task.id]).sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'))
     || (a.dueAt || 0) - (b.dueAt || 0) || a.title.localeCompare(b.title)), [activeFeed.tasks, taskCompletion])
@@ -283,7 +276,7 @@ export function FocusBar() {
   // D1 (owner, 2026-12-06): no countdown anywhere, the Mac menu-bar item included; it shows the title only.
   useEffect(() => { window.focusControls?.setMenuBarStatus?.({ title: stripTitle.slice(0, 500), timer: '' }) }, [stripTitle])
   const problem = error || activeFeed.error
-  return <main ref={shell} data-appearance={appearance} style={{ '--focus-details-max': Math.max(120, placement.availableHeight - 64) + 'px', '--focus-sidebar-width': Math.max(FOCUS_WIDTH, dimensions.stripWidth) - 12 + 'px' } as CSSProperties} className={'focus-shell' + (expanded ? ' is-expanded' : '') + (closing ? ' is-flipping-back' : '') + (settings || appearanceOpen ? ' is-settings' : '') + (calendar ? ' has-calendar' : '') + (placement.left ? ' calendar-left' : '') + (placement.above ? ' opens-above' : '') + (placement.docked ? ' is-docked' : '') + (placement.menuBar ? ' is-menu-bar' : '')}
+  return <main ref={shell} data-appearance={appearance} style={{ '--focus-details-max': Math.max(120, placement.availableHeight - 64) + 'px', '--focus-sidebar-width': Math.max(FOCUS_WIDTH, dimensions.stripWidth) - 12 + 'px' } as CSSProperties} className={'focus-shell' + (expanded ? ' is-expanded' : '') + (closing ? ' is-flipping-back' : '') + (settings ? ' is-settings' : '') + (calendar ? ' has-calendar' : '') + (placement.left ? ' calendar-left' : '') + (placement.above ? ' opens-above' : '') + (placement.docked ? ' is-docked' : '') + (placement.menuBar ? ' is-menu-bar' : '')}
     onKeyDown={event => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
       if (calendar) setCalendar(false); else flipClose()
@@ -307,21 +300,19 @@ export function FocusBar() {
       <ResizeGrip target="strip" edge="left" /><ResizeGrip target="strip" edge="right" />
     </div>}
     {!placement.menuBar && (!hints.seen.move ? <FirstUseHint kind="move" onDismiss={() => hints.dismiss('move')} /> : !expanded && !hints.seen.pull ? <FirstUseHint kind="pull" onDismiss={() => hints.dismiss('pull')} /> : null)}
-    {showDetails && <section id="focus-details" className="focus-details" aria-label={appearanceOpen ? '外观设置' : settings ? '连接与导入' : '当前安排详情'}>
+    {showDetails && <section id="focus-details" className={'focus-details' + (moreOpen ? ' has-more-menu' + (syncOpen ? ' has-more-sync' : '') : '')} aria-label={settings ? '连接与导入' : '当前安排详情'}>
       <header className="focus-details-header">
-        {(settings || appearanceOpen) && <button title="返回当前安排" aria-label="返回当前安排" onClick={() => { setSettings(false); setAppearanceOpen(false) }}><ArrowLeft size={14} /></button>}
-        <span className="focus-panel-label">{appearanceOpen ? '外观' : settings ? '连接与导入' : 'Dayweave'}</span>
+        {settings && <button title="返回当前安排" aria-label="返回当前安排" onClick={() => setSettings(false)}><ArrowLeft size={14} /></button>}
+        <span className="focus-panel-label">{settings ? '连接与导入' : view.current ? '现在' : 'Dayweave'}</span>
         <div className="focus-header-actions">
-          <button className={syncProblem ? 'sync-status-trigger has-error' : 'sync-status-trigger'} aria-label="同步状态" aria-expanded={syncOpen} title={syncSummary(syncSources, now)} onClick={() => setSyncOpen(value => !value)}>{syncProblem ? <AlertCircle size={14} /> : <RefreshCw size={14} className={syncBusy ? 'is-spinning' : undefined} />}</button>
           <button title={calendar ? '收起日历' : '展开日历'} aria-label="展开日历" aria-pressed={calendar} onClick={() => { if (calendar) setCalendar(false); else openCalendar() }}><CalendarDays size={14} /></button>
-          <button title="切换外观" aria-label="切换外观" aria-pressed={appearanceOpen} onClick={toggleAppearance}><Palette size={14} /></button>
-          <button title="连接与导入" aria-label="连接与导入" aria-pressed={settings} onClick={toggleSettings}><Settings2 size={14} /></button>
+          <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} sources={syncSources} now={now} syncOpen={syncOpen} onSyncOpenChange={setSyncOpen}
+            settings={settings} onConnections={toggleSettings} onManage={openConnections} appearance={appearance} onAppearance={changeAppearance} />
           <button title="收起面板" aria-label="收起面板" onClick={flipClose}><X size={14} /></button>
         </div>
       </header>
-      {syncOpen && <SyncStatus sources={syncSources} now={now} onManage={openConnections} />}
       {completionHint && !hints.seen.completion && <FirstUseHint kind="completion" onDismiss={() => { hints.dismiss('completion'); setCompletionHint(false) }} />}
-      {appearanceOpen ? <AppearancePicker value={appearance} onChange={changeAppearance} /> : settings ? <div className="focus-settings">
+      {settings ? <div className="focus-settings">
         <ImportConnections key={connectionTarget} initialView={connectionTarget} google={google} feed={feed} ticktick={ticktick} microsoft={microsoft} links={links}
           onGoogle={setGoogle} onFeed={setFeed} onTickTick={setTickTick} onMicrosoft={setMicrosoft} onLinks={setLinks} sourceNames={sourceNames} onRename={renameSource} />
       </div> : <>

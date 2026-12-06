@@ -21,10 +21,10 @@
 .focus-details { flex-shrink: 0; max-height: var(--focus-details-max, none); border-radius: 12px; padding: 4px 0; overflow-y: auto; overflow-x: hidden; animation: focus-reveal 140ms ease-out; scrollbar-width: thin; scrollbar-color: #ffffff24 transparent; }
 .focus-details-header { display: flex; align-items: center; gap: 5px; min-height: 29px; padding: 0 9px 0 12px; color: #9c9ea7; font-size: 10px; user-select: none; }
 .focus-details-header { position: sticky; top: -4px; z-index: 3; background: #1a1b1e; }
-.focus-details-header > button, .focus-header-actions button { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8d909a; }
+.focus-details-header > button, .focus-header-actions > button { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8d909a; }
 .focus-header-actions { display: flex; gap: 1px; margin-left: auto; }
-.focus-details-header > button:hover, .focus-header-actions button:hover { background: #ffffff0c; color: #e6e7ec; }
-.focus-header-actions button[aria-pressed='true'] { color: #b7ccba; background: #b7ccba0c; }
+.focus-details-header > button:hover, .focus-header-actions > button:hover { background: #ffffff0c; color: #e6e7ec; }
+.focus-header-actions > button[aria-pressed='true'] { color: #b7ccba; background: #b7ccba0c; }
 .focus-main { padding: 3px 12px 8px; }
 .focus-time-row { display: flex; justify-content: space-between; gap: 7px; color: #a1a3ac; font-size: 10px; font-variant-numeric: tabular-nums; }
 .focus-time-row > span:last-child { white-space: nowrap; color: #d4d5dc; }

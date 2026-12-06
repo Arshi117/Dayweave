@@ -237,6 +237,9 @@ app.on('browser-window-created', (_, win) => {
       assert.equal(await evaluate('document.querySelector(".google-calendar-list input").checked'), true)
       assert.equal(await evaluate('document.querySelector(".google-calendar-list span").textContent.includes("课程日历")'), true)
       writeFileSync(join(directory, 'source-name-google.png'), (await wc.capturePage()).toPNG())
+      // DW-005: sync status lives in the header's "更多" popover.
+      await evaluate('document.querySelector("button[aria-label=更多]").click()')
+      await wait('Boolean(document.querySelector("button[aria-label=同步状态]"))')
       await evaluate('document.querySelector("button[aria-label=同步状态]").click()')
       assert.ok((await evaluate('document.querySelector(".sync-status-panel").textContent')).includes('私人日历'))
       assert.ok((await evaluate('document.querySelector(".sync-status-panel").textContent')).includes('工作安排'))

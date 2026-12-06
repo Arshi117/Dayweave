@@ -1,6 +1,6 @@
 # DW-003 Design revision after instructor review
 
-Status: S0 done (`docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); S1 done as DW-004 (`docs/progress/2026-12-06-dw-004-s1-strip-card.md`); D1–D5 decided · Input:
+Status: S0 done (`docs/progress/2026-12-05-dw-003-s0-baseline-and-sketches.md`); S1 done as DW-004 (`docs/progress/2026-12-06-dw-004-s1-strip-card.md`); S2 done as DW-005 (`docs/progress/2026-12-06-dw-005-s2-detail-panel.md`); D1–D5 decided · Input:
 `docs/product/2026-12-05-instructor-review.md` (F1–F12)
 
 ## Goal
@@ -81,7 +81,7 @@ pass and the owner has looked at the screenshots.
   pre-existing failure is resolved; reduced-motion screenshot; Mac checks
   from `MAC_TESTING.md` listed as not run if no Mac is available.
 
-### S2 Detail panel: fewer controls, popovers (F5, F9)
+### S2 Detail panel: fewer controls, popovers (F5, F9) — DW-005, done
 
 - Header keeps at most: calendar, one "more" menu, close. Sync status,
   appearance and connections move into the "more" menu or a popover.
