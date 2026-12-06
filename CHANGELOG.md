@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New app icon: logo B, the letter D holding an amber time block, on the installer, the Windows tray and the website; the Mac menu bar shows the D as a template image. The website trial follows the new card (click to flip), the 更多 menu for appearance, the task tray and invisible resize edges (DW-009).
 - Resize edges have no visible grip lines or corner marks. Near an edge the cursor changes and a short soft light appears; it stays lit while dragging (DW-008).
 - The calendar is built around the week: one header row (month and week number, previous/next, 今天), no source filter or date-range line, no grid lines (alternating hour tone, tinted today). Imported tasks move to a collapsible tray beside the week; dropping a task on a time saves a local block at once with no prompt. Read-only event details open as a small popover beside the event instead of a side panel. The task/calendar divider and its ratio setting are gone (DW-007).
 - Connections are one list: the link field with a + menu (import file, connect Google Calendar or Microsoft To Do) on top, sources below. A source expands in place with an 在日历中显示 switch, its calendars or lists, and disconnect or remove; rename by double-clicking its name. Setup and file preview open in one sheet with a single 完成; no nested pages or back buttons. 重试 appears only after an error. Hidden sources keep syncing but stay out of the calendar and card (`dayweave.calendar.hidden-sources.v1`) (DW-006).

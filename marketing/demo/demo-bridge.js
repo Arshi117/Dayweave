@@ -46,7 +46,7 @@
   // Only demo-owned keys on the website origin are reset; no desktop data exists here.
   for (const key of ['dayweave.entries.v1','dayweave.focus.session.v1','dayweave.focus.completed.v1','dayweave.focus.task.v1','dayweave.tasks.completed.v1']) localStorage.removeItem(key);
   if(!localStorage.getItem('dayweave.appearance.v1'))localStorage.setItem('dayweave.appearance.v1',JSON.stringify('silver'));
-  localStorage.setItem('dayweave.hints.seen.v1',JSON.stringify({move:true,pull:true,split:true}));
+  localStorage.setItem('dayweave.hints.seen.v1',JSON.stringify({move:true,pull:true,completion:true,split:true}));
   const clone = value => structuredClone(value);
   const rejectGoogle = async () => ({...google,error:denied});
   const rejectMicrosoft = async () => ({...microsoft,error:denied});
@@ -94,9 +94,11 @@
         if(name==='calendar')emit('calendar');
         else if(name==='connections')emit('settings');
         else{
-          const handle=document.querySelector('.focus-pull-handle');
-          if(handle?.getAttribute('aria-expanded')!=='true')handle?.click();
-          if(name==='appearance')requestAnimationFrame(()=>document.querySelector('[aria-label="切换外观"]')?.click());
+          // DW-009: the card flips to its details on click; appearance lives
+          // in the details header's "更多" menu.
+          if(!document.querySelector('#focus-details'))document.querySelector('.focus-pill')?.click();
+          // The flip animates before the header exists, so wait for the trigger.
+          if(name==='appearance'){let tries=0;const openMore=()=>{const more=document.querySelector('.focus-more-trigger');if(more){if(more.getAttribute('aria-expanded')!=='true')more.click();}else if(++tries<40)setTimeout(openMore,50);};openMore();}
         }
       });
     }

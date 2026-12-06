@@ -58,7 +58,7 @@ function syncMacMode(){
   $('#mac-tray-timer').textContent=state.menuStatus.timer;$('#mac-tray-timer').hidden=state.macFloating||!state.menuStatus.timer;
   $('#mac-tray-button').title=state.macFloating?'Dayweave · 显示或隐藏悬浮条':state.menuStatus.title+(state.menuStatus.timer?' · '+state.menuStatus.timer:'');
   $('#mac-tray-button').setAttribute('aria-label',inMenuBar()?'展开当前安排':'显示或隐藏悬浮条');
-  if(isMac()){$('#guide-intro').innerHTML='从菜单栏拖下，变为悬浮条。<br>拖回顶部，即可停靠。';$('#resize-label').textContent=state.macFloating?'调整长度':'调整日历';$('#resize-guide').textContent=state.macFloating?'拖动左右边缘，自由伸缩':'拖动日历边缘，调整大小';}
+  if(isMac()){$('#guide-intro').innerHTML='从菜单栏拖下，变为悬浮条。<br>拖回顶部，即可停靠。';$('#resize-label').textContent=state.macFloating?'调整长度':'调整日历';$('#resize-guide').textContent=state.macFloating?'靠近左右边缘，出现亮光后拖动':'靠近日历边缘，出现亮光后拖动';}
 }
 function selectMacPresentation(floating,open=false){
   if(!isMac())return;
@@ -116,11 +116,11 @@ function selectPlatform(platform){
   const name=isMac()?'Mac':'Windows';
   $('.desktop-viewport').setAttribute('aria-label',name+' 模拟桌面'+(isMac()?'':'，可横向滑动'));desktop.setAttribute('aria-label','可拖动和停靠的 '+name+' 模拟桌面');
   $('#desktop-caption').textContent=name+' 桌面 · 示例';
-  $('#guide-intro').innerHTML=isMac()?'点击顶部事件，展开当前安排。':'按住移动，拉边缘调长度。<br>点横线展开。';
+  $('#guide-intro').innerHTML=isMac()?'点击顶部事件，展开当前安排。':'按住移动，拉边缘调长度。<br>点一下翻到背面。';
   $('#dock-label').textContent=isMac()?'顶部菜单栏':'底部任务栏';$('#dock-arrow').hidden=isMac();
-  $('#dock-guide').textContent=isMac()?'事件与倒计时常驻，点击展开':'拖入底部停靠，左右滑动调整位置';
+  $('#dock-guide').textContent=isMac()?'当前事件常驻，点击展开':'拖入底部停靠，左右滑动调整位置';
   $('#resize-label').textContent=isMac()?'调整日历':'调整长度';
-  $('#resize-guide').textContent=isMac()?'拖动日历边缘，调整大小':'拖动左右边缘，自由伸缩';
+  $('#resize-guide').textContent=isMac()?'靠近日历边缘，出现亮光后拖动':'靠近左右边缘，出现亮光后拖动';
   for(const id of ['mac-menubar','mac-dock'])$('#'+id).hidden=!isMac();
   $('[data-experience="floating"]').hidden=!isMac();
   state.popupOpen=false;syncMacMode();

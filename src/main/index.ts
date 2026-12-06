@@ -3,6 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { FocusWindow } from './focus-window'
 import { focusMenuLabel } from '../shared/focus-menu'
+import { logoPixels, toBgra } from '../shared/logo-mark'
 import { initLogging, log } from './logger'
 
 let focus: FocusWindow | null = null
@@ -46,28 +47,10 @@ function trayMenu() {
 }
 
 function createTray() {
-  const size = 32, pixels = Buffer.alloc(size * size * 4)
-  for (let y = 5; y < 27; y++) for (let x = 3; x < 29; x++) {
-    const offset = (y * size + x) * 4
-    const progress = y < 8 && x < 20
-    pixels[offset] = progress ? 174 : 47
-    pixels[offset + 1] = progress ? 205 : 50
-    pixels[offset + 2] = progress ? 181 : 56
-    pixels[offset + 3] = 255
-  }
-  let image = nativeImage.createFromBitmap(pixels, { width: size, height: size })
-  if (process.platform === 'darwin') {
-    const side = 36, template = Buffer.alloc(side * side * 4)
-    const lines = [[7, 8, 7, 28], [7, 28, 15, 19], [15, 19, 22, 28], [22, 28, 29, 8], [7, 14, 29, 14]]
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      if (lines.some(([ax, ay, bx, by]) => {
-        const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
-        return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 1.8
-      })) template[(y * side + x) * 4 + 3] = 255
-    }
-    image = nativeImage.createFromBitmap(template, { width: side, height: side, scaleFactor: 2 })
-    image.setTemplateImage(true)
-  }
+  // DW-009 (S6): logo B. Windows shows the colour tile; macOS a template D.
+  const mac = process.platform === 'darwin', size = mac ? 36 : 32
+  const image = nativeImage.createFromBitmap(Buffer.from(toBgra(logoPixels(size, mac))), { width: size, height: size, scaleFactor: mac ? 2 : 1 })
+  if (mac) image.setTemplateImage(true)
   tray = new Tray(image)
   tray.setToolTip((development ? 'Dayweave 开发版' : 'Dayweave') + ' · 当前安排')
   if (process.platform === 'darwin') {
