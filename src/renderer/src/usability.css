@@ -1,9 +1,4 @@
 .focus-shell .task-date-group { margin: 3px 0 7px; }
-.focus-shell .task-filter-chips { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; padding: 2px 1px; }
-.focus-shell .task-filter-chips > .task-filter-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 0 auto; padding: 5px 7px; border: 1px solid transparent; border-radius: 7px; color: var(--dw-muted); background: transparent; white-space: nowrap; font-size: 10px; }
-.focus-shell .task-filter-chip > small { font-size: 9px; opacity: .7; }
-.focus-shell .task-filter-chips > .task-filter-chip:hover { background: var(--dw-hover); color: var(--dw-text); }
-.focus-shell .task-filter-chips > .task-filter-chip[aria-pressed='true'] { background: var(--dw-hover); color: var(--dw-accent); border-color: var(--dw-line); }
 .focus-shell .imported-tasks-toolbar > select { flex: 0 0 auto; max-width: 120px; }
 .focus-shell .task-date-group > .task-group-heading { display: flex; align-items: center; gap: 5px; width: 100%; padding: 6px 1px; border: 0; border-radius: 4px; color: var(--dw-muted); background: transparent; text-align: left; font-size: 10px; }
 .focus-shell .task-date-group > .task-group-heading:hover { color: var(--dw-text); background: var(--dw-hover); }
@@ -66,12 +61,8 @@
 .focus-shell .focus-calendar-panel .day-column { border-color: var(--dw-hover); background-image: linear-gradient(to bottom, var(--dw-hover) 1px, transparent 1px), linear-gradient(to bottom, transparent calc(50% - .5px), var(--dw-tint) calc(50% - .5px), var(--dw-tint) calc(50% + .5px), transparent calc(50% + .5px)); }
 .focus-shell .imported-tasks > summary { font-size: 12px; }
 .focus-shell .imported-tasks-chevron { margin-left: auto; }
-.focus-shell .task-filter-chips { overflow: visible; flex-wrap: wrap; gap: 2px; }
-.focus-shell .task-filter-chips > .task-filter-chip { font-size: 11px; padding: 5px 6px; }
-.focus-shell .task-filter-chip > small { font-size: 10px; }
 .focus-shell .imported-tasks select { font-size: 11px; color-scheme: inherit; }
 .focus-shell .imported-tasks-toolbar { flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
-.focus-shell .task-more-filter { max-width: 122px; padding: 5px 4px; }
 .focus-shell .imported-task-list article { align-items: flex-start; gap: 8px; padding: 9px 0; border-color: var(--dw-hover); }
 .focus-shell .imported-task-list .task-completion-checkbox { margin-top: 6px; }
 .focus-shell .imported-task-content { flex: 1; min-width: 0; }

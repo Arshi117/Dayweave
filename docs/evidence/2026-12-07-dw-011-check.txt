@@ -1,0 +1,7 @@
+DW-011 checks, 2026-12-07, Windows 11
+
+npm run check: typecheck ok; 85 tests, 85 pass, 0 fail; build ok.
+electron scripts/verify-calendar-drawer.cjs: passed twice, including "tray has
+no filters; completed fold restores".
+UI preview (built-in browser, 1280x800): tray shows 待办 header, task rows and
+a 已完成 N fold; no chips or select.

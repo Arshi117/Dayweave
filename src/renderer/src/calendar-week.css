@@ -22,9 +22,7 @@
 .focus-shell .calendar-tray-toggle > b { font-weight: 400; }
 .focus-shell .calendar-tray:not(.is-open) .calendar-tray-toggle { flex-direction: column; gap: 3px; }
 .focus-shell .calendar-tray-chevron { margin-left: auto; }
-.focus-shell .calendar-tray-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.focus-shell .calendar-tray .task-filter-chips { flex: 0 0 auto; margin: 4px 0 6px; }
-.focus-shell .calendar-tray .task-more-filter { max-width: 100%; padding: 3px 4px; border: 1px solid var(--dw-line); border-radius: 6px; background: var(--dw-raised); color: var(--dw-muted); font-size: 11px; color-scheme: inherit; }
+.focus-shell .calendar-tray-body { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 4px; }
 .focus-shell .calendar-tray-list { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .focus-shell .calendar-tray-task { position: relative; display: flex; align-items: center; gap: 7px; padding: 7px 6px 7px 7px; border-radius: 9px; background: var(--dw-raised); color: var(--dw-text); cursor: grab; }
 .focus-shell .calendar-tray-task.is-completed { cursor: default; opacity: .7; }
@@ -41,6 +39,10 @@
 @media (hover: none) { .focus-shell .calendar-tray-task .task-schedule-action { display: grid; } }
 .focus-shell .calendar-tray-empty, .focus-shell .calendar-tray-hint { margin: 6px 4px 0; color: var(--dw-muted); font-size: 11px; line-height: 1.5; }
 .focus-shell .calendar-tray-hint { flex: 0 0 auto; padding-top: 6px; opacity: .8; }
+.focus-shell .calendar-tray-done-toggle { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px; border: 0; border-radius: 6px; background: transparent; color: var(--dw-muted); font: inherit; font-size: 11px; cursor: pointer; }
+.focus-shell .calendar-tray-done-toggle:hover { background: var(--dw-hover); color: var(--dw-text); }
+.focus-shell .calendar-tray-done-toggle svg { transform: rotate(-90deg); transition: transform var(--dw-fast, .15s); }
+.focus-shell .calendar-tray-done-toggle svg.is-open { transform: none; }
 
 /* Grid without lines: hours alternate in tone, today carries a soft tint. */
 .focus-shell .focus-calendar-panel .week-headings { border: 0; background: transparent; }

@@ -63,6 +63,14 @@ app.on('browser-window-created', (_, win) => {
       await wait('!document.querySelector(".calendar-tray").classList.contains("is-open") && !document.querySelector(".calendar-tray-task")')
       await evaluate('document.querySelector(".calendar-tray-toggle").click()')
       await wait('document.querySelectorAll(".calendar-tray-task").length === 2')
+      // DW-011: no filter chips or select; completed tasks sit in a fold at the bottom.
+      assert.equal(await evaluate('document.querySelectorAll(".calendar-tray .task-filter-chip, .calendar-tray select").length'), 0)
+      await evaluate(`document.querySelector('.calendar-tray-task input[aria-label="完成待办：准备小组讨论"]').click()`)
+      await wait(`document.querySelectorAll(".calendar-tray-task").length === 1 && /已完成 1/.test(document.querySelector(".calendar-tray-done-toggle")?.textContent || "")`)
+      await evaluate('document.querySelector(".calendar-tray-done-toggle").click()')
+      await wait('Boolean(document.querySelector(".calendar-tray-task.is-completed"))')
+      await evaluate('document.querySelector(".calendar-tray-task.is-completed input").click()')
+      await wait('document.querySelectorAll(".calendar-tray-task:not(.is-completed)").length === 2 && !document.querySelector(".calendar-tray-done-toggle")')
 
       // Drop a task at 14:05 today: saved at once as 14:00–15:00, no editor, task unchanged.
       await evaluate(`(() => {
@@ -99,7 +107,7 @@ app.on('browser-window-created', (_, win) => {
       await evaluate(`document.querySelector('.focus-calendar-panel .dimension-grip.is-active').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse' }))`)
       await wait(`!document.querySelector('.dimension-grip.is-active')`)
 
-      console.log(JSON.stringify({ passed: true, directory, checks: ['blank click flips the card back, controls do not', 'one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover', 'resize edges invisible at rest, lit while dragging'] }))
+      console.log(JSON.stringify({ passed: true, directory, checks: ['blank click flips the card back, controls do not', 'one header row without source filter', 'week is the largest region', 'no grid lines, alternating hour tone', 'task tray collapses and reopens', 'tray has no filters; completed fold restores', 'drop saves a local block with no prompt', 'dropped task stays pending', 'read-only details popover beside the event', 'Escape closes only the popover', 'resize edges invisible at rest, lit while dragging'] }))
       clearTimeout(timeout); app.exit(0)
     } catch (error) { console.error(error); clearTimeout(timeout); app.exit(1) }
   })
