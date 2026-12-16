@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto'
-import { readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { safeStorage, shell } from 'electron'
+import { shell } from 'electron'
 import { applicationClients } from './application-clients'
 import type { CalendarRange, FocusEvent } from '../shared/focus'
 import { EMPTY_GOOGLE, type GoogleCalendarItem, type GoogleCalendarState } from '../shared/google-calendar'
 import { validCalendarRange } from './calendar-subscription'
 import { log } from './logger'
+import { writeFileAtomic } from './atomic-file'
+import { canEncrypt, decryptText, encryptText } from './secure-store'
 import { authorizeGoogle, GoogleConnectionError, googleErrorMessage, googleJSON, refreshGoogleToken, revokeGoogleToken, type GoogleClient, type GoogleTokens } from './google-oauth'
 
 const equalRange = (a?: CalendarRange, b?: CalendarRange) => a?.from === b?.from && a?.to === b?.to
@@ -66,15 +68,14 @@ export class GoogleCalendarConnection {
   private publish() { this.changed(this.snapshot) }
   private async secret<T>(file: string): Promise<T> {
     const data = JSON.parse(await readFile(file, 'utf8'))
-    return JSON.parse(safeStorage.decryptString(Buffer.from(data.encrypted, 'base64')))
+    return JSON.parse(decryptText(data.encrypted))
   }
   private async write(file: string, data: unknown, revision: number, encrypted = false) {
-    if (encrypted && !safeStorage.isEncryptionAvailable()) throw new GoogleConnectionError('storage')
-    const body = encrypted ? JSON.stringify({ encrypted: safeStorage.encryptString(JSON.stringify(data)).toString('base64') }) : JSON.stringify(data)
+    if (encrypted && !canEncrypt()) throw new GoogleConnectionError('storage')
+    const body = encrypted ? JSON.stringify({ encrypted: encryptText(JSON.stringify(data)) }) : JSON.stringify(data)
     const action = this.writes.then(async () => {
       if (revision !== this.revision) return
-      await writeFile(file + '.tmp', body, 'utf8')
-      await rename(file + '.tmp', file)
+      await writeFileAtomic(file, body)
     })
     this.writes = action.catch(() => {})
     try { await action } catch { throw new GoogleConnectionError('storage') }

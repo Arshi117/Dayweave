@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readFile, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
 import { microsoftDueDate } from './microsoft-date'
 import { applicationClients } from './application-clients'
 import { log } from './logger'
+import { writeFileAtomic } from './atomic-file'
+import { canEncrypt, decryptText, encryptText } from './secure-store'
 import { authorizeDesktop, GoogleConnectionError, googleJSON, tokenResult, type GoogleTokens } from './google-oauth'
 import { EMPTY_MICROSOFT, type ImportedTask, type MicrosoftTodoState, type TodoList } from '../shared/imports'
 
@@ -51,11 +52,11 @@ export class MicrosoftTodoConnection {
   state() { return this.snapshot }
   private publish() { this.changed(this.snapshot) }
   private async write(file: string, value: unknown, revision: number, encrypted = false) {
-    if (encrypted && !safeStorage.isEncryptionAvailable()) throw new GoogleConnectionError('storage')
-    const data = encrypted ? { encrypted: safeStorage.encryptString(JSON.stringify(value)).toString('base64') } : value
+    if (encrypted && !canEncrypt()) throw new GoogleConnectionError('storage')
+    const data = encrypted ? { encrypted: encryptText(JSON.stringify(value)) } : value
     const action = this.writes.then(async () => {
       if (revision !== this.revision) return
-      await writeFile(file + '.tmp', JSON.stringify(data), 'utf8'); await rename(file + '.tmp', file)
+      await writeFileAtomic(file, JSON.stringify(data))
     })
     this.writes = action.catch(() => {})
     try { await action } catch { throw new GoogleConnectionError('storage') }
@@ -68,7 +69,7 @@ export class MicrosoftTodoConnection {
     if (!this.clientId) this.clientId = applicationClients().microsoftClientId || ''
     if (this.clientId) try {
       const file = JSON.parse(await readFile(this.token, 'utf8'))
-      const tokens = JSON.parse(safeStorage.decryptString(Buffer.from(file.encrypted, 'base64')))
+      const tokens = JSON.parse(decryptText(file.encrypted))
       if (typeof tokens.refreshToken === 'string' && tokens.refreshToken) this.tokens = { ...tokens, expiresAt: 0 }
     } catch { /* The user must connect in the system browser. */ }
     if (this.tokens) try {
