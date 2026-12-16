@@ -1,10 +1,8 @@
 import { BrowserWindow, dialog, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { CalendarSubscription, validCalendarRange } from './calendar-subscription'
-import { GoogleCalendarConnection } from './google-calendar'
-import { MicrosoftTodoConnection } from './microsoft-todo'
-import { CalendarLinks } from './calendar-links'
+import { validCalendarRange } from './calendar-subscription'
+import { Sources } from './sources'
 import { createTaskbarProbe } from './taskbar-visibility'
 import { createPointerReader, type PointerSample } from './pointer-state'
 import { shouldRecoverDock } from '../shared/dock-visibility'
@@ -19,11 +17,7 @@ const resizeEdges: ResizeEdge[] = ['left', 'right', 'top', 'bottom', 'top-left',
 
 export class FocusWindow {
   private window: BrowserWindow | null = null
-  private feed: CalendarSubscription
-  private google: GoogleCalendarConnection
-  private ticktick: CalendarSubscription
-  private microsoft: MicrosoftTodoConnection
-  private links: CalendarLinks
+  private readonly sources: Sources
   private positionTimer: NodeJS.Timeout | null = null
   private anchor: FocusAnchor = { x: 0, y: 0 }
   private contentHeight = FOCUS_COMPACT_HEIGHT
@@ -51,11 +45,7 @@ export class FocusWindow {
   private readonly settingsFile: string
   constructor(private directory: string, private preload: string) {
     this.settingsFile = join(directory, 'focus-window.json')
-    this.feed = new CalendarSubscription(directory, state => this.window?.webContents.send(IpcEvent.subscription, state))
-    this.google = new GoogleCalendarConnection(directory, state => this.window?.webContents.send(IpcEvent.google, state))
-    this.ticktick = new CalendarSubscription(directory, state => this.window?.webContents.send(IpcEvent.tickTick, state), 'ticktick')
-    this.microsoft = new MicrosoftTodoConnection(directory, state => this.window?.webContents.send(IpcEvent.microsoft, state))
-    this.links = new CalendarLinks(directory, state => this.window?.webContents.send(IpcEvent.links, state))
+    this.sources = new Sources(directory, (channel, state) => this.window?.webContents.send(channel, state))
     const allowed = (id: number) => this.window?.webContents.id === id
     // Every channel accepts only this window's renderer and logs failures with its name.
     // Requests from any other sender resolve to null without running the handler.
@@ -78,55 +68,46 @@ export class FocusWindow {
       const status = readFocusMenuStatus(value)
       if (status) { this.menuStatus = status; this.statusListener?.(status) }
     })
-    handle(IpcInvoke.subscriptionState, () => this.feed.state())
-    handle(IpcInvoke.subscriptionSave, value => typeof value === 'string' ? this.feed.refresh(value) : null)
-    handle(IpcInvoke.subscriptionRefresh, () => this.feed.refresh())
-    handle(IpcInvoke.subscriptionRemove, () => this.feed.remove())
-    handle(IpcInvoke.subscriptionRange, range => isRange(range) ? this.feed.setRange(range) : null)
-    handle(IpcInvoke.googleState, () => this.google.state())
+    handle(IpcInvoke.subscriptionState, () => this.sources.feed.state())
+    handle(IpcInvoke.subscriptionSave, value => typeof value === 'string' ? this.sources.feed.refresh(value) : null)
+    handle(IpcInvoke.subscriptionRefresh, () => this.sources.feed.refresh())
+    handle(IpcInvoke.subscriptionRemove, () => this.sources.feed.remove())
+    handle(IpcInvoke.subscriptionRange, range => isRange(range) ? this.sources.feed.setRange(range) : null)
+    handle(IpcInvoke.googleState, () => this.sources.google.state())
     handle(IpcInvoke.googleConfigure, async () => {
       if (!this.window) return null
-      if (this.google.state().connected || this.google.state().authorizing) return this.google.state()
+      if (this.sources.google.state().connected || this.sources.google.state().authorizing) return this.sources.google.state()
       const result = await dialog.showOpenDialog(this.window, { title: '选择 Google 桌面应用配置', properties: ['openFile'], filters: [{ name: 'Google OAuth JSON', extensions: ['json'] }] })
-      return result.canceled || !result.filePaths[0] ? this.google.state() : this.google.configure(result.filePaths[0])
+      return result.canceled || !result.filePaths[0] ? this.sources.google.state() : this.sources.google.configure(result.filePaths[0])
     })
-    handle(IpcInvoke.googleConnect, () => this.google.connect())
-    handle(IpcInvoke.googleCancel, () => this.google.cancel())
-    handle(IpcInvoke.googleRefresh, () => this.google.refresh())
-    handle(IpcInvoke.googleDisconnect, () => this.google.disconnect())
-    handle(IpcInvoke.googleSelect, ids => isIdList(ids) ? this.google.select(ids) : null)
-    handle(IpcInvoke.googleRange, range => isRange(range) ? this.google.setRange(range) : null)
-    handle(IpcInvoke.googleOpenEvent, id => isId(id, 200) ? this.google.openEvent(id) : undefined)
-    handle(IpcInvoke.tickTickState, () => this.ticktick.state())
-    handle(IpcInvoke.tickTickSave, value => isId(value, 8192) ? this.ticktick.refresh(value) : null)
-    handle(IpcInvoke.tickTickRefresh, () => this.ticktick.refresh())
-    handle(IpcInvoke.tickTickRemove, () => this.ticktick.remove())
-    handle(IpcInvoke.tickTickRange, range => isRange(range) ? this.ticktick.setRange(range) : null)
-    handle(IpcInvoke.microsoftState, () => this.microsoft.state())
-    handle(IpcInvoke.microsoftConfigure, id => isId(id) ? this.microsoft.configure(id.trim()) : null)
-    handle(IpcInvoke.microsoftConnect, () => this.microsoft.connect())
-    handle(IpcInvoke.microsoftCancel, () => this.microsoft.cancel())
-    handle(IpcInvoke.microsoftRefresh, () => this.microsoft.refresh())
-    handle(IpcInvoke.microsoftDisconnect, () => this.microsoft.disconnect())
-    handle(IpcInvoke.microsoftSelect, ids => isIdList(ids) ? this.microsoft.select(ids) : null)
-    handle(IpcInvoke.linksState, () => this.links.state())
-    handle(IpcInvoke.filePreview, (name, text, replaceId) => this.links.previewFile(name, text, replaceId))
-    handle(IpcInvoke.fileCommit, token => isId(token) ? this.links.commitFile(token) : null)
-    handle(IpcInvoke.fileCancel, () => { this.links.cancelFile() })
-    handle(IpcInvoke.calendarSource, id => {
-      if (!isId(id)) return null
-      return id === 'legacy' ? this.feed.readSource() : id === 'ticktick' ? this.ticktick.readSource() : this.links.readSource(id)
-    })
-    handle(IpcInvoke.linksAdd, async value => {
-      if (!isId(value, 8192)) return null
-      // Existing addresses stay in their old encrypted files and are refreshed in place.
-      const old = this.feed.matches(value) ? this.feed : this.ticktick.matches(value) ? this.ticktick : null
-      if (old) { const state = await old.refresh(); return { ...this.links.state(), addedId: old === this.feed ? 'legacy' : 'ticktick', error: state.error } }
-      return this.links.add(value)
-    })
-    handle(IpcInvoke.linksRefresh, id => isId(id) ? this.links.refresh(id) : null)
-    handle(IpcInvoke.linksRemove, id => isId(id) ? this.links.remove(id) : null)
-    handle(IpcInvoke.linksRange, range => isRange(range) ? this.links.setRange(range) : null)
+    handle(IpcInvoke.googleConnect, () => this.sources.google.connect())
+    handle(IpcInvoke.googleCancel, () => this.sources.google.cancel())
+    handle(IpcInvoke.googleRefresh, () => this.sources.google.refresh())
+    handle(IpcInvoke.googleDisconnect, () => this.sources.google.disconnect())
+    handle(IpcInvoke.googleSelect, ids => isIdList(ids) ? this.sources.google.select(ids) : null)
+    handle(IpcInvoke.googleRange, range => isRange(range) ? this.sources.google.setRange(range) : null)
+    handle(IpcInvoke.googleOpenEvent, id => isId(id, 200) ? this.sources.google.openEvent(id) : undefined)
+    handle(IpcInvoke.tickTickState, () => this.sources.ticktick.state())
+    handle(IpcInvoke.tickTickSave, value => isId(value, 8192) ? this.sources.ticktick.refresh(value) : null)
+    handle(IpcInvoke.tickTickRefresh, () => this.sources.ticktick.refresh())
+    handle(IpcInvoke.tickTickRemove, () => this.sources.ticktick.remove())
+    handle(IpcInvoke.tickTickRange, range => isRange(range) ? this.sources.ticktick.setRange(range) : null)
+    handle(IpcInvoke.microsoftState, () => this.sources.microsoft.state())
+    handle(IpcInvoke.microsoftConfigure, id => isId(id) ? this.sources.microsoft.configure(id.trim()) : null)
+    handle(IpcInvoke.microsoftConnect, () => this.sources.microsoft.connect())
+    handle(IpcInvoke.microsoftCancel, () => this.sources.microsoft.cancel())
+    handle(IpcInvoke.microsoftRefresh, () => this.sources.microsoft.refresh())
+    handle(IpcInvoke.microsoftDisconnect, () => this.sources.microsoft.disconnect())
+    handle(IpcInvoke.microsoftSelect, ids => isIdList(ids) ? this.sources.microsoft.select(ids) : null)
+    handle(IpcInvoke.linksState, () => this.sources.links.state())
+    handle(IpcInvoke.filePreview, (name, text, replaceId) => this.sources.links.previewFile(name, text, replaceId))
+    handle(IpcInvoke.fileCommit, token => isId(token) ? this.sources.links.commitFile(token) : null)
+    handle(IpcInvoke.fileCancel, () => { this.sources.links.cancelFile() })
+    handle(IpcInvoke.calendarSource, id => isId(id) ? this.sources.readSource(id) : null)
+    handle(IpcInvoke.linksAdd, value => isId(value, 8192) ? this.sources.addLink(value) : null)
+    handle(IpcInvoke.linksRefresh, id => isId(id) ? this.sources.links.refresh(id) : null)
+    handle(IpcInvoke.linksRemove, id => isId(id) ? this.sources.links.remove(id) : null)
+    handle(IpcInvoke.linksRange, range => isRange(range) ? this.sources.links.setRange(range) : null)
     handle(IpcInvoke.openCalendar, () => { this.openCalendar() })
     listen(IpcSend.hide, () => this.window?.hide())
     listen(IpcSend.resize, (height, calendar, expanded) => {
@@ -224,7 +205,7 @@ export class FocusWindow {
       await window.loadURL(url.href)
     } else await window.loadFile(join(__dirname, '../renderer/index.html'), { query: { surface: 'focus' } })
     this.keepVisible()
-    await Promise.all([this.feed.load(), this.google.load(), this.ticktick.load(), this.microsoft.load(), this.links.load()])
+    await this.sources.load()
     if (!this.menuBar) this.show()
     try {
       this.readPointer = createPointerReader()
@@ -430,11 +411,7 @@ export class FocusWindow {
     if (this.dockVisibilityTimer) clearInterval(this.dockVisibilityTimer)
     if (this.positionTimer) clearTimeout(this.positionTimer)
     this.savePosition()
-    this.feed.stop()
-    this.google.stop()
-    this.ticktick.stop()
-    this.microsoft.stop()
-    this.links.stop()
+    this.sources.stop()
     this.window?.destroy()
     this.window = null
   }
