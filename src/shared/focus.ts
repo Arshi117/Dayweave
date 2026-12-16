@@ -40,6 +40,13 @@ export interface SubscriptionSnapshot {
   hasTimedSource?: boolean
 }
 export interface CalendarRange { from: number; to: number }
+/** A viewed range from the renderer or a cache: finite, ordered, at most eight days. */
+export function validCalendarRange(value: unknown): value is CalendarRange {
+  if (!value || typeof value !== 'object') return false
+  const range = value as CalendarRange
+  return Number.isFinite(range.from) && Number.isFinite(range.to) && !Number.isNaN(new Date(range.from).getTime())
+    && !Number.isNaN(new Date(range.to).getTime()) && range.to > range.from && range.to - range.from <= 8 * 86_400_000
+}
 export interface CalendarSource { text: string; downloadedAt: number; error: string; redacted?: boolean }
 interface LocalEntry {
   id: string; title: string; date: string; kind: string; completed?: boolean

@@ -6,6 +6,7 @@ export const FOCUS_PADDING = 12
 export interface FocusDimensions { stripWidth: number; calendarWidth: number; calendarHeight: number }
 export type ResizeTarget = 'strip' | 'calendar'
 export type ResizeEdge = 'left' | 'right' | 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+export const RESIZE_EDGES: readonly ResizeEdge[] = ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right']
 export const DEFAULT_FOCUS_DIMENSIONS: FocusDimensions = { stripWidth: FOCUS_WIDTH, calendarWidth: FOCUS_CALENDAR_WIDTH - FOCUS_WIDTH - FOCUS_GAP, calendarHeight: 620 }
 export interface FocusPlacement { above: boolean; left: boolean; availableHeight: number; availableWidth?: number; dimensions?: FocusDimensions; docked?: boolean; menuBar?: boolean }
 export interface FocusAnchor { x: number; y: number }

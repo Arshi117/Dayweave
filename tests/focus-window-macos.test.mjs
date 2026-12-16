@@ -46,16 +46,17 @@ const fixture = globalThis.__macFocusFixture = {
 }
 const hooks = registerHooks({
   resolve(specifier, context, next) {
+    if (context.parentURL?.endsWith('/src/main/ipc-routes.ts') && specifier === 'electron') return { url: 'fixture:electron', shortCircuit: true }
     if (context.parentURL?.endsWith('/src/main/focus-window.ts')) {
       if (specifier === 'electron') return { url: 'fixture:electron', shortCircuit: true }
-      if (['./calendar-subscription', './sources', './taskbar-visibility', './pointer-state'].includes(specifier)) return { url: 'fixture:connections', shortCircuit: true }
+      if (['./sources', './taskbar-visibility', './pointer-state'].includes(specifier)) return { url: 'fixture:connections', shortCircuit: true }
     }
     return next(specifier, context)
   },
   load(url, context, next) {
     if (url.endsWith('/src/main/focus-window.ts')) return { format: 'module', shortCircuit: true, source: 'const __dirname = "/fixture";\n' + ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText }
     if (url === 'fixture:electron') return { format: 'module', shortCircuit: true, source: 'export const { BrowserWindow, dialog, ipcMain, screen } = globalThis.__macFocusFixture' }
-    if (url === 'fixture:connections') return { format: 'module', shortCircuit: true, source: 'const C = globalThis.__macFocusFixture.FakeConnection; export { C as Sources }; export const validCalendarRange = () => true; export const createTaskbarProbe = () => null; export const createPointerReader = () => () => globalThis.__macFocusFixture.pointer' }
+    if (url === 'fixture:connections') return { format: 'module', shortCircuit: true, source: 'const C = globalThis.__macFocusFixture.FakeConnection; export { C as Sources }; export const createTaskbarProbe = () => null; export const createPointerReader = () => () => globalThis.__macFocusFixture.pointer' }
     return next(url, context)
   },
 })

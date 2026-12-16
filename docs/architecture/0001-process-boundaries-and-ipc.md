@@ -1,6 +1,10 @@
 # 0001 Process boundaries and the IPC contract
 
-Status: Accepted, 2026-12-05 (DW-001)
+Status: Accepted, 2026-12-05 (DW-001). Amended by
+[ADR 0004](0004-module-boundaries.md) A-01 (2026-12-16): `handle()`,
+`listen()`, the validators and every registration live in
+`src/main/ipc-routes.ts`, not in `FocusWindow`; the sender is still the focus
+window's `webContents`.
 
 ## Context
 
