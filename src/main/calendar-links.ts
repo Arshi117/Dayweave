@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { readFile, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { log } from './logger'
 import { CalendarSubscription } from './calendar-subscription'
@@ -10,6 +10,7 @@ import type { CalendarFilePreview } from '../shared/calendar-files'
 import { downloadCalendarResource } from './calendar-download'
 import { subscriptionURL } from './calendar-feed'
 import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
+import { writeFileAtomic } from './atomic-file'
 
 export class CalendarLinks {
   private links = new Map<string, { provider: 'ical' | 'ticktick'; feed: CalendarSubscription | CalendarFileSource }>()
@@ -30,8 +31,7 @@ export class CalendarLinks {
   }
   private registry() { return [...this.links].map(([id, item]) => ({ id, provider: item.provider, kind: item.feed instanceof CalendarFileSource ? 'file' : 'feed' })) }
   private async persist(items = this.registry()) {
-    await writeFile(this.file + '.tmp', JSON.stringify({ sources: items }), 'utf8')
-    await rename(this.file + '.tmp', this.file)
+    await writeFileAtomic(this.file, JSON.stringify({ sources: items }))
   }
   async load() {
     try {
