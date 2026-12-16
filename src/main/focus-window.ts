@@ -1,8 +1,8 @@
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Sources } from './sources'
 import { registerIpcRoutes, type FocusWindowControls } from './ipc-routes'
+import { loadWindowSettings, saveWindowSettings } from './window-settings'
 import { createTaskbarProbe } from './taskbar-visibility'
 import { createPointerReader, type PointerSample } from './pointer-state'
 import { shouldRecoverDock } from '../shared/dock-visibility'
@@ -48,18 +48,12 @@ export class FocusWindow implements FocusWindowControls {
   }
   async create() {
     const area = screen.getPrimaryDisplay().workArea
-    let x = process.platform === 'win32' ? area.x + 8 : area.x + area.width - FOCUS_WIDTH - 24, y = area.y + 88
-    try {
-      const saved = JSON.parse(readFileSync(this.settingsFile, 'utf8'))
-      if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) { x = saved.x; y = saved.y }
-      this.docked = this.docked && saved.docked !== false
-      this.alwaysOnTop = process.platform !== 'darwin' || saved.alwaysOnTop !== false
-      this.menuBar = process.platform === 'darwin' && saved.menuBar !== false
-      this.dimensions = focusDimensions(saved)
-    } catch (error) {
-      // A missing file is first use; anything else is a damaged file we replace on next save.
-      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') log.warn('focus-window.settings-unreadable', { error })
-    }
+    const settings = loadWindowSettings(this.settingsFile)
+    const { x, y } = settings.position ?? { x: process.platform === 'win32' ? area.x + 8 : area.x + area.width - FOCUS_WIDTH - 24, y: area.y + 88 }
+    this.docked = settings.docked
+    this.alwaysOnTop = settings.alwaysOnTop
+    this.menuBar = settings.menuBar
+    this.dimensions = settings.dimensions
     this.anchor = { x, y }
     const window = new BrowserWindow({ x, y, width: this.dimensions.stripWidth, height: FOCUS_COMPACT_HEIGHT, title: (process.env.DAYWEAVE_DEV === '1' ? 'Dayweave 开发版' : 'Dayweave') + ' · 当前安排', show: false,
       frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, alwaysOnTop: this.alwaysOnTop,
@@ -140,12 +134,7 @@ export class FocusWindow implements FocusWindowControls {
   }
   private savePosition() {
     if (!this.window || this.window.isDestroyed()) return
-    const { x, y } = this.anchor
-    try {
-      // Write then rename so a crash mid-write cannot leave a truncated settings file.
-      writeFileSync(this.settingsFile + '.tmp', JSON.stringify({ x, y, docked: this.docked, alwaysOnTop: this.alwaysOnTop, menuBar: this.menuBar, ...this.dimensions }), 'utf8')
-      renameSync(this.settingsFile + '.tmp', this.settingsFile)
-    } catch (error) { log.warn('focus-window.settings-save-failed', { error }) /* Movement and resizing remain usable for this session. */ }
+    saveWindowSettings(this.settingsFile, this.anchor, { docked: this.docked, alwaysOnTop: this.alwaysOnTop, menuBar: this.menuBar, dimensions: this.dimensions })
   }
   private finishNativeMove() {
     if (!this.window || this.window.isDestroyed()) return
