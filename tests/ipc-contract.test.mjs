@@ -7,7 +7,7 @@ import { IpcEvent, IpcInvoke, IpcSend } from '../src/shared/ipc.ts'
 // fails silently at runtime. This gate keeps both sides on the shared contract.
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 // Main-process files that register channels or emit events.
-const mainFiles = ['src/main/focus-window.ts', 'src/main/sources.ts']
+const mainFiles = ['src/main/ipc-routes.ts', 'src/main/focus-window.ts', 'src/main/sources.ts']
 const main = mainFiles.map(read).join('\n')
 const preload = read('src/preload/index.ts')
 
@@ -44,5 +44,6 @@ test('every push event is emitted by main and subscribed by preload', () => {
 })
 
 test('main never registers raw ipcMain listeners outside the guarded helpers', () => {
-  assert.equal(main.match(/ipcMain\.(handle|on)\(/g)?.length, 2, 'only handle() and listen() call ipcMain directly')
+  assert.equal(read('src/main/ipc-routes.ts').match(/ipcMain\.(handle|on)\(/g)?.length, 2, 'only handle() and listen() call ipcMain directly')
+  assert.equal(main.match(/ipcMain\.(handle|on)\(/g)?.length, 2, 'no other main file registers channels')
 })

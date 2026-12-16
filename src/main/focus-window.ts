@@ -1,21 +1,19 @@
-import { BrowserWindow, dialog, ipcMain, screen } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { validCalendarRange } from './calendar-subscription'
 import { Sources } from './sources'
+import { registerIpcRoutes, type FocusWindowControls } from './ipc-routes'
 import { createTaskbarProbe } from './taskbar-visibility'
 import { createPointerReader, type PointerSample } from './pointer-state'
 import { shouldRecoverDock } from '../shared/dock-visibility'
-import { IpcEvent, IpcInvoke, IpcSend, type IpcInvokeChannel, type IpcSendChannel } from '../shared/ipc'
-import type { CalendarRange } from '../shared/focus'
+import { IpcEvent } from '../shared/ipc'
 import { log } from './logger'
-import { readFocusMenuStatus, type FocusMenuStatus } from '../shared/focus-menu'
+import type { FocusMenuStatus } from '../shared/focus-menu'
 import { FOCUS_WIDTH, FOCUS_COMPACT_HEIGHT, FOCUS_GAP, FOCUS_PADDING, DEFAULT_FOCUS_DIMENSIONS, focusDimensions, focusWindowLayout, bottomDockLayout, menuBarWindowLayout, isBottomDockCandidate, type FocusAnchor, type FocusDimensions, type ResizeTarget, type ResizeEdge } from '../shared/focus-window-layout'
 
 interface DimensionGesture { target: ResizeTarget; edge: ResizeEdge; x: number; y: number; dimensions: FocusDimensions; anchor: FocusAnchor; left: boolean; above: boolean }
-const resizeEdges: ResizeEdge[] = ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right']
 
-export class FocusWindow {
+export class FocusWindow implements FocusWindowControls {
   private window: BrowserWindow | null = null
   private readonly sources: Sources
   private positionTimer: NodeJS.Timeout | null = null
@@ -46,93 +44,7 @@ export class FocusWindow {
   constructor(private directory: string, private preload: string) {
     this.settingsFile = join(directory, 'focus-window.json')
     this.sources = new Sources(directory, (channel, state) => this.window?.webContents.send(channel, state))
-    const allowed = (id: number) => this.window?.webContents.id === id
-    // Every channel accepts only this window's renderer and logs failures with its name.
-    // Requests from any other sender resolve to null without running the handler.
-    const handle = (channel: IpcInvokeChannel, listener: (...args: unknown[]) => unknown) => ipcMain.handle(channel, async (event, ...args: unknown[]) => {
-      if (!allowed(event.sender.id)) return null
-      try { return await listener(...args) }
-      catch (error) { log.error('ipc.handler-failed', { channel, error }); throw error }
-    })
-    const listen = (channel: IpcSendChannel, listener: (...args: unknown[]) => void) => ipcMain.on(channel, (event, ...args: unknown[]) => {
-      if (!allowed(event.sender.id)) return
-      try { listener(...args) }
-      catch (error) { log.error('ipc.listener-failed', { channel, error }) }
-    })
-    const isRange = (range: unknown): range is CalendarRange => validCalendarRange(range)
-    const isId = (value: unknown, limit = 100): value is string => typeof value === 'string' && value.length <= limit
-    const isIdList = (ids: unknown): ids is string[] => Array.isArray(ids) && ids.length <= 20 && ids.every(id => isId(id, 2000))
-    listen(IpcSend.stripDrag, () => this.beginStripDrag('strip'))
-    listen(IpcSend.menuStatus, value => {
-      if (process.platform !== 'darwin') return
-      const status = readFocusMenuStatus(value)
-      if (status) { this.menuStatus = status; this.statusListener?.(status) }
-    })
-    handle(IpcInvoke.subscriptionState, () => this.sources.feed.state())
-    handle(IpcInvoke.subscriptionSave, value => typeof value === 'string' ? this.sources.feed.refresh(value) : null)
-    handle(IpcInvoke.subscriptionRefresh, () => this.sources.feed.refresh())
-    handle(IpcInvoke.subscriptionRemove, () => this.sources.feed.remove())
-    handle(IpcInvoke.subscriptionRange, range => isRange(range) ? this.sources.feed.setRange(range) : null)
-    handle(IpcInvoke.googleState, () => this.sources.google.state())
-    handle(IpcInvoke.googleConfigure, async () => {
-      if (!this.window) return null
-      if (this.sources.google.state().connected || this.sources.google.state().authorizing) return this.sources.google.state()
-      const result = await dialog.showOpenDialog(this.window, { title: '选择 Google 桌面应用配置', properties: ['openFile'], filters: [{ name: 'Google OAuth JSON', extensions: ['json'] }] })
-      return result.canceled || !result.filePaths[0] ? this.sources.google.state() : this.sources.google.configure(result.filePaths[0])
-    })
-    handle(IpcInvoke.googleConnect, () => this.sources.google.connect())
-    handle(IpcInvoke.googleCancel, () => this.sources.google.cancel())
-    handle(IpcInvoke.googleRefresh, () => this.sources.google.refresh())
-    handle(IpcInvoke.googleDisconnect, () => this.sources.google.disconnect())
-    handle(IpcInvoke.googleSelect, ids => isIdList(ids) ? this.sources.google.select(ids) : null)
-    handle(IpcInvoke.googleRange, range => isRange(range) ? this.sources.google.setRange(range) : null)
-    handle(IpcInvoke.googleOpenEvent, id => isId(id, 200) ? this.sources.google.openEvent(id) : undefined)
-    handle(IpcInvoke.tickTickState, () => this.sources.ticktick.state())
-    handle(IpcInvoke.tickTickSave, value => isId(value, 8192) ? this.sources.ticktick.refresh(value) : null)
-    handle(IpcInvoke.tickTickRefresh, () => this.sources.ticktick.refresh())
-    handle(IpcInvoke.tickTickRemove, () => this.sources.ticktick.remove())
-    handle(IpcInvoke.tickTickRange, range => isRange(range) ? this.sources.ticktick.setRange(range) : null)
-    handle(IpcInvoke.microsoftState, () => this.sources.microsoft.state())
-    handle(IpcInvoke.microsoftConfigure, id => isId(id) ? this.sources.microsoft.configure(id.trim()) : null)
-    handle(IpcInvoke.microsoftConnect, () => this.sources.microsoft.connect())
-    handle(IpcInvoke.microsoftCancel, () => this.sources.microsoft.cancel())
-    handle(IpcInvoke.microsoftRefresh, () => this.sources.microsoft.refresh())
-    handle(IpcInvoke.microsoftDisconnect, () => this.sources.microsoft.disconnect())
-    handle(IpcInvoke.microsoftSelect, ids => isIdList(ids) ? this.sources.microsoft.select(ids) : null)
-    handle(IpcInvoke.linksState, () => this.sources.links.state())
-    handle(IpcInvoke.filePreview, (name, text, replaceId) => this.sources.links.previewFile(name, text, replaceId))
-    handle(IpcInvoke.fileCommit, token => isId(token) ? this.sources.links.commitFile(token) : null)
-    handle(IpcInvoke.fileCancel, () => { this.sources.links.cancelFile() })
-    handle(IpcInvoke.calendarSource, id => isId(id) ? this.sources.readSource(id) : null)
-    handle(IpcInvoke.linksAdd, value => isId(value, 8192) ? this.sources.addLink(value) : null)
-    handle(IpcInvoke.linksRefresh, id => isId(id) ? this.sources.links.refresh(id) : null)
-    handle(IpcInvoke.linksRemove, id => isId(id) ? this.sources.links.remove(id) : null)
-    handle(IpcInvoke.linksRange, range => isRange(range) ? this.sources.links.setRange(range) : null)
-    handle(IpcInvoke.openCalendar, () => { this.openCalendar() })
-    listen(IpcSend.hide, () => this.window?.hide())
-    listen(IpcSend.resize, (height, calendar, expanded) => {
-      if (!this.window) return
-      if (typeof height !== 'number' || !Number.isFinite(height)) return
-      this.contentHeight = Math.max(FOCUS_COMPACT_HEIGHT, Math.min(1000, Math.ceil(height)))
-      this.calendarOpen = calendar === true
-      this.expanded = expanded === true || this.calendarOpen
-      this.keepVisible()
-    })
-    listen(IpcSend.dimensionStart, (target, edge) => {
-      if (!this.validResize(target, edge)) return
-      this.dimensionGesture = this.dimensionStart(target as ResizeTarget, edge as ResizeEdge)
-    })
-    listen(IpcSend.dimensionMove, () => {
-      if (!this.dimensionGesture) return
-      const point = screen.getCursorScreenPoint()
-      this.applyDimensions(this.dimensionGesture, point.x - this.dimensionGesture.x, point.y - this.dimensionGesture.y)
-    })
-    listen(IpcSend.dimensionEnd, () => this.finishDimensionResize())
-    listen(IpcSend.dimensionStep, (target, edge, dx, dy) => {
-      if (!this.validResize(target, edge) || typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy) || Math.abs(dx) > 100 || Math.abs(dy) > 100) return
-      this.applyDimensions(this.dimensionStart(target as ResizeTarget, edge as ResizeEdge), dx, dy)
-      this.savePosition()
-    })
+    registerIpcRoutes(this, this.sources)
   }
   async create() {
     const area = screen.getPrimaryDisplay().workArea
@@ -340,8 +252,37 @@ export class FocusWindow {
     this.window?.setAlwaysOnTop(value, 'floating')
     this.savePosition()
   }
-  private validResize(target: unknown, edge: unknown) {
-    return typeof edge === 'string' && resizeEdges.includes(edge as ResizeEdge) && (target === 'strip' ? !this.menuBar && !this.expanded && (edge === 'left' || edge === 'right') : target === 'calendar' && this.calendarOpen)
+  browserWindow() { return this.window }
+  hide() { this.window?.hide() }
+  setMenuStatus(status: FocusMenuStatus) {
+    if (process.platform !== 'darwin') return
+    this.menuStatus = status
+    this.statusListener?.(status)
+  }
+  contentResized(height: number, calendar: boolean, expanded: boolean) {
+    if (!this.window) return
+    this.contentHeight = Math.max(FOCUS_COMPACT_HEIGHT, Math.min(1000, Math.ceil(height)))
+    this.calendarOpen = calendar
+    this.expanded = expanded || this.calendarOpen
+    this.keepVisible()
+  }
+  startResize(target: ResizeTarget, edge: ResizeEdge) {
+    if (this.resizeAllowed(target, edge)) this.dimensionGesture = this.dimensionStart(target, edge)
+  }
+  moveResize() {
+    if (!this.dimensionGesture) return
+    const point = screen.getCursorScreenPoint()
+    this.applyDimensions(this.dimensionGesture, point.x - this.dimensionGesture.x, point.y - this.dimensionGesture.y)
+  }
+  endResize() { this.finishDimensionResize() }
+  stepResize(target: ResizeTarget, edge: ResizeEdge, dx: number, dy: number) {
+    if (!this.resizeAllowed(target, edge)) return
+    this.applyDimensions(this.dimensionStart(target, edge), dx, dy)
+    this.savePosition()
+  }
+  /** The strip resizes sideways while collapsed; the calendar only while open. */
+  private resizeAllowed(target: ResizeTarget, edge: ResizeEdge) {
+    return target === 'strip' ? !this.menuBar && !this.expanded && (edge === 'left' || edge === 'right') : this.calendarOpen
   }
   private dimensionStart(target: ResizeTarget, edge: ResizeEdge): DimensionGesture {
     const point = screen.getCursorScreenPoint()

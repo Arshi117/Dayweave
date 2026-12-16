@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { calendarMetadata, parseSubscription, subscriptionURL } from './calendar-feed'
 import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
-import type { CalendarRange, CalendarSource, FocusEvent, SubscriptionSnapshot } from '../shared/focus'
+import { validCalendarRange, type CalendarRange, type CalendarSource, type FocusEvent, type SubscriptionSnapshot } from '../shared/focus'
 import type { ImportedTask } from '../shared/imports'
 import { parseCalendarTasks } from './task-feed'
 import { calendarSourceCounts } from './calendar-source'
@@ -12,12 +12,6 @@ import { writeFileAtomic } from './atomic-file'
 import { canEncrypt, decryptText, encryptText } from './secure-store'
 
 const sameRange = (a: CalendarRange | undefined, b: CalendarRange | undefined) => a?.from === b?.from && a?.to === b?.to
-export function validCalendarRange(value: unknown): value is CalendarRange {
-  if (!value || typeof value !== 'object') return false
-  const range = value as CalendarRange
-  return Number.isFinite(range.from) && Number.isFinite(range.to) && !Number.isNaN(new Date(range.from).getTime())
-    && !Number.isNaN(new Date(range.to).getTime()) && range.to > range.from && range.to - range.from <= 8 * 86_400_000
-}
 
 async function downloadCalendar(initial: URL, signal: AbortSignal): Promise<string> {
   const resource = await downloadCalendarResource(initial, signal)

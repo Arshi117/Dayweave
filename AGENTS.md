@@ -37,7 +37,7 @@ Decisions, plans and status belong in those files, never only in a chat.
 - Interface text is Chinese; code, comments, docs and commit messages are
   English.
 - Every IPC channel is declared in `src/shared/ipc.ts` and registered through
-  `handle()` / `listen()` in `src/main/focus-window.ts`, which check the sender.
+  `handle()` / `listen()` in `src/main/ipc-routes.ts`, which check the sender.
   Validate every renderer argument in main (type, length, range).
 - Never log, display or persist in plain text: feed URLs, OAuth tokens or
   client secrets, calendar file contents. Use `log` from `src/main/logger.ts`

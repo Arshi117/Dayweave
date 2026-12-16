@@ -145,7 +145,10 @@ The project uses Electron, React, TypeScript, electron-vite, Lucide icons, and n
 ## Main files
 
 - `src/main/index.ts`: floating-window startup, tray menu, and shortcuts.
-- `src/main/focus-window.ts`: window anchoring, resize requests and guarded IPC registration.
+- `src/main/focus-window.ts`: window anchoring, drags, docking and resize gestures.
+- `src/main/ipc-routes.ts`: guarded IPC registration and argument validation.
+- `src/main/sources.ts`: owns the calendar and task providers.
+- `src/main/atomic-file.ts` and `secure-store.ts`: atomic writes and `safeStorage` encryption.
 - `src/shared/ipc.ts`: every IPC channel between renderer and main (checked by `tests/ipc-contract.test.mjs`).
 - `src/main/logger.ts` and `src/shared/redact.ts`: redacted diagnostic log.
 - `src/shared/focus-window-layout.ts`: compact anchor, expansion direction, and display bounds.
