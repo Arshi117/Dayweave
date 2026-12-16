@@ -1,22 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Palette, Plus, RefreshCw, Settings2, X } from 'lucide-react'
-import { extendFocus, focusView, localFocusEvents, type CalendarRange, type FocusSession, type SubscriptionSnapshot } from '../../shared/focus'
+import { extendFocus, focusView, localFocusEvents, type FocusSession } from '../../shared/focus'
 import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, type FocusPlacement } from '../../shared/focus-window-layout'
 import type { PlannerEntry } from './types'
 import { CalendarPanel } from './components/CalendarPanel'
 import { ImportConnections } from './components/ImportConnections'
-import { EMPTY_GOOGLE, type GoogleCalendarState } from '../../shared/google-calendar'
-import { combinedImports, EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION, type MicrosoftTodoState } from '../../shared/imports'
-import type { CalendarLinksState } from '../../shared/import-links'
-import { calendarLinkName, SOURCE_NAMES_KEY, sourceNameError, sourceNamesFromStorage } from '../../shared/source-names'
+import { SOURCE_NAMES_KEY, sourceNameError } from '../../shared/source-names'
 import { FocusTasks, taskDeadline } from './components/FocusTasks'
 import { dateKey } from './calendar'
 import { AppearancePicker } from './components/AppearancePicker'
 import { ResizeGrip } from './components/ResizeGrip'
 import { APPEARANCE_KEY, readAppearance, type Appearance } from './appearance'
 import { TASK_COMPLETION_KEY, readTaskCompletion } from './task-completion'
-import { SyncStatus, syncSummary, type SyncSource } from './components/SyncStatus'
+import { SyncStatus, syncSummary } from './components/SyncStatus'
 import { FirstUseHint, useFirstUseHints } from './components/FirstUseHint'
+import { FOCUS_STORAGE_KEYS, readCompleted, readEntries, readSelectedTask, readSession, readSourceNames, writeStored } from './storage'
+import { useSources } from './useSources'
 import './focus.css'
 import './focus-theme.css'
 import './focus-resize.css'
@@ -25,23 +24,7 @@ import './calendar-source.css'
 import './calendar-file.css'
 import './usability.css'
 
-const ENTRY_KEY = 'dayweave.entries.v1'
-const SESSION_KEY = 'dayweave.focus.session.v1'
-const DONE_KEY = 'dayweave.focus.completed.v1'
-const TASK_KEY = 'dayweave.focus.task.v1'
-function read<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback } catch { return fallback }
-}
-function readSession(): FocusSession | null {
-  const session = read<FocusSession | null>(SESSION_KEY, null)
-  if (!session || typeof session.eventId !== 'string' || session.extendedUntil !== undefined && (typeof session.extendedUntil !== 'number' || !Number.isFinite(session.extendedUntil))) return null
-  // Retain the current selection and explicit extension, ignoring retired session fields.
-  return session.extendedUntil === undefined ? { eventId: session.eventId } : { eventId: session.eventId, extendedUntil: session.extendedUntil }
-}
-function readCompleted(): Record<string, number> {
-  const saved = read<Record<string, number>>(DONE_KEY, {})
-  return Object.fromEntries(Object.entries(saved).filter(([, time]) => typeof time === 'number' && time > Date.now() - 3 * 86_400_000))
-}
+const { entries: ENTRY_KEY, session: SESSION_KEY, completed: DONE_KEY, selectedTask: TASK_KEY } = FOCUS_STORAGE_KEYS
 function time(value: number) { return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(value) }
 function countdown(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000))
@@ -49,27 +32,21 @@ function countdown(ms: number) {
   const pad = (value: number) => String(value).padStart(2, '0')
   return (minutes >= 60 ? Math.floor(minutes / 60) + ':' + pad(minutes % 60) : pad(minutes)) + ':' + pad(seconds % 60)
 }
-const EMPTY_FEED: SubscriptionSnapshot = { configured: false, sourceLabel: '', events: [], lastSynced: null, refreshing: false, error: '' }
 
 export function FocusBar() {
   const [now, setNow] = useState(Date.now())
-  const [entries, setEntries] = useState(() => read<unknown>(ENTRY_KEY, []))
+  const [entries, setEntries] = useState(readEntries)
   const [session, setSession] = useState(readSession)
   const [completed, setCompleted] = useState(readCompleted)
   const [taskCompletion, setTaskCompletion] = useState(readTaskCompletion)
-  const [feed, setFeed] = useState<SubscriptionSnapshot>(EMPTY_FEED)
-  const [google, setGoogle] = useState<GoogleCalendarState>(EMPTY_GOOGLE)
-  const [ticktick, setTickTick] = useState<SubscriptionSnapshot>(EMPTY_SUBSCRIPTION)
-  const [microsoft, setMicrosoft] = useState<MicrosoftTodoState>(EMPTY_MICROSOFT)
-  const [links, setLinks] = useState<CalendarLinksState>({ sources: [], error: '' })
-  const [sourceNames, setSourceNames] = useState(() => sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(() => { const saved = read<unknown>(TASK_KEY, null); return typeof saved === 'string' ? saved : null })
+  const [sourceNames, setSourceNames] = useState(readSourceNames)
+  const [selectedTaskId, setSelectedTaskId] = useState(readSelectedTask)
+  const [error, setError] = useState('')
+  const { feed, google, ticktick, microsoft, links, setFeed, setGoogle, setTickTick, setMicrosoft, setLinks, loaded: feedLoaded, active: activeFeed, requestRange: requestCalendarRange, syncSources } = useSources(sourceNames, setError)
   const [syncOpen, setSyncOpen] = useState(false)
   const [connectionTarget, setConnectionTarget] = useState('home')
   const hints = useFirstUseHints()
   const [completionHint, setCompletionHint] = useState(false)
-  const activeFeed = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames), [google, feed, ticktick, microsoft, links.sources, sourceNames])
-  const [feedLoaded, setFeedLoaded] = useState(false)
   const [settings, setSettings] = useState(false)
   const [appearance, setAppearance] = useState(readAppearance)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -136,21 +113,12 @@ export function FocusBar() {
     resize()
     return () => observer.disconnect()
   }, [calendar, expanded])
-  const [error, setError] = useState('')
-  const requestCalendarRange = useCallback((range: CalendarRange) => {
-    const api = window.focusControls
-    if (!api) return
-    const requests: Promise<unknown>[] = [api.setTickTickRange(range), api.setCalendarLinksRange(range)]
-    if (google.connected) requests.push(api.setGoogleRange(range))
-    if (!google.connected || !/(^|\.)google\.com$/i.test(feed.sourceLabel)) requests.push(api.setCalendarRange(range))
-    void Promise.all(requests).catch(() => setError('部分来源的本周安排未读取，请检查连接设置。'))
-  }, [google.connected, feed.sourceLabel])
   const events = useMemo(() => [...localFocusEvents(entries), ...activeFeed.events], [entries, activeFeed.events])
   const view = focusView(events, session, completed, now)
 
   function persist(key: string, value: unknown) {
-    try { localStorage.setItem(key, JSON.stringify(value)); setError(''); return true }
-    catch { setError('本次操作未保存，请重试。'); return false }
+    if (writeStored(key, value)) { setError(''); return true }
+    setError('本次操作未保存，请重试。'); return false
   }
   function changeSession(next: FocusSession | null) { if (persist(SESSION_KEY, next)) setSession(next) }
   function renameSource(id: string, name: string) {
@@ -164,38 +132,18 @@ export function FocusBar() {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     const refreshClock = () => setNow(Date.now())
     const sync = (event: StorageEvent) => {
-      if (event.key === ENTRY_KEY || event.key === null) setEntries(read<unknown>(ENTRY_KEY, []))
+      if (event.key === ENTRY_KEY || event.key === null) setEntries(readEntries())
       if (event.key === SESSION_KEY || event.key === null) setSession(readSession())
       if (event.key === DONE_KEY || event.key === null) setCompleted(readCompleted())
       if (event.key === TASK_COMPLETION_KEY || event.key === null) setTaskCompletion(readTaskCompletion())
-      if (event.key === TASK_KEY || event.key === null) { const saved = read<unknown>(TASK_KEY, null); setSelectedTaskId(typeof saved === 'string' ? saved : null) }
+      if (event.key === TASK_KEY || event.key === null) setSelectedTaskId(readSelectedTask())
       if (event.key === APPEARANCE_KEY || event.key === null) setAppearance(readAppearance())
-      if (event.key === SOURCE_NAMES_KEY || event.key === null) setSourceNames(sourceNamesFromStorage(read<unknown>(SOURCE_NAMES_KEY, {})))
+      if (event.key === SOURCE_NAMES_KEY || event.key === null) setSourceNames(readSourceNames())
     }
     window.addEventListener('storage', sync)
     window.addEventListener('focus', refreshClock)
     document.addEventListener('visibilitychange', refreshClock)
     return () => { clearInterval(timer); window.removeEventListener('storage', sync); window.removeEventListener('focus', refreshClock); document.removeEventListener('visibilitychange', refreshClock) }
-  }, [])
-  useEffect(() => {
-    const api = window.focusControls
-    if (!api) return
-    let disposed = false
-    void Promise.all([api.getSubscription(), api.getGoogle(), api.getTickTick(), api.getMicrosoft(), api.getCalendarLinks()]).then(([snapshot, account, ticks, todo, extra]) => {
-      if (disposed) return
-      if (snapshot) setFeed(snapshot)
-      if (account) setGoogle(account)
-      if (ticks) setTickTick(ticks)
-      if (todo) setMicrosoft(todo)
-      if (extra) setLinks(extra)
-      setFeedLoaded(true)
-    }).catch(() => { if (!disposed) { setError('无法读取日历连接设置，请重新打开应用。'); setFeedLoaded(true) } })
-    const offFeed = api.onSubscription(setFeed)
-    const offGoogle = api.onGoogle(setGoogle)
-    const offTickTick = api.onTickTick(setTickTick)
-    const offMicrosoft = api.onMicrosoft(setMicrosoft)
-    const offLinks = api.onCalendarLinks(setLinks)
-    return () => { disposed = true; offFeed(); offGoogle(); offTickTick(); offMicrosoft(); offLinks() }
   }, [])
   useEffect(() => {
     if (!feedLoaded && session && !session.eventId.startsWith('local:')) return
@@ -238,22 +186,6 @@ export function FocusBar() {
     setEntries(next)
     return true
   }
-  async function retrySource(id: string) {
-    const api = window.focusControls
-    if (!api) throw new Error('Unavailable app connection')
-    if (id === 'google') setGoogle(await api.refreshGoogle())
-    else if (id === 'microsoft') setMicrosoft(await api.refreshMicrosoft())
-    else if (id === 'legacy') setFeed(await api.refreshSubscription())
-    else if (id === 'ticktick') setTickTick(await api.refreshTickTick())
-    else setLinks(await api.refreshCalendarLink(id))
-  }
-  const syncSources: SyncSource[] = []
-  const addSyncSource = (id: string, name: string, state: Pick<SyncSource, 'lastSynced' | 'refreshing' | 'error' | 'reconnectRequired' | 'file'>) => syncSources.push({ id, name: sourceNames[id] || name, ...state, retry: () => retrySource(id) })
-  if (google.connected || google.reconnectRequired || google.error) addSyncSource('google', 'Google 日历', google)
-  if (feed.configured && !(google.connected && /(^|\.)google\.com$/i.test(feed.sourceLabel))) addSyncSource('legacy', feed.calendarName || '日历订阅', feed)
-  if (ticktick.configured) addSyncSource('ticktick', ticktick.calendarName || 'TickTick', ticktick)
-  if (microsoft.connected || microsoft.reconnectRequired || microsoft.error) addSyncSource('microsoft', 'Microsoft To Do', microsoft)
-  for (const source of links.sources) addSyncSource(source.id, calendarLinkName(source), { ...source.snapshot, file: source.kind === 'file' })
   const syncProblem = syncSources.some(source => source.error || source.reconnectRequired)
   const syncBusy = syncSources.some(source => source.refreshing)
   const today = dateKey(new Date(now))
