@@ -6,7 +6,9 @@ import { IpcEvent, IpcInvoke, IpcSend } from '../src/shared/ipc.ts'
 // Main and preload are rebuilt separately; a channel used on one side only
 // fails silently at runtime. This gate keeps both sides on the shared contract.
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const main = read('src/main/focus-window.ts')
+// Main-process files that register channels or emit events.
+const mainFiles = ['src/main/focus-window.ts', 'src/main/sources.ts']
+const main = mainFiles.map(read).join('\n')
 const preload = read('src/preload/index.ts')
 
 test('channel names are unique within each direction', () => {
@@ -18,7 +20,7 @@ test('channel names are unique within each direction', () => {
 })
 
 test('main and preload use contract constants instead of raw channel strings', () => {
-  for (const [name, source] of [['focus-window.ts', main], ['preload/index.ts', preload]]) {
+  for (const [name, source] of [...mainFiles.map(file => [file, read(file)]), ['preload/index.ts', preload]]) {
     assert.deepEqual(source.match(/['"`]focus:[a-z-]+['"`]/g) ?? [], [], name + ' must reference src/shared/ipc.ts')
   }
 })
@@ -36,7 +38,7 @@ test('every renderer request has exactly one main-process registration and a pre
 
 test('every push event is emitted by main and subscribed by preload', () => {
   for (const key of Object.keys(IpcEvent)) {
-    assert.ok(main.includes('webContents.send(IpcEvent.' + key), 'main emits IpcEvent.' + key)
+    assert.match(main, new RegExp('(webContents\\.send|publish)\\(IpcEvent\\.' + key + '\\b'), 'main emits IpcEvent.' + key)
     assert.ok(preload.includes('subscribe(IpcEvent.' + key), 'preload subscribes IpcEvent.' + key)
   }
 })
