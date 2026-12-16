@@ -1,6 +1,6 @@
 # DW-002 Module boundaries
 
-Status: approved 2026-12-16 with ADR 0004 A-01…A-05 ("批准 A-01 到 A-05").
+Status: done 2026-12-16 (approved with ADR 0004 A-01…A-05, "批准 A-01 到 A-05"); see the DW-002 progress record.
 
 ## Goal
 

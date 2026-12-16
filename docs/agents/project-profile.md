@@ -1,6 +1,6 @@
 # Project profile
 
-verified: ed4d336 (2026-12-05)
+verified: 64ab43c (2026-12-16)
 
 Facts only; rules live in `AGENTS.md`. Each fact names its source. Unknown
 facts go under Unknowns instead of being guessed.
@@ -28,7 +28,10 @@ facts go under Unknowns instead of being guessed.
 - `src/main/` main process: window, tray, providers, storage (source: tree)
 - `src/preload/index.ts` the only renderer bridge, `window.focusControls`
 - `src/renderer/src/` React UI; `src/shared/` pure logic and contracts
-- `src/shared/ipc.ts` IPC channel contract (source: ADR 0001)
+- `src/shared/ipc.ts` IPC channel contract; registration and argument checks
+  in `src/main/ipc-routes.ts` (source: ADR 0001, ADR 0004)
+- `src/main/sources.ts` owns the providers; `atomic-file.ts` and
+  `secure-store.ts` do all main-process writes and encryption (source: ADR 0004)
 - `tests/*.test.mjs` node:test suites importing `.ts` directly
 - `scripts/` release prep and Electron UI verifiers; `marketing/` website
 
