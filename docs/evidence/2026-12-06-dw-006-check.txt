@@ -1,0 +1,31 @@
+# DW-006 S3 checks, 2026-12-06 (Windows 11)
+
+## npm run check (exit 0)
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+✔ errors keep name, code and redacted message (0.3686ms)
+✔ hidden sources add no events or tasks but still report errors (1.6348ms)
+ℹ tests 75
+ℹ pass 75
+ℹ fail 0
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ built in 843ms
+✓ built in 11ms
+✓ built in 2.20s
+
+## electron scripts/verify-calendar-imports.cjs (exit 0)
+{"passed":true,"checks":["ICS UI preview + commit","PDF worker + rendered canvas","PDF semester preview + replacement","real safeStorage persistence","HTML link export guidance","extensionless calendar link subscribes with one fetch","extensionless PDF link opens preview without persistence","backup source count matches management list","busy-only source detail stays minimal","TickTick default and custom import name","rename, cancel and blank validation","refresh and reload preserve source names","Google rename preserves calendar selections","sync status uses custom source names","one list with in-place rows and a single sheet close","per-source calendar visibility persists"],"sources":2}
+
+## electron scripts/verify-renderer-csp.cjs (exit 0)
+{"passed":true,"result":{"policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'","eval":"EvalError","functionConstructor":"EvalError","inlineScript":"blocked","cs
+
+## electron scripts/verify-dock-visibility.cjs (exit 0)
+{"passed":true,"checks":["no z-order fight with overlapping widget","restore after widget leaves and Explorer covers dock","native hit testing confirms strip visible","foreground focus preserved","explicit hide preserved"],"raises":1}
+
+## Screenshots
+scripts/capture-ui-preview.cjs against the ui-preview server, paper/graphite/silver: 01 home list, 02 row expanded, 02b + menu, 02c sheet. Saved in docs/evidence/dw-006-after/.

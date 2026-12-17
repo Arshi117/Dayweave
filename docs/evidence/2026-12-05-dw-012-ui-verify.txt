@@ -1,0 +1,23 @@
+# DW-012 UI verification, built app (npm run check build), isolated temp profiles
+
+## npx electron scripts/verify-calendar-imports.cjs  (exit 0)
+{"passed":true,"checks":["ICS UI preview + commit","PDF worker + rendered canvas","PDF semester preview + replacement","real safeStorage persistence","HTML link export guidance","extensionless calendar link subscribes with one fetch","extensionless PDF link opens preview without persistence","backup source count matches management list","busy-only source detail stays minimal","TickTick default and custom import name","rename, cancel and blank validation","refresh and reload preserve source names","Google rename preserves calendar selections","sync status uses custom source names"],"sources":2}
+main.log event counts:
+      1 "event":"app.ready"
+      1 "event":"app.start"
+      4 "event":"links.add-failed"
+main.log lines matching Content-Security-Policy|Content Security Policy|Refused: 0
+(links.add-failed x4 are the verifier's intended /unsupported, /missing, /forbidden and HTML-page link errors; same as before DW-012)
+
+## Baseline before DW-012 (same verifier, same commit minus DW-012): 14/14 passed; main.log had 2 renderer.console 'Electron Security Warning (Insecure Content-Security-Policy)' records
+
+## Dev mode: vite --config vite.ui-preview.config.ts --port 5175, then ELECTRON_RENDERER_URL=http://127.0.0.1:5175 npx electron scripts/verify-calendar-imports.cjs  (exit 0)
+"passed":true
+main.log event counts:
+      1 "event":"app.ready"
+      1 "event":"app.start"
+      4 "event":"links.add-failed"
+main.log lines matching Content-Security-Policy|Content Security Policy|Refused: 0
+
+## npx electron scripts/verify-renderer-csp.cjs  (exit 0)
+{"passed":true,"result":{"policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'","eval":"EvalError","functionConstructor":"EvalError","inlineScript":"blocked","cssomStyle":"allowed","pageWasm":"allowed","pageFetchSelf":"allowed","pageFetchRemote":"TypeError","blobWorker":{"wasm":"allowed","fetch":"allowed"},"violations":["connect-src","script-src","script-src","script-src-elem"]},"loggedRefusals":3}

@@ -17,10 +17,10 @@ export function useFirstUseHints() {
   return { seen, dismiss }
 }
 const messages: Record<HintKind, string> = {
-  move: '按住小条任意位置，就能拖动它。',
-  pull: '拉动细横线，或点击它，查看安排详情。',
-  split: '上下拖动待办与日历之间的横线，调整两部分大小。',
-  completion: '已在本机标记完成，可在日历的「更多 → 已完成」中恢复。原应用不会更改。',
+  move: '按住卡片任意位置，就能拖动它。',
+  pull: '点一下卡片，翻到背面看时间和操作。',
+  split: '把左侧的待办拖到日历的某个时段，松手即保存为本机日程。',
+  completion: '已在本机标记完成，可在日历待办列表底部的「已完成」中恢复。原应用不会更改。',
 }
 export function FirstUseHint({ kind, onDismiss }: { kind: HintKind; onDismiss: () => void }) {
   return <aside className={'first-use-hint hint-' + kind} aria-label="使用提示"><span>{messages[kind]}</span><button type="button" aria-label="知道了，不再显示此提示" onClick={onDismiss}><X size={12} /></button></aside>

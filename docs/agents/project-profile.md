@@ -13,8 +13,10 @@ facts go under Unknowns instead of being guessed.
 - dev with hot reload: `npm run dev:desktop`, or double-click
   `scripts/Open Dayweave Dev.vbs` (source: package.json, README.md)
 - browser UI preview: `npm run preview:ui` (source: package.json)
-- Electron UI verification: `npm run test:imports-ui`, `scripts/verify-*.cjs`
-  (source: package.json, docs/RELEASING.md)
+- Electron UI verification: `npm run test:imports-ui`, `npm run test:csp-ui`,
+  `scripts/verify-*.cjs` (source: package.json, docs/RELEASING.md)
+- Renderer CSP: `src/shared/csp.ts`, injected as a meta tag by
+  `electron.vite.config.ts` (source: ADR 0005)
 - Windows installer: `npm run dist:win`; Mac zips: manual workflow
   `.github/workflows/macos-release.yml` (source: docs/RELEASING.md)
 

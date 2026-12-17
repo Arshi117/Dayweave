@@ -8,7 +8,11 @@ export type ResizeTarget = 'strip' | 'calendar'
 export type ResizeEdge = 'left' | 'right' | 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
 export const RESIZE_EDGES: readonly ResizeEdge[] = ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right']
 export const DEFAULT_FOCUS_DIMENSIONS: FocusDimensions = { stripWidth: FOCUS_WIDTH, calendarWidth: FOCUS_CALENDAR_WIDTH - FOCUS_WIDTH - FOCUS_GAP, calendarHeight: 620 }
-export interface FocusPlacement { above: boolean; left: boolean; availableHeight: number; availableWidth?: number; dimensions?: FocusDimensions; docked?: boolean; menuBar?: boolean }
+export interface FocusPlacement { above: boolean; left: boolean; availableHeight: number; availableWidth?: number; dimensions?: FocusDimensions; docked?: boolean; menuBar?: boolean; manualDrag?: boolean }
+// A press on the card that travels less than this many pixels is a click
+// (flip the card); anything longer moves the window (DW-013 D1).
+export const STRIP_CLICK_SLOP = 4
+export function isStripClick(dx: number, dy: number) { return Number.isFinite(dx) && Number.isFinite(dy) && Math.hypot(dx, dy) < STRIP_CLICK_SLOP }
 export interface FocusAnchor { x: number; y: number }
 interface Area { x: number; y: number; width: number; height: number }
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))

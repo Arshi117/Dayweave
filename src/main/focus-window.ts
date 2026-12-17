@@ -9,7 +9,7 @@ import { shouldRecoverDock } from '../shared/dock-visibility'
 import { IpcEvent } from '../shared/ipc'
 import { log } from './logger'
 import type { FocusMenuStatus } from '../shared/focus-menu'
-import { FOCUS_WIDTH, FOCUS_COMPACT_HEIGHT, FOCUS_GAP, FOCUS_PADDING, DEFAULT_FOCUS_DIMENSIONS, focusDimensions, focusWindowLayout, bottomDockLayout, menuBarWindowLayout, isBottomDockCandidate, type FocusAnchor, type FocusDimensions, type ResizeTarget, type ResizeEdge } from '../shared/focus-window-layout'
+import { FOCUS_WIDTH, FOCUS_COMPACT_HEIGHT, FOCUS_GAP, FOCUS_PADDING, DEFAULT_FOCUS_DIMENSIONS, STRIP_CLICK_SLOP, focusDimensions, focusWindowLayout, bottomDockLayout, menuBarWindowLayout, isBottomDockCandidate, type FocusAnchor, type FocusDimensions, type ResizeTarget, type ResizeEdge } from '../shared/focus-window-layout'
 
 interface DimensionGesture { target: ResizeTarget; edge: ResizeEdge; x: number; y: number; dimensions: FocusDimensions; anchor: FocusAnchor; left: boolean; above: boolean }
 
@@ -105,6 +105,9 @@ export class FocusWindow implements FocusWindowControls {
     window.webContents.on('console-message', event => {
       if (event.level === 'warning' || event.level === 'error') log.warn('renderer.console', { consoleLevel: event.level, message: event.message, source: event.sourceId, line: event.lineNumber })
     })
+    // The card moves by manual drag on both systems so a short press can flip it.
+    // Without a pointer reader the renderer falls back to a native drag region.
+    try { this.readPointer = createPointerReader() } catch (error) { log.warn('pointer-monitor.unavailable', { error }) }
     if (process.env.ELECTRON_RENDERER_URL) {
       const url = new URL(process.env.ELECTRON_RENDERER_URL)
       url.searchParams.set('surface', 'focus')
@@ -113,10 +116,7 @@ export class FocusWindow implements FocusWindowControls {
     this.keepVisible()
     await this.sources.load()
     if (!this.menuBar) this.show()
-    try {
-      this.readPointer = createPointerReader()
-      if (this.readPointer) this.pointerTimer = setInterval(() => this.pollPointer(), 32)
-    } catch (error) { log.warn('pointer-monitor.unavailable', { error }) }
+    if (this.readPointer) this.pointerTimer = setInterval(() => this.pollPointer(), 32)
     if (process.platform === 'win32') {
       try {
         const probe = createTaskbarProbe(window)
@@ -164,7 +164,8 @@ export class FocusWindow implements FocusWindowControls {
   }
   isMenuBarMode() { return this.menuBar }
   beginStripDrag(source: 'tray' | 'strip', point = screen.getCursorScreenPoint()) {
-    if (process.platform !== 'darwin' || !this.readPointer || !this.window) return
+    if ((process.platform !== 'darwin' && process.platform !== 'win32') || !this.readPointer || !this.window) return
+    if (source === 'tray' && process.platform !== 'darwin') return
     const bounds = this.window.getContentBounds()
     const anchor = source === 'tray' ? { x: point.x - this.dimensions.stripWidth / 2, y: point.y - 16 }
       : { x: bounds.x + (this.left ? bounds.width - this.dimensions.stripWidth : 0), y: bounds.y }
@@ -181,15 +182,18 @@ export class FocusWindow implements FocusWindowControls {
     const drag = this.stripDrag
     if (drag) {
       const dx = point.x - drag.origin.x, dy = point.y - drag.origin.y
-      if (down && !drag.active && Math.hypot(dx, dy) > 6) {
+      if (down && !drag.active && Math.hypot(dx, dy) >= STRIP_CLICK_SLOP) {
         drag.active = true
-        this.menuBar = false; this.docked = false; this.expanded = false; this.calendarOpen = false; this.contentHeight = FOCUS_COMPACT_HEIGHT
+        if (process.platform === 'darwin') this.menuBar = false
+        this.docked = false; this.expanded = false; this.calendarOpen = false; this.contentHeight = FOCUS_COMPACT_HEIGHT
         this.window.webContents.send(IpcEvent.collapse)
         this.window.showInactive()
         this.statusListener?.(this.menuStatus)
       }
       if (drag.active) {
         this.anchor = { x: drag.anchor.x + dx, y: drag.anchor.y + dy }
+        // Windows: the taskbar dock engages while the card is held near the bottom edge.
+        if (process.platform === 'win32') this.docked = isBottomDockCandidate(this.anchor, screen.getDisplayMatching({ ...this.anchor, width: this.dimensions.stripWidth, height: FOCUS_COMPACT_HEIGHT }).workArea)
         this.keepVisible()
       }
       if (!down) {
@@ -197,7 +201,7 @@ export class FocusWindow implements FocusWindowControls {
         if (drag.active) {
           this.dragEndedAt = Date.now()
           const display = screen.getDisplayMatching({ ...point, width: 1, height: 1 })
-          if (point.y <= display.workArea.y + 12) this.useMenuBar()
+          if (process.platform === 'darwin' && point.y <= display.workArea.y + 12) this.useMenuBar()
           else this.savePosition()
         }
       }
@@ -317,7 +321,7 @@ export class FocusWindow implements FocusWindowControls {
     this.left = layout.left
     if (process.platform === 'win32') this.window.setAlwaysOnTop(true, this.docked ? 'pop-up-menu' : 'floating')
     const availableHeight = this.menuBar ? area.y + area.height - layout.anchor.y : this.docked ? this.anchor.y - (process.platform === 'darwin' ? area.y : display.bounds.y) + FOCUS_COMPACT_HEIGHT : area.height
-    this.window.webContents.send(IpcEvent.placement, { above: this.above, left: this.left, docked: !this.menuBar && this.docked, menuBar: this.menuBar, availableHeight, availableWidth: area.width, dimensions: this.dimensions })
+    this.window.webContents.send(IpcEvent.placement, { above: this.above, left: this.left, docked: !this.menuBar && this.docked, menuBar: this.menuBar, availableHeight, availableWidth: area.width, dimensions: this.dimensions, manualDrag: Boolean(this.readPointer) && (process.platform === 'darwin' || process.platform === 'win32') })
     const current = this.window.getContentBounds()
     if (current.x === layout.bounds.x && current.y === layout.bounds.y && current.width === layout.bounds.width && current.height === layout.bounds.height) return
     this.applyingBounds = true

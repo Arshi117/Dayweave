@@ -67,7 +67,7 @@ count is 45 (8 send + 37 invoke; the other 10 channels are push events).
   to the focus strip).
 - Working tree still holds the owner's uncommitted truncation of
   `docs/evidence/2026-12-05-dw-001-check.txt` and an untracked
-  `frank_recommend.mp4`; untouched.
+  local review recording; untouched.
 
 ## Next
 

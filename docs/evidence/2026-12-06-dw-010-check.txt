@@ -1,0 +1,8 @@
+DW-010 checks, 2026-12-06, Windows 11
+
+npm run check: typecheck ok; 85 tests, 85 pass, 0 fail (2 new in
+tests/card-flip.test.mjs); build ok.
+electron scripts/verify-calendar-drawer.cjs: passed twice, including "blank
+click flips the card back, controls do not".
+electron scripts/verify-calendar-imports.cjs: passed (connections do not flip).
+electron scripts/verify-dock-visibility.cjs: passed.

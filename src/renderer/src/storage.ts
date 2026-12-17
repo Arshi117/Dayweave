@@ -1,5 +1,6 @@
 import { completedFromStorage, FOCUS_STORAGE_KEYS, parseStored, selectedTaskFromStorage, sessionFromStorage } from '../../shared/focus-storage'
 import { SOURCE_NAMES_KEY, sourceNamesFromStorage } from '../../shared/source-names'
+import { HIDDEN_SOURCES_KEY, hiddenSourcesFromStorage } from '../../shared/source-visibility'
 
 export { FOCUS_STORAGE_KEYS }
 
@@ -18,3 +19,4 @@ export const readSession = () => sessionFromStorage(readStored<unknown>(FOCUS_ST
 export const readCompleted = () => completedFromStorage(readStored<unknown>(FOCUS_STORAGE_KEYS.completed, {}), Date.now())
 export const readSelectedTask = () => selectedTaskFromStorage(readStored<unknown>(FOCUS_STORAGE_KEYS.selectedTask, null))
 export const readSourceNames = () => sourceNamesFromStorage(readStored<unknown>(SOURCE_NAMES_KEY, {}))
+export const readHiddenSources = () => hiddenSourcesFromStorage(readStored<unknown>(HIDDEN_SOURCES_KEY, []))

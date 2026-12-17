@@ -34,7 +34,6 @@ html.dayweave-dock-preview, html.dayweave-dock-preview body { background: #d6e4e
 .dock-preview-widget .focus-pill, .dock-preview-widget .focus-shell.is-expanded .focus-pill { border: 1px solid var(--dw-line); border-radius: 10px; background: var(--dw-surface); box-shadow: 0 4px 15px #2640531a; }
 .dock-preview-widget[data-docked='true'] .focus-pill, .dock-preview-widget[data-docked='true'] .focus-shell.is-expanded .focus-pill { border-color: transparent; border-radius: 0; background: transparent; box-shadow: none; }
 .dock-preview-widget[data-docked='true'] .focus-pill:hover { background: #ffffff40; }
-.dock-preview-widget .focus-pill-progress { height: 2px; top: 0; bottom: auto; left: 0; right: 0; opacity: .75; }
 .dock-preview-widget[data-dragging='true'] { cursor: grabbing; user-select: none; }
 .dock-preview-widget[data-dragging='true'] .focus-pill { cursor: grabbing; }
 .dock-preview-widget .dimension-grip, .dock-preview-widget .first-use-hint { display: none; }

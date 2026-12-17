@@ -9,6 +9,8 @@ import './ui-preview.css'
 // browser storage and synthetic fixtures; no desktop profile or credentials.
 export function initializeUiPreview() {
   const dock = new URLSearchParams(window.location.search).get('preview') === 'dock'
+  // ?calendarHeight=480 previews the short calendar layout (DW-007 screenshots).
+  const previewCalendarHeight = Math.min(1000, Math.max(300, Number(new URLSearchParams(window.location.search).get('calendarHeight')) || DEFAULT_FOCUS_DIMENSIONS.calendarHeight))
   const now = new Date(), start = new Date(now); start.setMinutes(Math.floor(start.getMinutes() / 15) * 15, 0, 0)
   const end = new Date(start.getTime() + 45 * 60000)
   const date = (value: Date) => [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-')
@@ -17,7 +19,10 @@ export function initializeUiPreview() {
     { id: 'preview-study', title: '课程复习', date: date(start), kind: 'block', startTime: clock(start), endTime: clock(end), completed: false, color: 'violet' },
   ]))
   if (!localStorage.getItem('dayweave.appearance.v1')) localStorage.setItem('dayweave.appearance.v1', JSON.stringify('paper'))
-  const sample: SubscriptionSnapshot = { ...EMPTY_SUBSCRIPTION, configured: true, calendarName: '学校课表', sourceLabel: '课程日历', lastSynced: Date.now(), events: [] }
+  const sample: SubscriptionSnapshot = { ...EMPTY_SUBSCRIPTION, configured: true, calendarName: '学校课表', sourceLabel: '课程日历', lastSynced: Date.now(), events: [1, 3].map(offset => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset - now.getDay(), 10)
+    return { id: 'preview-class-' + offset, title: '高等数学', start: day.getTime(), end: day.getTime() + 95 * 60000, source: 'subscription' as const, calendarName: '学校课表', location: '教学楼 A203', provider: 'ical' as const }
+  }) }
   const google = { ...EMPTY_GOOGLE, configured: true, connected: true, lastSynced: Date.now(), calendars: [{ id: 'preview-google', name: '课程日历', selected: true, primary: true, accessRole: 'reader' }] }
   const ticktick: SubscriptionSnapshot = { ...sample, calendarName: 'TickTick', tasks: [{ id: 'preview-task-1', title: '整理课程笔记', provider: 'ticktick', listId: 'preview', listName: '学习' }] }
   const microsoft = { ...EMPTY_MICROSOFT, configured: true, connected: true, lastSynced: Date.now(), lists: [{ id: 'preview-list', name: '待办清单', selected: true }], tasks: [{ id: 'preview-task-2', title: '准备下周的小组讨论', provider: 'microsoft-todo' as const, listId: 'preview-list', listName: '待办清单' }] }
@@ -30,7 +35,7 @@ export function initializeUiPreview() {
   let previewDocked = true
   const placement = (): FocusPlacement => {
     const above = dock && previewDocked
-    return { above, docked: dock && previewDocked, left: false, availableHeight: dock ? Math.max(180, above ? dockY - 20 : window.innerHeight - dockY - 70) : Math.max(620, window.innerHeight - 100), availableWidth: window.innerWidth - 48, dimensions: dock ? { ...DEFAULT_FOCUS_DIMENSIONS, stripWidth: 360 } : DEFAULT_FOCUS_DIMENSIONS }
+    return { above, docked: dock && previewDocked, left: false, availableHeight: dock ? Math.max(180, above ? dockY - 20 : window.innerHeight - dockY - 70) : Math.max(620, window.innerHeight - 100), availableWidth: window.innerWidth - 48, dimensions: dock ? { ...DEFAULT_FOCUS_DIMENSIONS, stripWidth: 360 } : { ...DEFAULT_FOCUS_DIMENSIONS, calendarHeight: previewCalendarHeight } }
   }
   window.addEventListener('dayweave-preview-position', event => { const detail = (event as CustomEvent).detail; dockY = detail.y; previewDocked = detail.docked === true; placements.forEach(callback => callback(placement())) })
   window.addEventListener('resize', () => placements.forEach(callback => callback(placement())))

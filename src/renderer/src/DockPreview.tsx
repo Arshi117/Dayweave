@@ -42,7 +42,7 @@ export function DockPreview({ children }: { children: ReactNode }) {
     if (position.x < 100 && position.y > window.innerHeight - 115) { setDocked(true); setPosition(home()) }
   }
   return <div className="dock-preview-stage">
-    <header className="dock-preview-caption"><span>Dayweave · 任务栏停靠预览</span><p>按住小条拖动 · 点击或拉动边缘细横线展开 · 拖回左下角停靠</p></header>
+    <header className="dock-preview-caption"><span>Dayweave · 任务栏停靠预览</span><p>按住卡片拖动 · 点一下翻到背面看详情 · 拖回左下角停靠</p></header>
     <div className="dock-preview-wallpaper" aria-hidden="true"><i /><i /><i /></div>
     <div className="dock-preview-taskbar" aria-label="模拟 Windows 任务栏">
       <div className="dock-preview-apps" aria-hidden="true"><span className="dock-preview-start"><i /><i /><i /><i /></span><Search size={21} /><Folder size={23} className="dock-preview-folder" /><Globe size={23} className="dock-preview-browser" /></div>

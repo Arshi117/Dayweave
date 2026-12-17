@@ -1,0 +1,19 @@
+DW-009 checks, 2026-12-06, Windows 11
+
+npm run check: typecheck ok; 83 tests, 83 pass, 0 fail (3 new in
+tests/logo-mark.test.mjs); build ok.
+
+powershell -File scripts/create-icon.ps1: "Generated Dayweave application icon
+(logo B)." build/icon.ico frames 16,24,32,48,64,128,256; build/icon.png 512x512.
+
+electron scripts/verify-dock-visibility.cjs: passed (app boots with the new tray).
+electron scripts/verify-calendar-drawer.cjs: passed.
+electron scripts/verify-renderer-csp.cjs: passed.
+
+node marketing/scripts/build-site.cjs + marketing/preview.cjs, built-in browser:
+- 当前安排: card click opens #focus-details (label 现在).
+- 切换外观: 更多 opens with 3 swatches (failed before the wait was added).
+- 展开日历: week shown, header "十二月第 50 周", 4 tray tasks.
+- 连接与导入: 2 rows, "已连接 2 个来源".
+- 调整长度: details closed, 2 edge hit areas.
+- Mac: menu bar shows the D mark and the event title, no timer.

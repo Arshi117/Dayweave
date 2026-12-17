@@ -15,24 +15,16 @@
 .focus-pill-marker.is-active i { background: #a6c9ac; }
 .focus-pill.has-problem .focus-pill-marker i { background: #d3b485; }
 .focus-pill-summary { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; height: 30px; padding: 0 12px 1px 0; border: 0; border-radius: 0; color: #e9e9eb; background: transparent; text-align: left; }
-.focus-pull-handle { position: absolute; z-index: 2; display: grid; place-items: center; bottom: -6px; left: 0; right: 0; width: 100%; height: 6px; padding: 0; border: 0; border-radius: 0; background: transparent; -webkit-app-region: no-drag; cursor: ns-resize; touch-action: none; }
-.focus-pull-handle:hover { background: #ffffff04; }
-.focus-pull-handle > span { display: block; height: 2px; width: 22px; border-radius: 2px; background: #ffffff21; }
-.focus-pull-handle:hover > span, .focus-pull-handle:focus-visible > span { background: #b6cbb9; }
-.focus-shell.opens-above .focus-pull-handle { top: -6px; bottom: auto; }
 .focus-pill-summary:hover { background: transparent; }
 .focus-pill-summary:focus-visible { outline: 1px solid #b3c9b4; outline-offset: -4px; border-radius: 7px; }
 .focus-pill-title { min-width: 0; flex: 1; font-size: 11px; font-weight: 450; letter-spacing: .1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focus-pill-time { color: #93959f; font-size: 10px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.focus-pill-progress { position: absolute; top: 0; height: 1px; left: 0; right: 0; background: transparent; pointer-events: none; }
-.focus-pill-progress > span { display: block; height: 100%; width: var(--focus-progress); background: #a6c9ac88; transition: width .3s linear; }
 .focus-details { flex-shrink: 0; max-height: var(--focus-details-max, none); border-radius: 12px; padding: 4px 0; overflow-y: auto; overflow-x: hidden; animation: focus-reveal 140ms ease-out; scrollbar-width: thin; scrollbar-color: #ffffff24 transparent; }
 .focus-details-header { display: flex; align-items: center; gap: 5px; min-height: 29px; padding: 0 9px 0 12px; color: #9c9ea7; font-size: 10px; user-select: none; }
 .focus-details-header { position: sticky; top: -4px; z-index: 3; background: #1a1b1e; }
-.focus-details-header > button, .focus-header-actions button { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8d909a; }
+.focus-details-header > button, .focus-header-actions > button { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8d909a; }
 .focus-header-actions { display: flex; gap: 1px; margin-left: auto; }
-.focus-details-header > button:hover, .focus-header-actions button:hover { background: #ffffff0c; color: #e6e7ec; }
-.focus-header-actions button[aria-pressed='true'] { color: #b7ccba; background: #b7ccba0c; }
+.focus-details-header > button:hover, .focus-header-actions > button:hover { background: #ffffff0c; color: #e6e7ec; }
+.focus-header-actions > button[aria-pressed='true'] { color: #b7ccba; background: #b7ccba0c; }
 .focus-main { padding: 3px 12px 8px; }
 .focus-time-row { display: flex; justify-content: space-between; gap: 7px; color: #a1a3ac; font-size: 10px; font-variant-numeric: tabular-nums; }
 .focus-time-row > span:last-child { white-space: nowrap; color: #d4d5dc; }
@@ -143,5 +135,5 @@
 .unified-source-list small { display: block; margin-top: 3px; color: #788494; font-size: 9px; }
 .import-connections .task-connection { border-top: 0; }
 @keyframes focus-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .focus-details { animation: none; } .focus-pill-progress > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .focus-details { animation: none; } }
 

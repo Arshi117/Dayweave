@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Check, ListTodo, RefreshCw } from 'lucide-react'
 import type { SubscriptionSnapshot } from '../../../shared/focus'
 import type { MicrosoftTodoState } from '../../../shared/imports'
-import { SourceNameEditor } from './SourceNameEditor'
 
 export function TickTickConnection({ state, onState }: { state: SubscriptionSnapshot; onState: (state: SubscriptionSnapshot) => void }) {
   const [address, setAddress] = useState(''), [pending, setPending] = useState(false), [error, setError] = useState('')
@@ -30,7 +29,7 @@ export function TickTickConnection({ state, onState }: { state: SubscriptionSnap
   </section>
 }
 
-export function MicrosoftTodoConnection({ state, onState, name = 'Microsoft To Do', onRename }: { state: MicrosoftTodoState; onState: (state: MicrosoftTodoState) => void; name?: string; onRename: (name: string) => boolean }) {
+export function MicrosoftTodoConnection({ state, onState }: { state: MicrosoftTodoState; onState: (state: MicrosoftTodoState) => void }) {
   const [pending, setPending] = useState(false), [error, setError] = useState('')
   const [selection, setSelection] = useState<string[]>([]), [dirty, setDirty] = useState(false)
   useEffect(() => { if (!dirty) setSelection(state.lists.filter(list => list.selected).map(list => list.id)) }, [state.lists, dirty])
@@ -50,12 +49,11 @@ export function MicrosoftTodoConnection({ state, onState, name = 'Microsoft To D
   const busy = pending || state.refreshing || state.authorizing
   const visibleError = error || state.error || (!state.configured ? '此版本暂时无法连接微软账号，请更新应用。' : selection.length > 20 ? '最多选择 20 个清单。' : '')
   return <section className="task-connection" aria-label="Microsoft To Do 导入">
-    <div className="google-connection-heading source-name-heading"><ListTodo size={14} /><strong title={name}>{name}</strong>{state.connected && <><SourceNameEditor name={name} disabled={pending || state.authorizing} onSave={onRename} /><span><Check size={11} />{state.error ? '已授权 · 读取失败' : '已连接 · 只读'}</span></>}</div>
       {state.authorizing ? <div className="google-auth-wait" role="status"><span>请在系统浏览器完成微软授权…</span><button onClick={() => { void action('cancel') }}>取消</button></div>
         : !state.connected || state.reconnectRequired ? <button className="google-connect-button" disabled={busy || !state.configured} onClick={() => { void action('connect') }}>{state.reconnectRequired ? '重新连接微软账号' : '连接 Microsoft To Do'}</button> : null}
       {state.connected && <>
         <div className="google-calendar-list" aria-label="选择微软待办清单">{state.lists.map(list => <label key={list.id}><input type="checkbox" disabled={busy} checked={selection.includes(list.id)} onChange={event => { setDirty(true); setSelection(current => event.target.checked ? [...current, list.id] : current.filter(id => id !== list.id)) }} /><span>{list.name}</span></label>)}</div>
-        <div className="google-connection-actions"><button disabled={busy || !dirty || selection.length > 20} onClick={() => { void action('select') }}>同步所选清单</button><button disabled={busy} onClick={() => { void action('refresh') }}><RefreshCw size={11} />刷新</button></div>
+        <div className="google-connection-actions"><button disabled={busy || !dirty || selection.length > 20} onClick={() => { void action('select') }}>同步所选清单</button>{(!state.lists.length || state.error) && <button disabled={busy} title="重新读取清单" onClick={() => { void action('refresh') }}><RefreshCw size={11} />重试</button>}</div>
       </>}
     {visibleError && <p className="google-connection-error" role="alert">{visibleError}</p>}
   </section>

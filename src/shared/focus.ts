@@ -93,3 +93,10 @@ export function focusView(events: FocusEvent[], session: FocusSession | null, co
 export function extendFocus(current: FocusEvent, end: number, now: number): FocusSession {
   return { eventId: current.id, extendedUntil: Math.max(end, now) + 15 * 60_000 }
 }
+
+// Length of the card's edge light on a 100-unit perimeter (SVG pathLength=100).
+// Elapsed share of the current session, clamped; a non-number shows nothing.
+export function edgeLightLength(progress: number) {
+  if (!Number.isFinite(progress)) return 0
+  return Math.round(Math.max(0, Math.min(1, progress)) * 10000) / 100
+}

@@ -11,10 +11,11 @@ const GOOGLE_FEED = /(^|\.)google\.com$/i
 
 /**
  * Provider states mirrored from main, their live updates, viewed-range requests,
- * retries and the sync-status list (ADR 0004 A-05). `onError` receives
+ * retries and the sync-status list (ADR 0004 A-05). Hidden sources stay in the
+ * sync list but leave the combined events. `onError` receives
  * user-facing Chinese messages.
  */
-export function useSources(sourceNames: SourceNames, onError: (message: string) => void) {
+export function useSources(sourceNames: SourceNames, hiddenSources: readonly string[], onError: (message: string) => void) {
   const [feed, setFeed] = useState<SubscriptionSnapshot>(EMPTY_FEED)
   const [google, setGoogle] = useState<GoogleCalendarState>(EMPTY_GOOGLE)
   const [ticktick, setTickTick] = useState<SubscriptionSnapshot>(EMPTY_SUBSCRIPTION)
@@ -69,6 +70,6 @@ export function useSources(sourceNames: SourceNames, onError: (message: string) 
   if (ticktick.configured) addSyncSource('ticktick', ticktick.calendarName || 'TickTick', ticktick)
   if (microsoft.connected || microsoft.reconnectRequired || microsoft.error) addSyncSource('microsoft', 'Microsoft To Do', microsoft)
   for (const source of links.sources) addSyncSource(source.id, calendarLinkName(source), { ...source.snapshot, file: source.kind === 'file' })
-  const active = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames), [google, feed, ticktick, microsoft, links.sources, sourceNames])
+  const active = useMemo(() => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources), [google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources])
   return { feed, google, ticktick, microsoft, links, setFeed, setGoogle, setTickTick, setMicrosoft, setLinks, loaded, active, requestRange, syncSources }
 }
