@@ -1,5 +1,5 @@
 const { spawn } = require('node:child_process')
-const { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, createWriteStream } = require('node:fs')
+const { mkdirSync, readFileSync, writeFileSync, unlinkSync, createWriteStream } = require('node:fs')
 const { resolve, join } = require('node:path')
 
 const root = resolve(__dirname, '..')

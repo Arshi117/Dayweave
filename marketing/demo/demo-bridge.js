@@ -10,8 +10,8 @@
   const microsoft = { configured: true, connected: true, authorizing: false, refreshing: false, reconnectRequired: false, lists: [{id:'demo',name:'示例清单',selected:true}], tasks: [], lastSynced: Date.now(), error: '' };
   const links = { sources: [], error: '' };
   const denied = '请在客户端连接真实来源。';
-  const day = new Date(), today = [day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
-  let range, latestPointer = {x:0,y:0};
+  const day = new Date();
+  let latestPointer = {x:0,y:0};
   const feed = { ...emptyFeed };
   function dateAfter(days){const date=new Date(day);date.setDate(date.getDate()+days);return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');}
   microsoft.tasks = [
@@ -64,7 +64,7 @@
     openCalendar:async()=>emit('calendar'),
     getSubscription:async()=>clone(feed),refreshSubscription:async()=>{feed.lastSynced=Date.now();return clone(feed)},
     saveSubscription:async()=>({...feed,error:denied}),removeSubscription:async()=>({...feed,error:denied}),
-    setCalendarRange:async value=>{range=value;feed.range=value;return clone(feed)},
+    setCalendarRange:async value=>{feed.range=value;return clone(feed)},
     getCalendarSource:async()=>({text:'',downloadedAt:Date.now(),error:'网页示例不提供真实订阅源文件。'}),
     getGoogle:async()=>clone(google),configureGoogle:rejectGoogle,connectGoogle:rejectGoogle,cancelGoogle:async()=>clone(google),refreshGoogle:async()=>{google.lastSynced=Date.now();return clone(google)},disconnectGoogle:async()=>{google.connected=false;google.events=[];emit('google',clone(google));return clone(google)},selectGoogleCalendars:async()=>clone(google),setGoogleRange:async value=>{google.range=value;return clone(google)},openGoogleEvent:async()=>false,onGoogle:subscribe('google'),
     getMicrosoft:async()=>clone(microsoft),configureMicrosoft:rejectMicrosoft,connectMicrosoft:rejectMicrosoft,cancelMicrosoft:async()=>clone(microsoft),refreshMicrosoft:async()=>clone(microsoft),disconnectMicrosoft:async()=>{microsoft.connected=false;microsoft.tasks=[];emit('microsoft',clone(microsoft));return clone(microsoft)},selectMicrosoftLists:async()=>clone(microsoft),onMicrosoft:subscribe('microsoft'),

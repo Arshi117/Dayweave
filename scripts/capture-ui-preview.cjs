@@ -35,7 +35,6 @@ async function open(url, width, height) {
   return { win, run, pause, save }
 }
 const clickLabel = label => `document.querySelector('[aria-label=${JSON.stringify(label)}]')?.click()`
-const clickText = text => `Array.from(document.querySelectorAll('button, summary')).find(node => node.textContent.trim().endsWith(${JSON.stringify(text)}))?.click()`
 
 app.on('window-all-closed', () => {}) // keep running between captures
 app.whenReady().then(async () => {

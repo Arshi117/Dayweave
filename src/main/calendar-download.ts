@@ -17,6 +17,7 @@ function pdfName(disposition: string | null, url: URL): string {
   let name = encoded || plain?.[1] || plain?.[2] || url.pathname.split('/').at(-1) || ''
   try { name = decodeURIComponent(name.trim()) } catch { /* A malformed filename does not invalidate the document. */ }
   // Never expose a signed URL or query string as a filename in the UI.
+  // eslint-disable-next-line no-control-regex -- control characters are exactly what is stripped
   name = name.replace(/[\x00-\x1f\x7f<>:"/\\|?*]/g, '_').trim().slice(0, 180)
   return /\.pdf$/i.test(name) ? name : '课表.pdf'
 }

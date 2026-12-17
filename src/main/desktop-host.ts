@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { join } from 'node:path'
 import type { Rectangle } from 'electron'
+import { log } from './logger'
 import scriptPath from './native/desktop-host.ps1?asset'
 import sourcePath from './native/DesktopHost.cs?asset'
 
@@ -47,7 +48,7 @@ export class DesktopHost {
           this.pending.delete(reply.id)
           if (reply.ok) pending.resolve(reply.result)
           else pending.reject(new Error(reply.error || 'Desktop helper command failed.'))
-        } catch { console.warn('Unexpected desktop helper output:', line.slice(0, 250)) }
+        } catch { log.warn('desktop-host.unexpected-output', { length: line.length }) }
       })
       await startup
       this.ready = true

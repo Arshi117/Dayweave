@@ -5,6 +5,7 @@ import type { DockCover } from '../shared/dock-visibility'
 // Explorer or another app, and no titles, account data or screenshots are read.
 export function createTaskbarProbe(window: BrowserWindow): (() => DockCover[]) | null {
   if (process.platform !== 'win32') return null
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the native module loads only when the feature starts
   const koffi = require('koffi') as typeof import('koffi')
   const user32 = koffi.load('user32.dll')
   const point = koffi.struct({ x: 'long', y: 'long' })

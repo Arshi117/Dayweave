@@ -5,6 +5,7 @@ export interface PointerSample { point: { x: number; y: number }; down: boolean 
 // Read only the current left-button state and cursor location. No event tap,
 // keyboard listener, screen recording or input injection is required.
 export function createPointerReader(): (() => PointerSample) | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the native module loads only when the feature starts
   const koffi = require('koffi') as typeof import('koffi')
   let down: () => boolean
   if (process.platform === 'win32') {

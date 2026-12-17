@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+release/
+build/
+marketing/dist/
+docs/
+*.md
+package-lock.json
+src/main/native/
