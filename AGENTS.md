@@ -1,9 +1,9 @@
 # Dayweave agent contract
 
-Dayweave is an Electron desktop planner: an always-visible task strip with a
+Dayweave is an Electron desktop planner: an always-visible task card with a
 weekly calendar drawer for Windows and macOS. The user's current request comes
-first, then this file, then the documents it points to. Read a linked document
-when its trigger applies, not on every task.
+first, then this file, then the documents it routes to. Read a routed document
+only when its trigger applies; links are not a reading list.
 
 ## Authority
 
@@ -15,22 +15,8 @@ when its trigger applies, not on every task.
   A local commit is not approval to push.
 - Protect unrelated uncommitted work: commit or stash it only with the owner's
   agreement, never discard it.
-
-## Where things live
-
-- Project facts and commands: `docs/agents/project-profile.md`. Read it before
-  choosing a command; if it disagrees with the repository, trust the
-  repository and fix the profile.
-- Decisions: `docs/architecture/NNNN-*.md` (ADRs). Read the ADR for the area
-  you touch; an accepted ADR governs until a newer one supersedes it.
-- Work records: `docs/progress/YYYY-MM-DD-dw-NNN-<slug>.md`, one per task, with
-  the task ID `DW-NNN` also in commit subjects (`[DW-NNN]`). Read the latest
-  records before starting related work. Plans go in `docs/plans/`, evidence
-  (command output, screenshots, measurements) in `docs/evidence/`.
-- User-visible behaviour is described in `README.md`; release history in
-  `CHANGELOG.md`; release procedure in `docs/RELEASING.md`.
-
-Decisions, plans and status belong in those files, never only in a chat.
+- Product and architecture choices stay `proposed` until the owner approves
+  them by ID ("批准 P-01 到 P-05"); "looks good" approves nothing.
 
 ## Always apply
 
@@ -46,22 +32,42 @@ Decisions, plans and status belong in those files, never only in a chat.
   refresh keeps the last good cache.
 - Keep storage keys and file names stable (`*.v1`); a format change needs a
   new key or a migration plus a test.
-- The renderer Content-Security-Policy is built in `src/shared/csp.ts` (ADR
-  0004). A new kind of renderer resource changes that file, its test and the
-  ADR inventory; never add `'unsafe-eval'`.
 - Prefer pure functions in `src/shared/` for logic so it runs under
   `node --test` without Electron.
 - Do not add a runtime dependency without an ADR.
 
+## Tasks and records
+
+- Claim every task ID with `node scripts/task-id.mjs claim --title … --slug …`;
+  never guess the next number. Put `[DW-NNN]` in commit subjects.
+- One dated record per task in `docs/progress/`; start a session with
+  `docs/progress/current-status.md` and the latest records. Decisions, plans
+  and status live in files, never only in a chat.
+- Experiments live in `prototype/` (git-ignored) and never reach `src/`; only
+  their conclusion goes to `docs/architecture/prototype/`.
+
+## Routing
+
+| When the task… | Read first | Skipping it risks |
+| --- | --- | --- |
+| runs, adds or chooses a command | `docs/agents/project-profile.md` | wrong or stale commands (trust the repo, then fix the profile) |
+| changes user-visible behaviour | `docs/product/README.md`, `README.md` | breaking an approved promise or a screen state |
+| touches an area an ADR covers, adds a module, layer or dependency | `docs/architecture/README.md` and that ADR | undoing an accepted decision |
+| is large or unclear | `docs/intent/README.md` | building a guess |
+| verifies or reports done | `docs/validation.md` | false "done", unrun UI or Mac checks |
+| builds or publishes a release | `docs/RELEASING.md` | unverified packages, leaked app registration |
+| changes Mac behaviour | `docs/MAC_TESTING.md` | regressions nobody can see on Windows |
+| needs the doc layout or naming | `docs/README.md` | files nobody (or no agent) can find |
+
 ## Validation
 
-Run `npm run check` before reporting a change as done. Report what it printed
-and every check you did not run (for example the Electron UI verifiers in
-`scripts/verify-*.cjs` or real-Mac checks in `docs/MAC_TESTING.md`) with the reason.
-Bug fixes add a test that fails without the fix.
+Run `npm run check` before reporting a change as done; report what it printed
+and every check from `docs/validation.md` you did not run, with the reason.
+Bug fixes add a test that fails without the fix. A check your change breaks is
+fixed on the same branch.
 
 ## Maintenance
 
-This file holds durable rules only. Status goes to `docs/progress/`. When a
+This file holds durable rules only; status goes to `docs/progress/`. When a
 mistake repeats, add the smallest rule here that would have prevented it; when
 a rule no longer changes what an agent would do, delete it.

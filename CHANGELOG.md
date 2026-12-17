@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Engineering: task IDs are claimed with `scripts/task-id.mjs` against `docs/progress/task-index.md`; `npm run check` now starts with a documentation check; `AGENTS.md` routes by trigger; `docs/validation.md` lists the checks outside the gate; research moved to `docs/research/`; editor settings and `prototype/` are ignored (DW-015).
+- Engineering: merged the 2026-12-05 to 12-07 design branch onto the module split; its clashing IDs became DW-012, DW-013 and ADR 0005 (DW-014).
 - The task tray drops its filter chips and 更多 select: one list of unfinished tasks sorted by deadline (today first, overdue last), with a 已完成 N fold at the bottom (DW-011).
 - Clicking blank space on the back of the card flips it back to the front. Buttons, checkboxes, lists, the 更多 popover and text selection are left alone; connections and the Mac menu-bar popup do not flip (DW-010).
 - New app icon: logo B, the letter D holding an amber time block, on the installer, the Windows tray and the website; the Mac menu bar shows the D as a template image. The website trial follows the new card (click to flip), the 更多 menu for appearance, the task tray and invisible resize edges (DW-009).

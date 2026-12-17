@@ -1,8 +1,13 @@
 # Architecture decision records
 
 One file per decision: `NNNN-short-title.md` with Status, Context, Decision,
-Consequences. Numbers are never reused. To change a decision, add a new ADR
-that supersedes the old one and update the old one's Status line.
+Consequences. New ADRs also state, per decision: **Why** (the reason it won),
+**Rejected** (the substantially different options and why they lost) and
+**Revisit when** (an observable trigger to reopen it). Numbers are never
+reused. To change a decision, add a new ADR that supersedes the old one and
+update the old one's Status line. Experiment conclusions that feed an ADR go in
+`prototype/YYYY-MM-DD-<question>.md`; experiment code stays in the ignored
+`prototype/` folder at the repository root.
 
 | ADR | Title | Status |
 | --- | --- | --- |

@@ -1,3 +1,5 @@
 # Progress
 
-One record per task: `YYYY-MM-DD-dw-NNN-<slug>.md` with goal, commits, behaviour changes, evidence, checks not run and next steps. A new session starts by reading the latest records.
+- `current-status.md`: the short snapshot a new session reads first; replaced, not appended.
+- `task-index.md`: one row per task ID; claim IDs with `node scripts/task-id.mjs claim`.
+- `YYYY-MM-DD-dw-NNN-<slug>.md`: one record per task with request, changes, evidence, checks not run and next steps. Records are history: once a task closes, its record is not rewritten.

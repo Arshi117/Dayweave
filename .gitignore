@@ -18,3 +18,9 @@ token*.json
 # Local desktop application registration and release artifacts
 build/desktop-clients.json
 release/
+
+# Editor settings stay local
+.idea/
+
+# Throwaway experiments (prototype skill); only conclusions go to docs/architecture/prototype/
+prototype/

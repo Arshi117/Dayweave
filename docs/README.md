@@ -1,15 +1,21 @@
 # Documentation map
 
-| Folder | Holds | Read when |
-| --- | --- | --- |
-| `agents/` | Project profile: commands, layout, data locations | Before running any command |
-| `intent/` | Confirmed understanding of a new feature (`R-NN` items, status `proposed`/`confirmed`) | Before building a large or unclear feature |
-| `product/` | Product decisions and acceptance criteria | Before changing user-visible behaviour |
-| `architecture/` | ADRs: context, decision, consequences | Before touching the area an ADR covers |
-| `plans/` | Task plans, one per `DW-NNN` task | When starting or resuming a task |
-| `evidence/` | Command output, screenshots, measurements backing a record | When verifying a claim in a record |
-| `progress/` | Dated work records and hand-off notes | At the start of every session |
-| `*.md` here | Guides: `GOOGLE_SETUP`, `IMPORTS_SETUP`, `MAC_TESTING`, `RELEASING` | When configuring providers, testing on a Mac or releasing |
+`AGENTS.md` routes agents here by trigger; this map says where each kind of
+document goes and how it is named, so people and agents can find it by name.
 
-Task IDs are `DW-NNN`, assigned in order. The next free ID is one higher than
-the highest in `docs/progress/`.
+| Folder | Holds | Name |
+| --- | --- | --- |
+| `agents/` | Project profile: commands, layout, data locations (facts with sources) | `project-profile.md` |
+| `intent/` | Confirmed understanding of a large feature (`R-NN`, `proposed`/`confirmed`) | `YYYY-MM-DD-<feature>.md` |
+| `product/` | Product decisions: promise `P-`, screens `S-`, actions `A-`, flows `F-`, acceptance | `YYYY-MM-DD-<topic>.md` |
+| `architecture/` | ADRs; experiment conclusions in `architecture/prototype/` | `NNNN-<title>.md` |
+| `research/` | Market and design research with sources | `<Topic>.md` |
+| `plans/` | Task plans for multi-slice tasks | `DW-NNN-<slug>.md` |
+| `evidence/` | Command output, screenshots, measurements cited by a record | `YYYY-MM-DD-dw-NNN-<what>.*` |
+| `progress/` | One record per task, `task-index.md`, `current-status.md` | `YYYY-MM-DD-dw-NNN-<slug>.md` |
+| `validation.md` | What `npm run check` covers and the checks outside it | — |
+| `*.md` guides | `GOOGLE_SETUP`, `IMPORTS_SETUP`, `MAC_TESTING`, `RELEASING` | — |
+
+Every ID (`DW-`, `R-`, `P-`, `S-`, `A-`, `F-`, `D-`) is stable: never renumber
+or reuse one; mark a dropped item as dropped. A later decision supersedes an
+earlier one in a new file instead of rewriting it.
