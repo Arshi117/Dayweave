@@ -9,6 +9,7 @@
 | `plans/` | Task plans, one per `DW-NNN` task | When starting or resuming a task |
 | `evidence/` | Command output, screenshots, measurements backing a record | When verifying a claim in a record |
 | `progress/` | Dated work records and hand-off notes | At the start of every session |
+| `*.md` here | Guides: `GOOGLE_SETUP`, `IMPORTS_SETUP`, `MAC_TESTING`, `RELEASING` | When configuring providers, testing on a Mac or releasing |
 
 Task IDs are `DW-NNN`, assigned in order. The next free ID is one higher than
 the highest in `docs/progress/`.
