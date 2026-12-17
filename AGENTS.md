@@ -28,7 +28,7 @@ when its trigger applies, not on every task.
   records before starting related work. Plans go in `docs/plans/`, evidence
   (command output, screenshots, measurements) in `docs/evidence/`.
 - User-visible behaviour is described in `README.md`; release history in
-  `CHANGELOG.md`; release procedure in `RELEASING.md`.
+  `CHANGELOG.md`; release procedure in `docs/RELEASING.md`.
 
 Decisions, plans and status belong in those files, never only in a chat.
 
@@ -54,7 +54,7 @@ Decisions, plans and status belong in those files, never only in a chat.
 
 Run `npm run check` before reporting a change as done. Report what it printed
 and every check you did not run (for example the Electron UI verifiers in
-`scripts/verify-*.cjs` or real-Mac checks in `MAC_TESTING.md`) with the reason.
+`scripts/verify-*.cjs` or real-Mac checks in `docs/MAC_TESTING.md`) with the reason.
 Bug fixes add a test that fails without the fix.
 
 ## Maintenance

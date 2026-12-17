@@ -10,12 +10,13 @@ facts go under Unknowns instead of being guessed.
   (source: package.json scripts.check)
 - tests only: `npm test` → `node --import ./tests/register.mjs --test tests/*.test.mjs`
   (source: package.json scripts.test)
-- dev with hot reload: `npm run dev:desktop` (source: package.json, README.md)
+- dev with hot reload: `npm run dev:desktop`, or double-click
+  `scripts/Open Dayweave Dev.vbs` (source: package.json, README.md)
 - browser UI preview: `npm run preview:ui` (source: package.json)
 - Electron UI verification: `npm run test:imports-ui`, `scripts/verify-*.cjs`
-  (source: package.json, RELEASING.md)
+  (source: package.json, docs/RELEASING.md)
 - Windows installer: `npm run dist:win`; Mac zips: manual workflow
-  `.github/workflows/macos-release.yml` (source: RELEASING.md)
+  `.github/workflows/macos-release.yml` (source: docs/RELEASING.md)
 
 ## Stack
 - Electron 38, React 19, TypeScript 5 strict, electron-vite 5
