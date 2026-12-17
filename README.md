@@ -4,9 +4,9 @@ Dayweave is a compact desktop task strip with a calendar drawer for Windows and 
 
 ## Launch
 
-The second public release is [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2): [Windows x64](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-Setup-0.1.2-x64.exe), [Mac Apple Silicon](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-arm64.zip), [Mac Intel](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-x64.zip). The intermediate local test versions are consolidated into this release. See `CHANGELOG.md` and `MAC_TESTING.md` for changes and platform-specific notes.
+The second public release is [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2): [Windows x64](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-Setup-0.1.2-x64.exe), [Mac Apple Silicon](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-arm64.zip), [Mac Intel](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-x64.zip). The intermediate local test versions are consolidated into this release. See `CHANGELOG.md` and `docs/MAC_TESTING.md` for changes and platform-specific notes.
 
-For day-to-day development, double-click `Open Dayweave Dev.vbs` (also linked as **Dayweave Dev** on this machine's desktop), or run `npm run dev:desktop`. This starts the current checkout with renderer hot reload and native/preload rebuilds. It uses `%APPDATA%/dayweave-dev` and a separate instance lock, so an installed release cannot intercept the launch. Double-clicking again reveals the same development window. Logs are in `node_modules/.cache/dayweave-dev/development.log`. This does not build or replace an installer. The browser preview is at `http://127.0.0.1:5173/?preview=dock` while the development server is running; it uses synthetic browser data, not the desktop profile.
+For day-to-day development, double-click `scripts/Open Dayweave Dev.vbs`, or run `npm run dev:desktop`. This starts the current checkout with renderer hot reload and native/preload rebuilds. It uses `%APPDATA%/dayweave-dev` and a separate instance lock, so an installed release cannot intercept the launch. Double-clicking again reveals the same development window. Logs are in `node_modules/.cache/dayweave-dev/development.log`. This does not build or replace an installer. The browser preview is at `http://127.0.0.1:5173/?preview=dock` while the development server is running; it uses synthetic browser data, not the desktop profile.
 
 On Windows the native app can dock anywhere along the bottom taskbar. Drag horizontally while docked to choose a position without changing its height; pull away from the bottom to float again. Releasing near the bottom snaps at the chosen horizontal position, or use **停靠到底部** from the tray menu. Docking and horizontal position are saved in `focus-window.json`. Details open upward while docked, and the calendar opens to the available side near screen edges. This uses a separate topmost Electron window over the taskbar, without reserving or rearranging Windows taskbar buttons.
 
@@ -14,9 +14,9 @@ While docked and visible, a Windows hit-test check detects when Explorer covers 
 
 The `?preview=dock` page provides the same interaction on a simulated Windows taskbar. Drag anywhere on the strip to detach, then return it to the lower-left corner to snap back. This follows docking state, not which half of the screen contains the strip. The time progress stays on the strip's top edge. The browser page is a simulation; the native implementation runs in the desktop app.
 
-For an installed release, launch Dayweave from the desktop or Start menu shortcut. End users do not need Node.js, npm, or the source folder. The Windows x64 installer is generated as `release/Dayweave-Setup-<version>-x64.exe`. See `RELEASING.md` for building and distributing it.
+For an installed release, launch Dayweave from the desktop or Start menu shortcut. End users do not need Node.js, npm, or the source folder. The Windows x64 installer is generated as `release/Dayweave-Setup-<version>-x64.exe`. See `docs/RELEASING.md` for building and distributing it.
 
-Use `Open Dayweave Dev.vbs` for the latest source. The older `Open Dayweave.cmd` starts the last compiled build and shares the installed profile; it does not start hot reload. The native app runs in Electron; a browser preview cannot create or embed a real Windows floating window.
+Use `scripts/Open Dayweave Dev.vbs` for the latest source. The older `scripts/Open Dayweave.cmd` starts the last compiled build and shares the installed profile; it does not start hot reload. The native app runs in Electron; a browser preview cannot create or embed a real Windows floating window.
 
 After updating the build, quit the old instance from the tray menu and launch again. Starting another copy only reveals the already-running instance. Development mode watches main and preload sources as well as the renderer, restarting Electron when the native side changes so stale IPC bridges are not mixed with updated renderer code.
 
@@ -85,7 +85,7 @@ Dismissible first-use hints explain moving the strip, opening its details, adjus
 
 ## Google account connection
 
-Use Settings > Google Calendar to connect in the system browser and select the calendars to display. Desktop OAuth application registration is supplied by the developer and bundled with the release; users do not import JSON, enter client IDs or configure Google Cloud. Maintainer setup remains documented in `GOOGLE_SETUP.md`. If a build is missing registration, the connection screen reports that the build cannot connect and asks for an updated application, without exposing developer forms. Calendar-list and event scopes are read-only. The app supports one connected Google account with up to 20 selected calendars. Connection screens omit routine counts, read-only explanation paragraphs and disconnect controls; no existing authorization is revoked by these UI changes.
+Use Settings > Google Calendar to connect in the system browser and select the calendars to display. Desktop OAuth application registration is supplied by the developer and bundled with the release; users do not import JSON, enter client IDs or configure Google Cloud. Maintainer setup remains documented in `docs/GOOGLE_SETUP.md`. If a build is missing registration, the connection screen reports that the build cannot connect and asks for an updated application, without exposing developer forms. Calendar-list and event scopes are read-only. The app supports one connected Google account with up to 20 selected calendars. Connection screens omit routine counts, read-only explanation paragraphs and disconnect controls; no existing authorization is revoked by these UI changes.
 
 Google account mode reads available event names, locations, descriptions, recurring instances, and original-event links. It preserves the saved iCalendar subscription as a fallback after disconnecting; the Busy-only feed is not overlaid on the account events. An identical iCalendar identity and start time share a stable focus ID, with detailed event data preferred when two selected calendars contain the same event.
 
@@ -97,7 +97,7 @@ Connection settings start with a single paste-link input that identifies the sou
 
 The default view shows Add schedule link, an input without placeholder copy, Import file, a connected-source count, and a collapsed account-connection option. Explanatory subtitles and routine helper paragraphs are omitted; errors and active authorization feedback appear when relevant. Manage opens the source list, and selecting a source opens its controls. Calendar selection and developer registration forms are not displayed in the default view. Existing Google, TickTick, and legacy feed files remain intact.
 
-TickTick uses an outgoing calendar feed; Microsoft uses a developer-registered desktop application with delegated `Tasks.Read` permission. See `IMPORTS_SETUP.md` for configuration and current limits. Actual Microsoft sign-in requires an application registration and human consent; live provider access is not implied by a successful build. Identifying a link does not bypass account authorization or recover details absent from a feed.
+TickTick uses an outgoing calendar feed; Microsoft uses a developer-registered desktop application with delegated `Tasks.Read` permission. See `docs/IMPORTS_SETUP.md` for configuration and current limits. Actual Microsoft sign-in requires an application registration and human consent; live provider access is not implied by a successful build. Identifying a link does not bypass account authorization or recover details absent from a feed.
 
 Timed feed events appear in the calendar and strip. Date-only TickTick items and incomplete Microsoft tasks appear in a collapsible task list above the weekly timetable, with source, list, deadline, and description. Schedule time opens a local event form for the user to review and save. No work duration is invented from a task's due date, and no task is marked complete in the source app.
 
@@ -170,5 +170,5 @@ Earlier wallpaper attachment and calendar-frame sources remain in the repository
 
 ## macOS test version
 
-Separate Apple Silicon and Intel test packages are available in release/. See MAC_TESTING.md for choosing a package, installation, menu-bar controls, and the remaining real-Mac checks.
+Separate Apple Silicon and Intel test packages are available in release/. See `docs/MAC_TESTING.md` for choosing a package, installation, menu-bar controls, and the remaining real-Mac checks.
 

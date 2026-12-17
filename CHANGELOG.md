@@ -7,6 +7,7 @@
 - Save window position and size atomically so a crash cannot corrupt `focus-window.json`.
 - Engineering: shared IPC channel contract with a contract test, `npm run check` gate with CI on Windows and macOS, `AGENTS.md`, project profile, ADRs and dated work records under `docs/` (DW-001).
 - Engineering: split main-process IPC routes, provider ownership, window settings and storage helpers into their own modules (ADR 0004, DW-002). Removing a subscription or imported file now clears it atomically.
+- Move setup, Mac testing and release guides to `docs/`, and the double-click launchers to `scripts/` (DW-003).
 - Offer Mac menu-bar and freely draggable desktop-strip presentations, with the same event name/countdown, saved floating position, resizing and mode switching.
 - Drag directly from the Mac status item to float, and drag back to the top menu bar to dock. Menu-bar popups show details directly without repeating the compact strip.
 - Show the Mac event name/countdown only in the active presentation: floating mode leaves just the app icon in the menu bar; docking restores its text.
