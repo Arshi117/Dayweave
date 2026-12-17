@@ -11,18 +11,32 @@ const pdfAssetRoot = resolve(__dirname, 'node_modules/pdfjs-dist')
 const pdfResourcePlugin: Plugin = {
   name: 'dayweave-pdf-resources',
   generateBundle() {
-    for (const directory of ['cmaps', 'standard_fonts', 'wasm']) for (const file of readdirSync(resolve(pdfAssetRoot, directory), { withFileTypes: true })) {
-      if (file.isFile()) this.emitFile({ type: 'asset', fileName: 'pdfjs/' + directory + '/' + file.name, source: readFileSync(resolve(pdfAssetRoot, directory, file.name)) })
-    }
+    for (const directory of ['cmaps', 'standard_fonts', 'wasm'])
+      for (const file of readdirSync(resolve(pdfAssetRoot, directory), { withFileTypes: true })) {
+        if (file.isFile())
+          this.emitFile({
+            type: 'asset',
+            fileName: 'pdfjs/' + directory + '/' + file.name,
+            source: readFileSync(resolve(pdfAssetRoot, directory, file.name))
+          })
+      }
   },
   configureServer(server) {
     server.middlewares.use('/pdfjs', (req, res, next) => {
       const match = /^\/(cmaps|standard_fonts|wasm)\/([a-zA-Z0-9_.-]+)$/.exec((req.url || '').split('?')[0])
-      if (!match || match[2].startsWith('.')) { next(); return }
-      try { const bytes = readFileSync(resolve(pdfAssetRoot, match[1], match[2])); res.setHeader('Content-Type', match[2].endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream'); res.end(bytes) }
-      catch { next() }
+      if (!match || match[2].startsWith('.')) {
+        next()
+        return
+      }
+      try {
+        const bytes = readFileSync(resolve(pdfAssetRoot, match[1], match[2]))
+        res.setHeader('Content-Type', match[2].endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream')
+        res.end(bytes)
+      } catch {
+        next()
+      }
     })
-  },
+  }
 }
 
 // Inject the renderer Content-Security-Policy (ADR 0005). The dev server gets
@@ -31,17 +45,29 @@ let cspDevServerOrigin: string | undefined
 const cspPlugin: Plugin = {
   name: 'dayweave-csp',
   configResolved(config) {
-    cspDevServerOrigin = config.command === 'serve' ? `http://${config.server.host || '127.0.0.1'}:${config.server.port || 5173}` : undefined
+    cspDevServerOrigin =
+      config.command === 'serve'
+        ? `http://${config.server.host || '127.0.0.1'}:${config.server.port || 5173}`
+        : undefined
   },
   transformIndexHtml() {
-    return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: rendererCsp({ devServerOrigin: cspDevServerOrigin }) }, injectTo: 'head-prepend' }]
-  },
+    return [
+      {
+        tag: 'meta',
+        attrs: {
+          'http-equiv': 'Content-Security-Policy',
+          content: rendererCsp({ devServerOrigin: cspDevServerOrigin })
+        },
+        injectTo: 'head-prepend'
+      }
+    ]
+  }
 }
 
 export const rendererConfig: UserConfig = {
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-  plugins: [react(), pdfResourcePlugin, cspPlugin],
+  plugins: [react(), pdfResourcePlugin, cspPlugin]
 }
 
 export default defineConfig({
@@ -49,17 +75,17 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['node-ical'] })],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts') },
-      },
-    },
+        input: { index: resolve(__dirname, 'src/main/index.ts') }
+      }
+    }
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/preload/index.ts') },
-      },
-    },
+        input: { index: resolve(__dirname, 'src/preload/index.ts') }
+      }
+    }
   },
-  renderer: rendererConfig,
+  renderer: rendererConfig
 })

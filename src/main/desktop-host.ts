@@ -26,29 +26,60 @@ export class DesktopHost {
   async start(handle: Buffer): Promise<void> {
     if (process.platform !== 'win32') throw new Error('Desktop attachment requires Windows.')
     const hwnd = handle.length === 8 ? handle.readBigUInt64LE().toString() : handle.readUInt32LE().toString()
-    const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+    const powershell = join(
+      process.env.SystemRoot || 'C:\\Windows',
+      'System32',
+      'WindowsPowerShell',
+      'v1.0',
+      'powershell.exe'
+    )
     const startup = this.waitFor(0, 20000)
     try {
-      this.process = spawn(powershell, [
-        '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
-        '-ExecutionPolicy', 'Bypass', '-File', scriptPath,
-        '-WindowHandle', hwnd, '-OwnerProcessId', String(process.pid), '-SourcePath', sourcePath,
-      ], { windowsHide: true, stdio: 'pipe', shell: false })
-      this.process.stderr.on('data', chunk => { this.stderr = (this.stderr + String(chunk)).slice(-4000) })
+      this.process = spawn(
+        powershell,
+        [
+          '-NoLogo',
+          '-NoProfile',
+          '-NonInteractive',
+          '-WindowStyle',
+          'Hidden',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          scriptPath,
+          '-WindowHandle',
+          hwnd,
+          '-OwnerProcessId',
+          String(process.pid),
+          '-SourcePath',
+          sourcePath
+        ],
+        { windowsHide: true, stdio: 'pipe', shell: false }
+      )
+      this.process.stderr.on('data', chunk => {
+        this.stderr = (this.stderr + String(chunk)).slice(-4000)
+      })
       this.process.stdin.on('error', error => this.fail(error))
       this.process.on('error', error => this.fail(error))
       this.process.on('exit', code => this.fail(new Error(`Desktop helper exited (${code}): ${this.stderr}`)))
       const lines = createInterface({ input: this.process.stdout })
       lines.on('line', line => {
         try {
-          const reply = JSON.parse(line.replace(/^\uFEFF/, '')) as { id: number; ok: boolean; result?: unknown; error?: string }
+          const reply = JSON.parse(line.replace(/^\uFEFF/, '')) as {
+            id: number
+            ok: boolean
+            result?: unknown
+            error?: string
+          }
           const pending = this.pending.get(reply.id)
           if (!pending) return
           clearTimeout(pending.timer)
           this.pending.delete(reply.id)
           if (reply.ok) pending.resolve(reply.result)
           else pending.reject(new Error(reply.error || 'Desktop helper command failed.'))
-        } catch { log.warn('desktop-host.unexpected-output', { length: line.length }) }
+        } catch {
+          log.warn('desktop-host.unexpected-output', { length: line.length })
+        }
       })
       await startup
       this.ready = true
@@ -72,29 +103,49 @@ export class DesktopHost {
   }
 
   private fail(error: Error) {
-    for (const pending of this.pending.values()) { clearTimeout(pending.timer); pending.reject(error) }
+    for (const pending of this.pending.values()) {
+      clearTimeout(pending.timer)
+      pending.reject(error)
+    }
     this.pending.clear()
-    if (!this.stopped && this.ready) { this.ready = false; this.onFailure(error) }
+    if (!this.stopped && this.ready) {
+      this.ready = false
+      this.onFailure(error)
+    }
   }
 
   private async request(command: string, data: Record<string, unknown> = {}): Promise<unknown> {
     if (this.stopped || !this.ready || !this.process?.stdin.writable) throw new Error('Desktop helper is unavailable.')
     const id = ++this.sequence
     const reply = this.waitFor(id, 5000)
-    this.process.stdin.write(JSON.stringify({ id, command, ...data }) + '\n', error => { if (error) this.fail(error) })
+    this.process.stdin.write(JSON.stringify({ id, command, ...data }) + '\n', error => {
+      if (error) this.fail(error)
+    })
     return reply
   }
 
-  attach(bounds: Rectangle) { return this.request('attach', { ...bounds }) }
+  attach(bounds: Rectangle) {
+    return this.request('attach', { ...bounds })
+  }
   attachControl(handle: Buffer, bounds: Rectangle) {
     const hwnd = handle.length === 8 ? handle.readBigUInt64LE().toString() : handle.readUInt32LE().toString()
     return this.request('attach-control', { handle: hwnd, ...bounds })
   }
-  resizeControl(bounds: Rectangle) { return this.request('resize-control', { ...bounds }) }
-  resize(bounds: Rectangle) { return this.request('resize', { ...bounds }) }
-  setVisible(visible: boolean) { return this.request('visible', { visible }) }
-  showDesktopView() { return this.request('show-desktop') }
-  async isAttached() { return await this.request('status') === true }
+  resizeControl(bounds: Rectangle) {
+    return this.request('resize-control', { ...bounds })
+  }
+  resize(bounds: Rectangle) {
+    return this.request('resize', { ...bounds })
+  }
+  setVisible(visible: boolean) {
+    return this.request('visible', { visible })
+  }
+  showDesktopView() {
+    return this.request('show-desktop')
+  }
+  async isAttached() {
+    return (await this.request('status')) === true
+  }
 
   async stop(): Promise<void> {
     if (this.stopped) return
@@ -103,8 +154,14 @@ export class DesktopHost {
     const child = this.process
     if (!child || child.exitCode !== null || child.signalCode !== null) return
     await new Promise<void>(resolve => {
-      const timeout = setTimeout(() => { child.kill(); resolve() }, 1500)
-      child.once('exit', () => { clearTimeout(timeout); resolve() })
+      const timeout = setTimeout(() => {
+        child.kill()
+        resolve()
+      }, 1500)
+      child.once('exit', () => {
+        clearTimeout(timeout)
+        resolve()
+      })
       child.stdin.end() // EOF lets the helper detach only our window and exit.
     })
   }

@@ -4,19 +4,30 @@ import { identifyImportLink, importLinkInputError } from '../src/shared/import-l
 import { CalendarImportError, calendarErrorMessage } from '../src/main/calendar-errors.ts'
 
 test('address validation distinguishes typos, incomplete links and unsupported schemes without echoing input', () => {
-  for (const value of ['https://school.example/calendar', 'webcal://school.example/feed.ics', ' https://school.example/export?type=pdf ']) {
-    assert.equal(importLinkInputError(value), ''); assert.ok(identifyImportLink(value))
+  for (const value of [
+    'https://school.example/calendar',
+    'webcal://school.example/feed.ics',
+    ' https://school.example/export?type=pdf '
+  ]) {
+    assert.equal(importLinkInputError(value), '')
+    assert.ok(identifyImportLink(value))
   }
   for (const [value, reason] of [
-    ['', /请先粘贴/], ['不是链接', /格式不正确/], ['https://', /格式不正确/],
-    ['https:school.example', /格式不正确/], ['school.example/calendar.ics', /链接不完整/],
+    ['', /请先粘贴/],
+    ['不是链接', /格式不正确/],
+    ['https://', /格式不正确/],
+    ['https:school.example', /格式不正确/],
+    ['school.example/calendar.ics', /链接不完整/],
     ['https://school.example/a https://school.example/b', /空格或换行/],
-    ['http://school.example/', /不支持 HTTP/], ['ftp://school.example/calendar.ics', /不支持这种链接/],
-    ['file:///private/calendar.ics', /不支持这种链接/], ['https://user:secret@school.example/', /账号或密码/],
-    ['https://school.example/' + 'a'.repeat(8192), /链接过长/],
+    ['http://school.example/', /不支持 HTTP/],
+    ['ftp://school.example/calendar.ics', /不支持这种链接/],
+    ['file:///private/calendar.ics', /不支持这种链接/],
+    ['https://user:secret@school.example/', /账号或密码/],
+    ['https://school.example/' + 'a'.repeat(8192), /链接过长/]
   ]) {
     const error = importLinkInputError(value)
-    assert.match(error, reason); assert.equal(identifyImportLink(value), null)
+    assert.match(error, reason)
+    assert.equal(identifyImportLink(value), null)
     assert.ok(!error.includes('secret'))
   }
 })

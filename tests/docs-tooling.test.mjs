@@ -23,7 +23,11 @@ test('claiming appends one open row and names the branch and record', () => {
   assert.equal(result.id, 'DW-014')
   assert.equal(result.branch, 'dw-014-split-files')
   assert.equal(result.record, 'docs/progress/2026-12-17-dw-014-split-files.md')
-  assert.ok(result.text.endsWith('| DW-014 | 2026-12-17 | Split files | dw-014-split-files | 2026-12-17-dw-014-split-files.md | open |\n'))
+  assert.ok(
+    result.text.endsWith(
+      '| DW-014 | 2026-12-17 | Split files | dw-014-split-files | 2026-12-17-dw-014-split-files.md | open |\n'
+    )
+  )
   assert.equal(nextId(result.text), 'DW-015')
 })
 
@@ -41,7 +45,7 @@ test('record names must match the index', () => {
 })
 
 test('only relative links outside code are checked', () => {
-  const text = 'See [ADR](../architecture/0001-x.md#why), [site](https://example.com), [top](#a).\n`[not](a.md)`\n```\n[nor](b.md)\n```'
+  const text =
+    'See [ADR](../architecture/0001-x.md#why), [site](https://example.com), [top](#a).\n`[not](a.md)`\n```\n[nor](b.md)\n```'
   assert.deepEqual(relativeLinks(text), ['../architecture/0001-x.md'])
 })
-

@@ -29,7 +29,7 @@ export function rendererCspDirectives({ devServerOrigin }: RendererCspOptions = 
     'font-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'none'"],
-    'form-action': ["'none'"],
+    'form-action': ["'none'"]
   }
   if (devServerOrigin) {
     const { protocol, host } = new URL(devServerOrigin)
@@ -43,5 +43,7 @@ export function rendererCspDirectives({ devServerOrigin }: RendererCspOptions = 
 }
 
 export function rendererCsp(options: RendererCspOptions = {}): string {
-  return Object.entries(rendererCspDirectives(options)).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ')
+  return Object.entries(rendererCspDirectives(options))
+    .map(([name, sources]) => `${name} ${sources.join(' ')}`)
+    .join('; ')
 }

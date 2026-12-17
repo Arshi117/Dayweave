@@ -46,4 +46,3 @@ mac:
     - target: zip
       arch: [arm64, x64]
 publish: null
-

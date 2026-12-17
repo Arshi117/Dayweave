@@ -38,12 +38,20 @@ test('every renderer request has exactly one main-process registration and a pre
 
 test('every push event is emitted by main and subscribed by preload', () => {
   for (const key of Object.keys(IpcEvent)) {
-    assert.match(main, new RegExp('(webContents\\.send|publish)\\(IpcEvent\\.' + key + '\\b'), 'main emits IpcEvent.' + key)
+    assert.match(
+      main,
+      new RegExp('(webContents\\.send|publish)\\(IpcEvent\\.' + key + '\\b'),
+      'main emits IpcEvent.' + key
+    )
     assert.ok(preload.includes('subscribe(IpcEvent.' + key), 'preload subscribes IpcEvent.' + key)
   }
 })
 
 test('main never registers raw ipcMain listeners outside the guarded helpers', () => {
-  assert.equal(read('src/main/ipc-routes.ts').match(/ipcMain\.(handle|on)\(/g)?.length, 2, 'only handle() and listen() call ipcMain directly')
+  assert.equal(
+    read('src/main/ipc-routes.ts').match(/ipcMain\.(handle|on)\(/g)?.length,
+    2,
+    'only handle() and listen() call ipcMain directly'
+  )
   assert.equal(main.match(/ipcMain\.(handle|on)\(/g)?.length, 2, 'no other main file registers channels')
 })

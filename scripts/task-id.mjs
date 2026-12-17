@@ -12,10 +12,16 @@ const ROW = /^\|\s*DW-(\d{3,})\s*\|/
 
 /** Task numbers listed in the index, in file order. */
 export function listedIds(text) {
-  return text.split(/\r?\n/).map(line => ROW.exec(line)).filter(Boolean).map(match => Number(match[1]))
+  return text
+    .split(/\r?\n/)
+    .map(line => ROW.exec(line))
+    .filter(Boolean)
+    .map(match => Number(match[1]))
 }
 
-export function formatId(number) { return 'DW-' + String(number).padStart(3, '0') }
+export function formatId(number) {
+  return 'DW-' + String(number).padStart(3, '0')
+}
 
 export function nextId(text) {
   const ids = listedIds(text)
@@ -26,7 +32,8 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** Returns the index text with one new row, and the paths the task should use. */
 export function claim(text, { title, slug, date, branch }) {
-  if (!title || /[|\r\n]/.test(title) || title.length > 100) throw new Error('title must be 1-100 characters without | or line breaks')
+  if (!title || /[|\r\n]/.test(title) || title.length > 100)
+    throw new Error('title must be 1-100 characters without | or line breaks')
   if (!SLUG.test(slug || '') || slug.length > 60) throw new Error('slug must be lowercase words joined by -')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('date must be YYYY-MM-DD')
   const id = nextId(text)
@@ -45,15 +52,28 @@ function argument(args, name) {
 
 function main(args) {
   const text = readFileSync(INDEX_PATH, 'utf8')
-  if (args[0] === 'next') { console.log(nextId(text)); return }
+  if (args[0] === 'next') {
+    console.log(nextId(text))
+    return
+  }
   if (args[0] !== 'claim') throw new Error('usage: task-id.mjs next | claim --title "..." --slug ... [--branch ...]')
   const today = new Date().toLocaleDateString('sv-SE')
-  const result = claim(text, { title: argument(args, 'title'), slug: argument(args, 'slug'), branch: argument(args, 'branch'), date: today })
+  const result = claim(text, {
+    title: argument(args, 'title'),
+    slug: argument(args, 'slug'),
+    branch: argument(args, 'branch'),
+    date: today
+  })
   writeFileSync(INDEX_PATH + '.tmp', result.text)
   renameSync(INDEX_PATH + '.tmp', INDEX_PATH)
   console.log(`${result.id}\nbranch: ${result.branch}\nrecord: ${result.record}`)
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  try { main(process.argv.slice(2)) } catch (error) { console.error(error.message); process.exit(1) }
+  try {
+    main(process.argv.slice(2))
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
 }

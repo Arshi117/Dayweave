@@ -36,14 +36,21 @@ export function indexProblems(indexText, recordNames) {
   }
   for (const name of recordNames) {
     const match = RECORD.exec(name)
-    if (!match) { problems.push(`progress record name ${name} is not YYYY-MM-DD-dw-NNN-<slug>.md`); continue }
+    if (!match) {
+      problems.push(`progress record name ${name} is not YYYY-MM-DD-dw-NNN-<slug>.md`)
+      continue
+    }
     if (!seen.has(Number(match[2]))) problems.push(`progress record ${name} has no row in task-index.md`)
     if (!indexText.includes(name)) problems.push(`task-index.md does not link ${name}`)
   }
   return problems
 }
 
-function lineCount(path) { return readFileSync(path, 'utf8').split(/\r?\n/).filter((line, index, all) => index < all.length - 1 || line).length }
+function lineCount(path) {
+  return readFileSync(path, 'utf8')
+    .split(/\r?\n/)
+    .filter((line, index, all) => index < all.length - 1 || line).length
+}
 
 function markdownFiles(directory, skip) {
   const out = []
@@ -61,10 +68,12 @@ export function checkRepository(root = ROOT) {
   const at = path => join(root, path)
   if (lineCount(at('AGENTS.md')) > LIMITS.agents) problems.push(`AGENTS.md is over ${LIMITS.agents} lines`)
   const claude = readFileSync(at('CLAUDE.md'), 'utf8')
-  if (lineCount(at('CLAUDE.md')) > LIMITS.claude || !claude.includes('@AGENTS.md')) problems.push('CLAUDE.md must stay a thin pointer to @AGENTS.md')
+  if (lineCount(at('CLAUDE.md')) > LIMITS.claude || !claude.includes('@AGENTS.md'))
+    problems.push('CLAUDE.md must stay a thin pointer to @AGENTS.md')
   const profile = at('docs/agents/project-profile.md')
   if (lineCount(profile) > LIMITS.profile) problems.push(`project-profile.md is over ${LIMITS.profile} lines`)
-  if (!/^verified: [0-9a-f]{7,} \(\d{4}-\d{2}-\d{2}\)$/m.test(readFileSync(profile, 'utf8'))) problems.push('project-profile.md needs a "verified: <commit> (YYYY-MM-DD)" line')
+  if (!/^verified: [0-9a-f]{7,} \(\d{4}-\d{2}-\d{2}\)$/m.test(readFileSync(profile, 'utf8')))
+    problems.push('project-profile.md needs a "verified: <commit> (YYYY-MM-DD)" line')
 
   const records = readdirSync(at('docs/progress')).filter(name => /^\d{4}-/.test(name))
   problems.push(...indexProblems(readFileSync(at('docs/progress/task-index.md'), 'utf8'), records))
@@ -79,7 +88,10 @@ export function checkRepository(root = ROOT) {
     if (!adrIndex.includes(name)) problems.push(`docs/architecture/README.md does not list ${name}`)
   }
 
-  const files = [...['AGENTS.md', 'README.md', 'CHANGELOG.md'].map(at), ...markdownFiles(at('docs'), [join('docs', 'evidence')])]
+  const files = [
+    ...['AGENTS.md', 'README.md', 'CHANGELOG.md'].map(at),
+    ...markdownFiles(at('docs'), [join('docs', 'evidence')])
+  ]
   for (const file of files) {
     for (const link of relativeLinks(readFileSync(file, 'utf8'))) {
       if (!link) continue
@@ -91,6 +103,9 @@ export function checkRepository(root = ROOT) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const problems = checkRepository()
-  if (problems.length) { console.error('docs check failed:\n- ' + problems.join('\n- ')); process.exit(1) }
+  if (problems.length) {
+    console.error('docs check failed:\n- ' + problems.join('\n- '))
+    process.exit(1)
+  }
   console.log('docs check passed')
 }

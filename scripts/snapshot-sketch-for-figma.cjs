@@ -9,11 +9,21 @@ const { join } = require('node:path')
 const [out, theme, url] = process.argv.slice(2)
 app.commandLine.appendSwitch('user-data-dir', mkdtempSync(join(tmpdir(), 'dw-snap-')))
 app.on('window-all-closed', () => {})
-app.whenReady().then(async () => {
-  const win = new BrowserWindow({ width: 1360, height: 1000, show: true, opacity: 0, focusable: false, skipTaskbar: true })
-  await win.loadURL(url + '?demo=' + theme)
-  await new Promise(r => setTimeout(r, 1500))
-  const html = await win.webContents.executeJavaScript(`(async () => {
+app
+  .whenReady()
+  .then(async () => {
+    const win = new BrowserWindow({
+      width: 1360,
+      height: 1000,
+      show: true,
+      opacity: 0,
+      focusable: false,
+      skipTaskbar: true
+    })
+    await win.loadURL(url + '?demo=' + theme)
+    await new Promise(r => setTimeout(r, 1500))
+    const html = await win.webContents.executeJavaScript(
+      `(async () => {
     // Close the popover's transition and other motion so the frozen state is final.
     document.querySelectorAll('*').forEach(el => { el.style.transition = 'none'; el.style.animation = 'none' })
     // Flip card: show front and back side by side, flat (Figma has no 3D flip).
@@ -49,8 +59,14 @@ app.whenReady().then(async () => {
     document.querySelector('.top')?.remove()
     document.querySelectorAll('.controls').forEach(c => c.remove())
     return '<!doctype html>\\n' + document.documentElement.outerHTML
-  })()`, true)
-  writeFileSync(out, html)
-  console.log('written', out, html.length)
-  app.exit(0)
-}).catch(e => { console.error(e); app.exit(1) })
+  })()`,
+      true
+    )
+    writeFileSync(out, html)
+    console.log('written', out, html.length)
+    app.exit(0)
+  })
+  .catch(e => {
+    console.error(e)
+    app.exit(1)
+  })

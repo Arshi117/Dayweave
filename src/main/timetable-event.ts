@@ -12,5 +12,10 @@ export function timetableEventDetails(summary: unknown, descriptionValue: unknow
   const firstLine = description.split('\n', 1)[0]
   const course = /^([A-Z]{2,6}\d{3,6})(?:_[A-Z0-9-]+){2,}\s*,\s*([^,\n]{1,60})\s*,\s*([^,\n]{1,30})$/i.exec(firstLine)
   const title = course ? course[1].toUpperCase() + ' · ' + course[2].trim() + ' ' + course[3].trim() : sourceTitle
-  return { title, sourceTitle: title !== sourceTitle ? sourceTitle : undefined, description: description || undefined, location: location || undefined }
+  return {
+    title,
+    sourceTitle: title !== sourceTitle ? sourceTitle : undefined,
+    description: description || undefined,
+    location: location || undefined
+  }
 }

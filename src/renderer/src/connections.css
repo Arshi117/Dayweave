@@ -1,61 +1,323 @@
 /* DW-006 (S3): connections as one list with in-place rows and one sheet.
    While a sheet is open its own "完成" is the only way back, so the panel's hides. */
-.focus-shell .focus-details:has(.connection-sheet) .focus-settings-done { display: none; }
-.focus-shell .focus-details.is-connections { min-height: 400px; scrollbar-gutter: stable; }
-.focus-shell .focus-details-header > .focus-settings-done { width: auto; white-space: nowrap; height: 24px; margin-left: 4px; padding: 0 9px; border: 0; border-radius: 7px; background: var(--dw-hover); color: var(--dw-text); font-size: 11px; cursor: pointer; }
-.focus-shell .focus-details-header > .focus-settings-done:hover { background: color-mix(in srgb, var(--dw-hover) 70%, var(--dw-accent) 18%); }
+.focus-shell .focus-details:has(.connection-sheet) .focus-settings-done {
+  display: none;
+}
+.focus-shell .focus-details.is-connections {
+  min-height: 400px;
+  scrollbar-gutter: stable;
+}
+.focus-shell .focus-details-header > .focus-settings-done {
+  width: auto;
+  white-space: nowrap;
+  height: 24px;
+  margin-left: 4px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--dw-hover);
+  color: var(--dw-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+.focus-shell .focus-details-header > .focus-settings-done:hover {
+  background: color-mix(in srgb, var(--dw-hover) 70%, var(--dw-accent) 18%);
+}
 
-.focus-shell .import-connections .unified-import-input { position: relative; align-items: stretch; }
-.focus-shell .connection-add { position: relative; display: flex; }
-.focus-shell .connection-add-trigger { display: grid; place-items: center; width: 34px; padding: 0; border: 1px solid var(--dw-line); border-radius: 8px; background: var(--dw-tint); color: var(--dw-text); cursor: pointer; }
-.focus-shell .connection-add-trigger:hover, .focus-shell .connection-add-trigger[aria-expanded='true'] { background: var(--dw-hover); }
-.focus-shell .connection-add-trigger:disabled { opacity: .4; cursor: default; }
-.focus-shell .connection-add-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; min-width: 172px; padding: 5px; border: 1px solid var(--dw-line); border-radius: 11px; background: var(--dw-raised); box-shadow: 0 10px 28px #0000002a; animation: dw-pop .14s ease-out; }
-.focus-shell .connection-add-menu button { padding: 8px 10px; border: 0; border-radius: 7px; background: none; color: var(--dw-text); font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
-.focus-shell .connection-add-menu button:hover { background: var(--dw-hover); }
+.focus-shell .import-connections .unified-import-input {
+  position: relative;
+  align-items: stretch;
+}
+.focus-shell .connection-add {
+  position: relative;
+  display: flex;
+}
+.focus-shell .connection-add-trigger {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+  border: 1px solid var(--dw-line);
+  border-radius: 8px;
+  background: var(--dw-tint);
+  color: var(--dw-text);
+  cursor: pointer;
+}
+.focus-shell .connection-add-trigger:hover,
+.focus-shell .connection-add-trigger[aria-expanded='true'] {
+  background: var(--dw-hover);
+}
+.focus-shell .connection-add-trigger:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.focus-shell .connection-add-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 172px;
+  padding: 5px;
+  border: 1px solid var(--dw-line);
+  border-radius: 11px;
+  background: var(--dw-raised);
+  box-shadow: 0 10px 28px #0000002a;
+  animation: dw-pop 0.14s ease-out;
+}
+.focus-shell .connection-add-menu button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--dw-text);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.focus-shell .connection-add-menu button:hover {
+  background: var(--dw-hover);
+}
 
-.focus-shell .import-connections p.unified-import-summary { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin: 16px 0 6px; padding: 0; border: 0; background: none; color: var(--dw-muted); font-size: 11px; }
-.focus-shell .unified-import-summary i { width: 5px; height: 5px; border-radius: 50%; background: var(--dw-line); }
-.focus-shell .unified-import-summary i.is-connected { background: var(--dw-green); }
-.focus-shell .unified-source-list { display: flex; flex-direction: column; gap: 3px; }
-.focus-shell .unified-source-row { border-radius: 10px; transition: background .14s ease; }
-.focus-shell .unified-source-row.is-open { background: var(--dw-tint); }
-.focus-shell .unified-source-toggle { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: var(--dw-text); text-align: left; cursor: pointer; }
-.focus-shell .unified-source-toggle:hover { background: var(--dw-hover); }
-.focus-shell .unified-source-toggle strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; }
-.focus-shell .unified-source-toggle small { display: flex; align-items: center; gap: 3px; flex-shrink: 0; margin: 0; color: var(--dw-muted); font-size: 10px; }
-.focus-shell .unified-source-row.has-error .unified-source-toggle small { color: var(--dw-warning); }
-.focus-shell .source-chip { flex-shrink: 0; width: 9px; height: 9px; border-radius: 3px; background: var(--dw-accent); opacity: .75; }
-.focus-shell .source-chip[data-kind='google'] { background: var(--dw-green); }
-.focus-shell .source-chip[data-kind='microsoft'] { background: color-mix(in srgb, var(--dw-accent) 50%, #6d8fd0); }
-.focus-shell .source-chip[data-kind='file'] { background: var(--dw-warning); }
-.focus-shell .source-chevron { flex-shrink: 0; color: var(--dw-muted); transition: transform .16s ease; }
-.focus-shell .unified-source-row.is-open .source-chevron { transform: rotate(180deg); }
-.focus-shell .unified-source-detail { display: flex; flex-direction: column; padding: 0 10px 8px 26px; animation: dw-pop .14s ease-out; }
-.focus-shell .source-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; color: var(--dw-text); font-size: 11px; }
-.focus-shell .source-setting > span { min-width: 0; overflow-wrap: anywhere; }
-.focus-shell .source-setting.has-error > span { color: var(--dw-warning); }
-.focus-shell .source-hint { color: var(--dw-muted); font-size: 10px; }
-.focus-shell .source-link { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--dw-muted); font-size: 11px; cursor: pointer; }
-.focus-shell .source-link:hover { background: var(--dw-hover); color: var(--dw-text); }
-.focus-shell .source-link.is-danger:hover { color: var(--dw-warning); }
-.focus-shell .source-link:disabled, .focus-shell .source-switch:disabled { opacity: .45; cursor: default; }
-.focus-shell .focus-settings p.source-warning { margin: 2px 0 6px; font-size: 10px; color: var(--dw-muted); }
-.focus-shell .source-switch { position: relative; flex-shrink: 0; width: 28px; height: 16px; padding: 0; border: 0; border-radius: 8px; background: var(--dw-line); cursor: pointer; transition: background .16s ease; }
-.focus-shell .source-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--dw-raised); box-shadow: 0 1px 2px #0003; transition: transform .16s ease; }
-.focus-shell .source-switch[aria-checked='true'] { background: var(--dw-accent); }
-.focus-shell .source-switch[aria-checked='true']::after { transform: translateX(12px); }
-.focus-shell .unified-source-row .source-name-editor { margin: 0; padding: 6px 8px; }
-.focus-shell .focus-settings p.unified-source-empty { margin: 6px 0; color: var(--dw-muted); font-size: 11px; }
+.focus-shell .import-connections p.unified-import-summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 16px 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dw-muted);
+  font-size: 11px;
+}
+.focus-shell .unified-import-summary i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dw-line);
+}
+.focus-shell .unified-import-summary i.is-connected {
+  background: var(--dw-green);
+}
+.focus-shell .unified-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.focus-shell .unified-source-row {
+  border-radius: 10px;
+  transition: background 0.14s ease;
+}
+.focus-shell .unified-source-row.is-open {
+  background: var(--dw-tint);
+}
+.focus-shell .unified-source-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--dw-text);
+  text-align: left;
+  cursor: pointer;
+}
+.focus-shell .unified-source-toggle:hover {
+  background: var(--dw-hover);
+}
+.focus-shell .unified-source-toggle strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+.focus-shell .unified-source-toggle small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--dw-muted);
+  font-size: 10px;
+}
+.focus-shell .unified-source-row.has-error .unified-source-toggle small {
+  color: var(--dw-warning);
+}
+.focus-shell .source-chip {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--dw-accent);
+  opacity: 0.75;
+}
+.focus-shell .source-chip[data-kind='google'] {
+  background: var(--dw-green);
+}
+.focus-shell .source-chip[data-kind='microsoft'] {
+  background: color-mix(in srgb, var(--dw-accent) 50%, #6d8fd0);
+}
+.focus-shell .source-chip[data-kind='file'] {
+  background: var(--dw-warning);
+}
+.focus-shell .source-chevron {
+  flex-shrink: 0;
+  color: var(--dw-muted);
+  transition: transform 0.16s ease;
+}
+.focus-shell .unified-source-row.is-open .source-chevron {
+  transform: rotate(180deg);
+}
+.focus-shell .unified-source-detail {
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 8px 26px;
+  animation: dw-pop 0.14s ease-out;
+}
+.focus-shell .source-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  color: var(--dw-text);
+  font-size: 11px;
+}
+.focus-shell .source-setting > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.focus-shell .source-setting.has-error > span {
+  color: var(--dw-warning);
+}
+.focus-shell .source-hint {
+  color: var(--dw-muted);
+  font-size: 10px;
+}
+.focus-shell .source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dw-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.focus-shell .source-link:hover {
+  background: var(--dw-hover);
+  color: var(--dw-text);
+}
+.focus-shell .source-link.is-danger:hover {
+  color: var(--dw-warning);
+}
+.focus-shell .source-link:disabled,
+.focus-shell .source-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.focus-shell .focus-settings p.source-warning {
+  margin: 2px 0 6px;
+  font-size: 10px;
+  color: var(--dw-muted);
+}
+.focus-shell .source-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--dw-line);
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.focus-shell .source-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dw-raised);
+  box-shadow: 0 1px 2px #0003;
+  transition: transform 0.16s ease;
+}
+.focus-shell .source-switch[aria-checked='true'] {
+  background: var(--dw-accent);
+}
+.focus-shell .source-switch[aria-checked='true']::after {
+  transform: translateX(12px);
+}
+.focus-shell .unified-source-row .source-name-editor {
+  margin: 0;
+  padding: 6px 8px;
+}
+.focus-shell .focus-settings p.unified-source-empty {
+  margin: 6px 0;
+  color: var(--dw-muted);
+  font-size: 11px;
+}
 
-.focus-shell .connection-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 10px; }
-.focus-shell .connection-sheet-header strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dw-text); font-size: 13px; font-weight: 500; }
-.focus-shell .connection-sheet-close { flex-shrink: 0; height: 24px; padding: 0 9px; border: 0; border-radius: 7px; background: var(--dw-hover); color: var(--dw-text); font-size: 11px; white-space: nowrap; cursor: pointer; }
-.focus-shell .connection-sheet-close:hover { background: color-mix(in srgb, var(--dw-hover) 70%, var(--dw-accent) 18%); }
-.focus-shell .connection-sheet-close:disabled { opacity: .45; cursor: default; }
-.focus-shell .connection-sheet :is(.google-connection,.task-connection) { padding-top: 0; border: 0; }
+.focus-shell .connection-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 10px;
+}
+.focus-shell .connection-sheet-header strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dw-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.focus-shell .connection-sheet-close {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--dw-hover);
+  color: var(--dw-text);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.focus-shell .connection-sheet-close:hover {
+  background: color-mix(in srgb, var(--dw-hover) 70%, var(--dw-accent) 18%);
+}
+.focus-shell .connection-sheet-close:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.focus-shell .connection-sheet :is(.google-connection, .task-connection) {
+  padding-top: 0;
+  border: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .focus-shell :is(.connection-add-menu,.unified-source-detail) { animation: none; }
-  .focus-shell :is(.source-switch,.source-switch::after,.source-chevron,.unified-source-row) { transition: none; }
+  .focus-shell :is(.connection-add-menu, .unified-source-detail) {
+    animation: none;
+  }
+  .focus-shell :is(.source-switch, .source-switch::after, .source-chevron, .unified-source-row) {
+    transition: none;
+  }
 }

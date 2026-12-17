@@ -9,7 +9,10 @@ const { join, resolve } = require('node:path')
 const assert = require('node:assert/strict')
 const directory = mkdtempSync(join(tmpdir(), 'dayweave-csp-'))
 app.commandLine.appendSwitch('user-data-dir', directory)
-const timeout = setTimeout(() => { console.error('CSP probe timed out'); app.exit(1) }, 30000)
+const timeout = setTimeout(() => {
+  console.error('CSP probe timed out')
+  app.exit(1)
+}, 30000)
 const probe = `(async () => {
   const result = {}
   const violations = []
@@ -36,7 +39,9 @@ const probe = `(async () => {
   return result
 })()`
 app.on('browser-window-created', (_, win) => {
-  win.setFocusable(false); win.setIgnoreMouseEvents(true); win.setOpacity(0)
+  win.setFocusable(false)
+  win.setIgnoreMouseEvents(true)
+  win.setOpacity(0)
   win.webContents.once('did-finish-load', async () => {
     try {
       const result = await win.webContents.executeJavaScript(probe, true)
@@ -52,13 +57,20 @@ app.on('browser-window-created', (_, win) => {
       assert.deepEqual(result.blobWorker, { wasm: 'allowed', fetch: 'allowed' })
       assert.deepEqual(result.violations, ['connect-src', 'script-src', 'script-src', 'script-src-elem'])
       await new Promise(done => setTimeout(done, 300))
-      const logged = readFileSync(join(directory, 'logs', 'main.log'), 'utf8').split('\n').filter(line => line.includes('"renderer.console"'))
+      const logged = readFileSync(join(directory, 'logs', 'main.log'), 'utf8')
+        .split('\n')
+        .filter(line => line.includes('"renderer.console"'))
       const refusals = logged.filter(line => line.includes('Content Security Policy'))
       assert.ok(refusals.length >= 3, 'CSP refusals must reach main.log')
       assert.equal(logged.filter(line => line.includes('Insecure Content-Security-Policy')).length, 0)
       console.log(JSON.stringify({ passed: true, directory, result, loggedRefusals: refusals.length }))
-      clearTimeout(timeout); app.exit(0)
-    } catch (error) { console.error(error); clearTimeout(timeout); app.exit(1) }
+      clearTimeout(timeout)
+      app.exit(0)
+    } catch (error) {
+      console.error(error)
+      clearTimeout(timeout)
+      app.exit(1)
+    }
   })
 })
 require(resolve(__dirname, '../out/main/index.js'))

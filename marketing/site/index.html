@@ -1,94 +1,223 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fa">
-  <meta name="description" content="Dayweave，把日程和待办放在眼前的轻巧悬浮条。在网页里直接试用，再下载 Windows 或 Mac 版。">
-  <meta property="og:title" content="Dayweave · 把此刻，留在眼前。">
-  <meta property="og:description" content="一条轻巧的悬浮条，装下当下的安排。先在这里，亲手试一试。">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://arshi117.github.io/Dayweave/">
-  <link rel="canonical" href="https://arshi117.github.io/Dayweave/">
-  <link rel="icon" href="assets/icon.png">
-  <link rel="stylesheet" href="style.css">
-  <title>Dayweave · 把此刻，留在眼前。</title>
-</head>
-<body>
-  <a class="skip" href="#main">跳到正文</a>
-  <header class="site-header wrap">
-    <a class="brand" href="#" aria-label="Dayweave 首页"><img src="assets/icon.png" width="34" height="34" alt=""><span>Dayweave</span></a>
-    <nav aria-label="主导航"><a href="#try">在线试用</a><a href="#connect">连接来源</a><button class="nav-download" data-download>下载 <span aria-hidden="true">↗</span></button></nav>
-  </header>
-  <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <h1 id="hero-title">把此刻，<br>留在眼前。</h1>
-      <p class="hero-description">日程、待办，一条就好。<br>少一点来回切换，多一点专心。</p>
-      <div class="hero-actions"><button class="button primary" data-download>下载 Dayweave <span aria-hidden="true">↗</span></button><a class="button quiet" href="#try">先试试看 <span aria-hidden="true">↓</span></a></div>
-    </section>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <meta
+      name="description"
+      content="Dayweave，把日程和待办放在眼前的轻巧悬浮条。在网页里直接试用，再下载 Windows 或 Mac 版。"
+    />
+    <meta property="og:title" content="Dayweave · 把此刻，留在眼前。" />
+    <meta property="og:description" content="一条轻巧的悬浮条，装下当下的安排。先在这里，亲手试一试。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://arshi117.github.io/Dayweave/" />
+    <link rel="canonical" href="https://arshi117.github.io/Dayweave/" />
+    <link rel="icon" href="assets/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Dayweave · 把此刻，留在眼前。</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <header class="site-header wrap">
+      <a class="brand" href="#" aria-label="Dayweave 首页"
+        ><img src="assets/icon.png" width="34" height="34" alt="" /><span>Dayweave</span></a
+      >
+      <nav aria-label="主导航">
+        <a href="#try">在线试用</a><a href="#connect">连接来源</a
+        ><button class="nav-download" data-download>下载 <span aria-hidden="true">↗</span></button>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <h1 id="hero-title">把此刻，<br />留在眼前。</h1>
+        <p class="hero-description">日程、待办，一条就好。<br />少一点来回切换，多一点专心。</p>
+        <div class="hero-actions">
+          <button class="button primary" data-download>下载 Dayweave <span aria-hidden="true">↗</span></button
+          ><a class="button quiet" href="#try">先试试看 <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
 
-    <section class="try-section wrap" id="try" aria-labelledby="try-title">
-      <div class="try-layout">
-        <aside class="trial-guide">
-          <h2 id="try-title">亲手试一下。</h2>
-          <p class="guide-intro" id="guide-intro">按住移动，拉边缘调长度。<br>点一下翻到背面。</p>
-          <div class="experience-list" role="group" aria-label="选择试用内容">
-            <button data-experience="focus" aria-pressed="true"><span>当前安排</span><small>点一下小条，翻到背面看详情</small></button>
-            <button data-experience="calendar" aria-pressed="false"><span>展开日历</span><small>看一周安排，把待办拖进时段</small></button>
-            <button data-experience="appearance" aria-pressed="false"><span>切换外观</span><small>在“更多”里选一个颜色</small></button>
-            <button data-experience="connections" aria-pressed="false"><span>连接与导入</span><small>所有来源在一个列表里</small></button>
-            <button data-experience="resize" aria-pressed="false"><span id="resize-label">调整长度</span><small id="resize-guide">靠近左右边缘，出现亮光后拖动</small></button>
-            <button data-experience="floating" aria-pressed="false" hidden><span>桌面悬浮条</span><small>按住小条，在桌面自由移动</small></button>
-            <button data-experience="dock" aria-pressed="false"><span><span id="dock-label">底部任务栏</span> <i id="dock-arrow" aria-hidden="true">↔</i></span><small id="dock-guide">拖入底部停靠，左右滑动调整位置</small></button>
-          </div>
-          <button class="reset-button" id="reset-demo" aria-label="重置试用示例">↻ 重新开始</button>
-        </aside>
-        <div class="trial-stage">
-          <div class="platform-toolbar">
-            <div class="platform-switch" role="radiogroup" aria-label="选择体验系统" data-platform="windows">
-              <span class="platform-thumb" aria-hidden="true"></span>
-              <label><input class="sr-only" type="radio" name="demo-platform" value="windows" checked><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z" fill="currentColor"/></svg>Windows</span></label>
-              <label><input class="sr-only" type="radio" name="demo-platform" value="mac"><span><svg viewBox="0 0 18 16" aria-hidden="true"><rect x="3" y="1" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 13h16l-1 2H2z" fill="currentColor"/></svg>Mac</span></label>
+      <section class="try-section wrap" id="try" aria-labelledby="try-title">
+        <div class="try-layout">
+          <aside class="trial-guide">
+            <h2 id="try-title">亲手试一下。</h2>
+            <p class="guide-intro" id="guide-intro">按住移动，拉边缘调长度。<br />点一下翻到背面。</p>
+            <div class="experience-list" role="group" aria-label="选择试用内容">
+              <button data-experience="focus" aria-pressed="true">
+                <span>当前安排</span><small>点一下小条，翻到背面看详情</small>
+              </button>
+              <button data-experience="calendar" aria-pressed="false">
+                <span>展开日历</span><small>看一周安排，把待办拖进时段</small>
+              </button>
+              <button data-experience="appearance" aria-pressed="false">
+                <span>切换外观</span><small>在“更多”里选一个颜色</small>
+              </button>
+              <button data-experience="connections" aria-pressed="false">
+                <span>连接与导入</span><small>所有来源在一个列表里</small>
+              </button>
+              <button data-experience="resize" aria-pressed="false">
+                <span id="resize-label">调整长度</span><small id="resize-guide">靠近左右边缘，出现亮光后拖动</small>
+              </button>
+              <button data-experience="floating" aria-pressed="false" hidden>
+                <span>桌面悬浮条</span><small>按住小条，在桌面自由移动</small>
+              </button>
+              <button data-experience="dock" aria-pressed="false">
+                <span><span id="dock-label">底部任务栏</span> <i id="dock-arrow" aria-hidden="true">↔</i></span
+                ><small id="dock-guide">拖入底部停靠，左右滑动调整位置</small>
+              </button>
             </div>
-          </div>
-        <div class="desktop-viewport" aria-label="Windows 模拟桌面，可横向滑动">
-          <div class="app-preview" id="desktop" data-platform="windows" data-view="focus" data-docked="false" aria-label="可拖动和停靠的 Windows 模拟桌面">
-            <div class="desktop-wallpaper" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span class="desktop-caption" id="desktop-caption">Windows 桌面 · 示例</span>
-            <div class="mac-menubar" id="mac-menubar" hidden>
-              <div class="mac-system-menu" aria-hidden="true"><svg class="mac-system-mark" width="12" height="16" viewBox="0 0 20 20"><path d="M10 4c0-2 1.5-3 3-3 0 1.8-1.1 3-3 3ZM9 6c-2-2-6-1-6 3 0 4 3 9 5 9 1 0 1-1 2-1s1 1 2 1c2 0 4-3 5-5-4-1-4-5-1-7-2-2-4-2-6 0Z" fill="currentColor"/></svg><strong>Finder</strong><span>文件</span><span>编辑</span><span>显示</span></div>
-              <div class="mac-menu-right"><button class="mac-tray-button" id="mac-tray-button" aria-label="展开当前安排" aria-expanded="false" aria-controls="product-demo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 15h11a17 17 0 0 1 0 34H19zM29 27a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3z" fill="currentColor" fill-rule="evenodd"/></svg><span id="mac-tray-title" class="mac-tray-title">Dayweave</span><span id="mac-tray-timer" hidden></span></button><time id="mac-clock"></time></div>
+            <button class="reset-button" id="reset-demo" aria-label="重置试用示例">↻ 重新开始</button>
+          </aside>
+          <div class="trial-stage">
+            <div class="platform-toolbar">
+              <div class="platform-switch" role="radiogroup" aria-label="选择体验系统" data-platform="windows">
+                <span class="platform-thumb" aria-hidden="true"></span>
+                <label
+                  ><input class="sr-only" type="radio" name="demo-platform" value="windows" checked /><span
+                    ><svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z" fill="currentColor" /></svg
+                    >Windows</span
+                  ></label
+                >
+                <label
+                  ><input class="sr-only" type="radio" name="demo-platform" value="mac" /><span
+                    ><svg viewBox="0 0 18 16" aria-hidden="true">
+                      <rect
+                        x="3"
+                        y="1"
+                        width="12"
+                        height="10"
+                        rx="1.5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.4"
+                      />
+                      <path d="M1 13h16l-1 2H2z" fill="currentColor" /></svg
+                    >Mac</span
+                  ></label
+                >
+              </div>
             </div>
-            <div class="mac-tray-menu" id="mac-tray-menu" role="group" aria-label="Dayweave 菜单" hidden>
-              <p>Dayweave</p><button data-mac-action="menu-bar" aria-pressed="true">顶部菜单栏</button><button data-mac-action="floating" aria-pressed="false">桌面悬浮条</button><hr><button data-mac-action="toggle">显示当前安排</button><button data-mac-action="calendar">展开日历 <kbd>⌘⌥D</kbd></button><button data-mac-action="connections">连接与导入</button>
+            <div class="desktop-viewport" aria-label="Windows 模拟桌面，可横向滑动">
+              <div
+                class="app-preview"
+                id="desktop"
+                data-platform="windows"
+                data-view="focus"
+                data-docked="false"
+                aria-label="可拖动和停靠的 Windows 模拟桌面"
+              >
+                <div class="desktop-wallpaper" aria-hidden="true"><i></i><i></i><i></i></div>
+                <span class="desktop-caption" id="desktop-caption">Windows 桌面 · 示例</span>
+                <div class="mac-menubar" id="mac-menubar" hidden>
+                  <div class="mac-system-menu" aria-hidden="true">
+                    <svg class="mac-system-mark" width="12" height="16" viewBox="0 0 20 20">
+                      <path
+                        d="M10 4c0-2 1.5-3 3-3 0 1.8-1.1 3-3 3ZM9 6c-2-2-6-1-6 3 0 4 3 9 5 9 1 0 1-1 2-1s1 1 2 1c2 0 4-3 5-5-4-1-4-5-1-7-2-2-4-2-6 0Z"
+                        fill="currentColor"
+                      /></svg
+                    ><strong>Finder</strong><span>文件</span><span>编辑</span><span>显示</span>
+                  </div>
+                  <div class="mac-menu-right">
+                    <button
+                      class="mac-tray-button"
+                      id="mac-tray-button"
+                      aria-label="展开当前安排"
+                      aria-expanded="false"
+                      aria-controls="product-demo"
+                    >
+                      <svg viewBox="0 0 64 64" aria-hidden="true">
+                        <path
+                          d="M19 15h11a17 17 0 0 1 0 34H19zM29 27a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3z"
+                          fill="currentColor"
+                          fill-rule="evenodd"
+                        /></svg
+                      ><span id="mac-tray-title" class="mac-tray-title">Dayweave</span
+                      ><span id="mac-tray-timer" hidden></span></button
+                    ><time id="mac-clock"></time>
+                  </div>
+                </div>
+                <div class="mac-tray-menu" id="mac-tray-menu" role="group" aria-label="Dayweave 菜单" hidden>
+                  <p>Dayweave</p>
+                  <button data-mac-action="menu-bar" aria-pressed="true">顶部菜单栏</button
+                  ><button data-mac-action="floating" aria-pressed="false">桌面悬浮条</button>
+                  <hr />
+                  <button data-mac-action="toggle">显示当前安排</button
+                  ><button data-mac-action="calendar">展开日历 <kbd>⌘⌥D</kbd></button
+                  ><button data-mac-action="connections">连接与导入</button>
+                </div>
+                <div class="dock-target" aria-hidden="true"><span>松开，停靠在这里</span></div>
+                <iframe
+                  id="product-demo"
+                  class="product-demo"
+                  src="product-demo/index.html?surface=focus"
+                  title="Dayweave 在线试用，使用示例日程"
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  referrerpolicy="same-origin"
+                ></iframe>
+                <div class="loading" id="demo-loading" role="status">正在准备小条…</div>
+                <div class="desktop-taskbar" aria-hidden="true">
+                  <div class="taskbar-apps">
+                    <span class="windows-icon"><i></i><i></i><i></i><i></i></span><span class="search-icon"></span
+                    ><span class="folder-icon"></span>
+                  </div>
+                  <div class="taskbar-time"><time id="desktop-clock">12:00</time><span id="desktop-date"></span></div>
+                </div>
+                <div class="mac-dock" id="mac-dock" aria-hidden="true" hidden>
+                  <span class="mac-dock-finder"><i></i></span><span class="mac-dock-safari"><i></i></span
+                  ><span class="mac-dock-calendar"><small>日历</small><b id="mac-dock-day">9</b></span
+                  ><span class="mac-dock-notes"><i></i></span><span class="mac-dock-divider"></span
+                  ><span class="mac-dock-trash"><i></i></span>
+                </div>
+              </div>
             </div>
-            <div class="dock-target" aria-hidden="true"><span>松开，停靠在这里</span></div>
-            <iframe id="product-demo" class="product-demo" src="product-demo/index.html?surface=focus" title="Dayweave 在线试用，使用示例日程" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="same-origin"></iframe>
-            <div class="loading" id="demo-loading" role="status">正在准备小条…</div>
-            <div class="desktop-taskbar" aria-hidden="true"><div class="taskbar-apps"><span class="windows-icon"><i></i><i></i><i></i><i></i></span><span class="search-icon"></span><span class="folder-icon"></span></div><div class="taskbar-time"><time id="desktop-clock">12:00</time><span id="desktop-date"></span></div></div>
-            <div class="mac-dock" id="mac-dock" aria-hidden="true" hidden><span class="mac-dock-finder"><i></i></span><span class="mac-dock-safari"><i></i></span><span class="mac-dock-calendar"><small>日历</small><b id="mac-dock-day">9</b></span><span class="mac-dock-notes"><i></i></span><span class="mac-dock-divider"></span><span class="mac-dock-trash"><i></i></span></div>
           </div>
         </div>
+        <p class="sr-only" id="demo-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="connect-section wrap" id="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title">沿用你的习惯。</h2>
+        <div class="source-list">
+          <span>Google 日历</span><span>Microsoft To Do</span><span>ICS / iCal 链接</span><span>ICS / PDF 文件</span>
         </div>
+        <button class="inline-button" id="try-connections">看看连接界面 <span aria-hidden="true">↗</span></button>
+      </section>
+
+      <section class="download-section wrap" id="download" aria-labelledby="download-title">
+        <img src="assets/icon.png" width="64" height="64" alt="" />
+        <h2 id="download-title">留一小块地方，<br />给眼前这一件事。</h2>
+        <button class="button primary" data-download>下载 Dayweave <span aria-hidden="true">↗</span></button>
+        <p>0.1.2 Beta · Windows & macOS</p>
+      </section>
+    </main>
+    <footer class="site-footer wrap">
+      <a class="brand" href="#"><img src="assets/icon.png" width="25" height="25" alt="" />Dayweave</a>
+      <div>
+        <a href="https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2" target="_blank" rel="noopener noreferrer"
+          >更新记录</a
+        ><a href="https://github.com/Arshi117/Dayweave" target="_blank" rel="noopener noreferrer">GitHub ↗</a
+        ><span>© 2026 Dayweave</span>
       </div>
-      <p class="sr-only" id="demo-status" role="status" aria-live="polite"></p>
-    </section>
+    </footer>
 
-    <section class="connect-section wrap" id="connect" aria-labelledby="connect-title">
-      <h2 id="connect-title">沿用你的习惯。</h2>
-      <div class="source-list"><span>Google 日历</span><span>Microsoft To Do</span><span>ICS / iCal 链接</span><span>ICS / PDF 文件</span></div>
-      <button class="inline-button" id="try-connections">看看连接界面 <span aria-hidden="true">↗</span></button>
-    </section>
-
-<section class="download-section wrap" id="download" aria-labelledby="download-title"><img src="assets/icon.png" width="64" height="64" alt=""><h2 id="download-title">留一小块地方，<br>给眼前这一件事。</h2><button class="button primary" data-download>下载 Dayweave <span aria-hidden="true">↗</span></button><p>0.1.2 Beta · Windows & macOS</p></section>
-  </main>
-  <footer class="site-footer wrap"><a class="brand" href="#"><img src="assets/icon.png" width="25" height="25" alt="">Dayweave</a><div><a href="https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2" target="_blank" rel="noopener noreferrer">更新记录</a><a href="https://github.com/Arshi117/Dayweave" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>© 2026 Dayweave</span></div></footer>
-
-  <dialog id="download-dialog" aria-labelledby="download-dialog-title"><button class="dialog-close" aria-label="关闭下载窗口">×</button><p class="eyebrow">DAYWEAVE 0.1.2 BETA</p><h2 id="download-dialog-title">选一个适合你的版本。</h2><div class="downloads">
-    <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-Setup-0.1.2-x64.exe"><span>Windows</span><span aria-hidden="true">↓</span></a>
-    <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-arm64.zip"><span>Mac · Apple Silicon</span><span aria-hidden="true">↓</span></a>
-    <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-x64.zip"><span>Mac · Intel</span><span aria-hidden="true">↓</span></a>
-  </div></dialog>
-  <script src="app.js" defer></script>
-</body>
+    <dialog id="download-dialog" aria-labelledby="download-dialog-title">
+      <button class="dialog-close" aria-label="关闭下载窗口">×</button>
+      <p class="eyebrow">DAYWEAVE 0.1.2 BETA</p>
+      <h2 id="download-dialog-title">选一个适合你的版本。</h2>
+      <div class="downloads">
+        <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-Setup-0.1.2-x64.exe"
+          ><span>Windows</span><span aria-hidden="true">↓</span></a
+        >
+        <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-arm64.zip"
+          ><span>Mac · Apple Silicon</span><span aria-hidden="true">↓</span></a
+        >
+        <a href="https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-x64.zip"
+          ><span>Mac · Intel</span><span aria-hidden="true">↓</span></a
+        >
+      </div>
+    </dialog>
+    <script src="app.js" defer></script>
+  </body>
 </html>

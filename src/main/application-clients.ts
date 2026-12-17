@@ -10,9 +10,20 @@ export function applicationClients(): { google?: GoogleClient; microsoftClientId
   try {
     const data = JSON.parse(readFileSync(join(app.getAppPath(), 'build/desktop-clients.json'), 'utf8'))
     return {
-      google: typeof data.google?.clientId === 'string' && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(data.google.clientId)
-        ? { clientId: data.google.clientId, clientSecret: typeof data.google.clientSecret === 'string' ? data.google.clientSecret : undefined } : undefined,
-      microsoftClientId: typeof data.microsoftClientId === 'string' && /^[0-9a-f-]{36}$/i.test(data.microsoftClientId) ? data.microsoftClientId : undefined,
+      google:
+        typeof data.google?.clientId === 'string' &&
+        /^[\w.-]+\.apps\.googleusercontent\.com$/.test(data.google.clientId)
+          ? {
+              clientId: data.google.clientId,
+              clientSecret: typeof data.google.clientSecret === 'string' ? data.google.clientSecret : undefined
+            }
+          : undefined,
+      microsoftClientId:
+        typeof data.microsoftClientId === 'string' && /^[0-9a-f-]{36}$/i.test(data.microsoftClientId)
+          ? data.microsoftClientId
+          : undefined
     }
-  } catch { return {} }
+  } catch {
+    return {}
+  }
 }

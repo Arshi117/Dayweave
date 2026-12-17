@@ -13,11 +13,15 @@ export function sourceNameError(value: string): string {
 
 export function sourceNamesFromStorage(value: unknown): SourceNames {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
-  return Object.fromEntries(Object.entries(value).filter(([id, name]) =>
-    SOURCE_ID_PATTERN.test(id) && typeof name === 'string' && !sourceNameError(name)
-  ).map(([id, name]) => [id, (name as string).trim()]))
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([id, name]) => SOURCE_ID_PATTERN.test(id) && typeof name === 'string' && !sourceNameError(name))
+      .map(([id, name]) => [id, (name as string).trim()])
+  )
 }
 
 export function calendarLinkName(source: CalendarLinkSource): string {
-  return source.provider === 'ticktick' ? 'TickTick' : source.snapshot.calendarName || source.snapshot.sourceLabel || '日历订阅'
+  return source.provider === 'ticktick'
+    ? 'TickTick'
+    : source.snapshot.calendarName || source.snapshot.sourceLabel || '日历订阅'
 }

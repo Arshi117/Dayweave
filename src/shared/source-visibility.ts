@@ -7,7 +7,10 @@ export const HIDDEN_SOURCES_LIMIT = 100
 
 export function hiddenSourcesFromStorage(value: unknown): string[] {
   if (!Array.isArray(value)) return []
-  return [...new Set(value.filter((id): id is string => typeof id === 'string' && SOURCE_ID_PATTERN.test(id)))].slice(0, HIDDEN_SOURCES_LIMIT)
+  return [...new Set(value.filter((id): id is string => typeof id === 'string' && SOURCE_ID_PATTERN.test(id)))].slice(
+    0,
+    HIDDEN_SOURCES_LIMIT
+  )
 }
 
 export function setSourceVisible(hidden: readonly string[], id: string, visible: boolean): string[] {
