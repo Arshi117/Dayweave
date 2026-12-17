@@ -21,4 +21,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-013 | 2026-12-05 | Design revision: S0 baseline and sketches (commits say DW-003) | claude/nifty-bose-8f0bdc | 2026-12-05-dw-013-s0-baseline-and-sketches.md | merged by DW-014 |
 | DW-014 | 2026-12-17 | Merge the stranded design branch | refactor/notes-engineering | 2026-12-17-dw-014-merge-design-branch.md | done locally |
 | DW-015 | 2026-12-17 | Engineering skeleton from the course notes | refactor/notes-engineering | 2026-12-17-dw-015-engineering-skeleton.md | done locally |
-| DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | open |
+| DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | done locally |
