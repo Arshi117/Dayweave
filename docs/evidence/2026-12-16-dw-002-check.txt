@@ -1,0 +1,105 @@
+# npm run check on refactor/engineering at 64ab43c, 2026-12-16
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+✔ atomic writes replace the whole file and leave no temporary file behind (7.6058ms)
+✔ a write that cannot reach its temporary file leaves the previous file intact (3.3447ms)
+✔ encrypted text round-trips through base64 without leaving plain text (0.4168ms)
+✔ removing a subscription or an imported file clears storage through the atomic path (9.2778ms)
+✔ the dock occupies the bottom taskbar, with its strip anchored while details expand upward (4.5493ms)
+✔ a native drag near the bottom docks, and dragging out leaves a downward-opening floating strip (1.6111ms)
+✔ an auto-hidden taskbar still leaves an accessible bottom dock on a small display (0.8572ms)
+✔ Windows docking keeps the chosen horizontal position across expansion and clamps both taskbar ends (0.4521ms)
+✔ menu-bar panels open downwards and stay in the selected display work area (0.4597ms)
+✔ subscription addresses accept HTTPS and webcal, reject other schemes and embedded credentials (2.1487ms)
+✔ UTC and all-day events are preserved with stable identifiers; cancellations are omitted (43.9124ms)
+✔ recurrence exceptions and moved instances are honored (25.4479ms)
+✔ recurring events keep their wall-clock time over daylight saving transitions (11.0058ms)
+✔ HTML login pages and high-frequency recurrence fail explicitly (0.9538ms)
+✔ Chinese teaching weeks handle ranges, odd/even weeks and explicit exceptions (1.5546ms)
+✔ semester classes anchor to the first teaching Monday and preserve China time (23.7172ms)
+✔ calendar text cannot inject components through course names or classrooms (2.4758ms)
+✔ preview, cancel, commit, dedup, restart, replacement and removal keep independent sources (31.8662ms)
+✔ invalid names, oversized content and malformed calendars never create sources (5.4138ms)
+✔ link content is detected independently of extension or content-type, with safe download filenames (15.9688ms)
+✔ redirects retain validation, HTTP failures are explicit, and oversized downloads cancel their stream (10.3892ms)
+✔ adding links routes PDF to preview without persistence, subscribes ICS once, and leaves sources intact on failures (21.0166ms)
+✔ initial calendar leaves desktop space visible (1.6101ms)
+✔ moving cannot leave the calendar outside the visible desktop (1.2238ms)
+✔ northwest resizing keeps the opposite corner anchored and enforces readable minimums (0.2937ms)
+✔ southeast resizing stops at screen edges (0.173ms)
+✔ saved layouts remain reachable after a display becomes smaller (0.1692ms)
+✔ overlapping appointments stay side by side; adjacent appointments can share a lane (2.3896ms)
+✔ a chain of overlaps stays in one group, with three columns only when needed (0.7569ms)
+✔ week navigation crosses the year using local calendar days (1.887ms)
+✔ midnight boundaries and invalid time ranges are handled (0.5193ms)
+✔ short appointments retain readable labels and a separate true-duration rail (1.6287ms)
+✔ adjacent short labels get separate lanes without changing stored times, including midnight (0.6091ms)
+✔ the mode icon stays inside the calendar after moving, resizing and display changes (2.4317ms)
+✔ recover when another dock moves away and only the taskbar covers the strip (1.4161ms)
+✔ do not fight a partially covering music widget, menus or fullscreen windows (0.9873ms)
+✔ explicit hiding, minimizing, dragging or detaching cannot trigger recovery (0.3685ms)
+✔ the Mac menu bar shows the event and timer, truncating long names without breaking emoji (20.7318ms)
+✔ focus strip storage keys stay on their v1 names (2.2811ms)
+✔ missing, null and damaged JSON fall back (0.5492ms)
+✔ sessions keep only the selection and a finite extension (0.3093ms)
+✔ completed events expire after three days and ignore non-numbers (0.8071ms)
+✔ a selected task id must be a string (0.2472ms)
+✔ Windows taskbar drags accumulate cursor movement, slide horizontally and detach despite repeated small native proposals (4.8646ms)
+✔ Mac menu-bar mode hides the desktop strip, restores after restart and anchors a transient panel beneath the status item (3.3524ms)
+✔ Mac floating strips move freely, persist their position and return from menu-bar mode without snapping (361.4039ms)
+✔ Mac drags directly from the status item to the desktop and back; outside clicks keep panels open (2.6385ms)
+✔ local schedules ignore completed, deadline-only and malformed entries, while preserving midnight (7.8576ms)
+✔ time progress, current event and next event use real time (0.886ms)
+✔ ended schedules yield to the next active event without requiring completion (0.4394ms)
+✔ extension reports conflict and does not move original calendar events (0.3841ms)
+✔ completing a task advances to the active next one and cancellation drops selection (0.2909ms)
+✔ already-started overlapping events are concurrent, not the next event (1.3604ms)
+✔ address validation distinguishes typos, incomplete links and unsupported schemes without echoing input (2.8899ms)
+✔ valid account links remain separate from feed content detection (0.4528ms)
+✔ feedback separates unsupported content, missing links, permissions and network failures (0.7848ms)
+✔ channel names are unique within each direction (2.1075ms)
+✔ main and preload use contract constants instead of raw channel strings (2.718ms)
+✔ every renderer request has exactly one main-process registration and a preload caller (3.3804ms)
+✔ every push event is emitted by main and subscribed by preload (1.0254ms)
+✔ main never registers raw ipcMain listeners outside the guarded helpers (0.703ms)
+✔ records are structured and redacted before formatting (3.9538ms)
+✔ caller fields cannot overwrite the record level, event or time (0.4088ms)
+✔ log lines are appended as JSON to the profile log folder (5.8697ms)
+✔ three-page text timetables preserve weekday columns, split periods, continued cells and untimed courses (6.3662ms)
+✔ recognition produces 164 dated occurrences and an undated task only after a teaching-week anchor is supplied (78.6618ms)
+✔ odd and even weeks are retained and ambiguous or absent times require review (1.5465ms)
+✔ private feed addresses keep only scheme and host (2.0845ms)
+✔ credentials embedded in URLs, headers and JSON are removed (0.348ms)
+✔ identities and home folders are anonymized (0.2535ms)
+✔ errors keep name, code and redacted message (0.6216ms)
+✔ sensitive field names are dropped and structures are bounded (5.403ms)
+✔ saved source names round-trip independently of remote names and reject invalid storage (1.9057ms)
+✔ custom names stay associated with source IDs across refreshes without changing provider data (0.8474ms)
+✔ each provider publishes on its own event channel (1.3588ms)
+✔ load and stop reach every provider (0.2631ms)
+✔ source text is read from the legacy feed, TickTick or the named link (0.2209ms)
+✔ adding an address already held by an original subscription refreshes it in place (0.256ms)
+✔ first use docks on Windows and starts in the macOS menu bar (1.4311ms)
+✔ saved choices apply only on the platform that offers them (0.3435ms)
+✔ damaged values fall back without discarding the rest (0.3401ms)
+✔ the saved file keeps its v1 key order and round-trips (0.2197ms)
+ℹ tests 82
+ℹ suites 0
+ℹ pass 82
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1070.0164
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ 58 modules transformed.
+✓ built in 843ms
+✓ 2 modules transformed.
+✓ built in 11ms
+✓ 1629 modules transformed.
+✓ built in 2.09s

@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readFile, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
 import { microsoftDueDate } from './microsoft-date'
 import { applicationClients } from './application-clients'
+import { log } from './logger'
+import { writeFileAtomic } from './atomic-file'
+import { canEncrypt, decryptText, encryptText } from './secure-store'
 import { authorizeDesktop, GoogleConnectionError, googleJSON, tokenResult, type GoogleTokens } from './google-oauth'
 import { EMPTY_MICROSOFT, type ImportedTask, type MicrosoftTodoState, type TodoList } from '../shared/imports'
 
@@ -50,11 +52,11 @@ export class MicrosoftTodoConnection {
   state() { return this.snapshot }
   private publish() { this.changed(this.snapshot) }
   private async write(file: string, value: unknown, revision: number, encrypted = false) {
-    if (encrypted && !safeStorage.isEncryptionAvailable()) throw new GoogleConnectionError('storage')
-    const data = encrypted ? { encrypted: safeStorage.encryptString(JSON.stringify(value)).toString('base64') } : value
+    if (encrypted && !canEncrypt()) throw new GoogleConnectionError('storage')
+    const data = encrypted ? { encrypted: encryptText(JSON.stringify(value)) } : value
     const action = this.writes.then(async () => {
       if (revision !== this.revision) return
-      await writeFile(file + '.tmp', JSON.stringify(data), 'utf8'); await rename(file + '.tmp', file)
+      await writeFileAtomic(file, JSON.stringify(data))
     })
     this.writes = action.catch(() => {})
     try { await action } catch { throw new GoogleConnectionError('storage') }
@@ -67,7 +69,7 @@ export class MicrosoftTodoConnection {
     if (!this.clientId) this.clientId = applicationClients().microsoftClientId || ''
     if (this.clientId) try {
       const file = JSON.parse(await readFile(this.token, 'utf8'))
-      const tokens = JSON.parse(safeStorage.decryptString(Buffer.from(file.encrypted, 'base64')))
+      const tokens = JSON.parse(decryptText(file.encrypted))
       if (typeof tokens.refreshToken === 'string' && tokens.refreshToken) this.tokens = { ...tokens, expiresAt: 0 }
     } catch { /* The user must connect in the system browser. */ }
     if (this.tokens) try {
@@ -111,7 +113,7 @@ export class MicrosoftTodoConnection {
       this.snapshot = { ...this.snapshot, connected: true, reconnectRequired: false, authorizing: false, lists: [], tasks: [], lastSynced: null }
       await this.saveCache(revision); this.publish()
       return await this.refresh()
-    } catch (error) { if (revision === this.revision) this.snapshot = { ...this.snapshot, authorizing: false, error: errorMessage(error) } }
+    } catch (error) { log.warn('microsoft.connect-failed', { error }); if (revision === this.revision) this.snapshot = { ...this.snapshot, authorizing: false, error: errorMessage(error) } }
     finally { if (this.authorization === authorization) this.authorization = null; this.publish() }
     return this.snapshot
   }
@@ -191,6 +193,7 @@ export class MicrosoftTodoConnection {
         lastSynced: errors.length && errors.length === selected.length ? this.snapshot.lastSynced : Date.now(), error: errors[0] || '' }
       await this.saveCache(revision)
     } catch (error) {
+      log.warn('microsoft.refresh-failed', { error })
       if (revision === this.revision) {
         this.controller.abort()
         this.snapshot = { ...this.snapshot, refreshing: false, error: errorMessage(error),

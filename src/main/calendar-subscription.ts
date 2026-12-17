@@ -1,21 +1,17 @@
-import { readFile, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
 import { calendarMetadata, parseSubscription, subscriptionURL } from './calendar-feed'
 import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
-import type { CalendarRange, CalendarSource, FocusEvent, SubscriptionSnapshot } from '../shared/focus'
+import { validCalendarRange, type CalendarRange, type CalendarSource, type FocusEvent, type SubscriptionSnapshot } from '../shared/focus'
 import type { ImportedTask } from '../shared/imports'
 import { parseCalendarTasks } from './task-feed'
 import { calendarSourceCounts } from './calendar-source'
 import { downloadCalendarResource } from './calendar-download'
+import { log } from './logger'
+import { writeFileAtomic } from './atomic-file'
+import { canEncrypt, decryptText, encryptText } from './secure-store'
 
 const sameRange = (a: CalendarRange | undefined, b: CalendarRange | undefined) => a?.from === b?.from && a?.to === b?.to
-export function validCalendarRange(value: unknown): value is CalendarRange {
-  if (!value || typeof value !== 'object') return false
-  const range = value as CalendarRange
-  return Number.isFinite(range.from) && Number.isFinite(range.to) && !Number.isNaN(new Date(range.from).getTime())
-    && !Number.isNaN(new Date(range.to).getTime()) && range.to > range.from && range.to - range.from <= 8 * 86_400_000
-}
 
 async function downloadCalendar(initial: URL, signal: AbortSignal): Promise<string> {
   const resource = await downloadCalendarResource(initial, signal)
@@ -46,7 +42,7 @@ export class CalendarSubscription {
   async load() {
     try {
       const stored = JSON.parse(await readFile(this.file, 'utf8'))
-      this.url = safeStorage.decryptString(Buffer.from(stored.address, 'base64'))
+      this.url = decryptText(stored.address)
       const url = subscriptionURL(this.url)
       const events = Array.isArray(stored.events) ? stored.events.filter((e: FocusEvent) => e && typeof e.id === 'string' && typeof e.title === 'string' && Number.isFinite(e.start) && Number.isFinite(e.end) && e.end > e.start && e.source === 'subscription').slice(0, 5000) : []
       const tasks = Array.isArray(stored.tasks) ? stored.tasks.filter((task: ImportedTask) => task && typeof task.id === 'string' && typeof task.title === 'string' && task.provider === this.provider).slice(0, 5000) : []
@@ -68,30 +64,28 @@ export class CalendarSubscription {
     return pending
   }
   private async persist(url: string, snapshot: SubscriptionSnapshot, revision: number) {
-    if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure local storage is unavailable.')
-    const body = JSON.stringify({ address: safeStorage.encryptString(url).toString('base64'), events: snapshot.events, tasks: snapshot.tasks, lastSynced: snapshot.lastSynced,
+    if (!canEncrypt()) throw new Error('Secure local storage is unavailable.')
+    const body = JSON.stringify({ address: encryptText(url), events: snapshot.events, tasks: snapshot.tasks, lastSynced: snapshot.lastSynced,
       calendarName: snapshot.calendarName, timeZone: snapshot.timeZone, range: snapshot.range,
       sourceEventCount: snapshot.sourceEventCount, sourceBusyCount: snapshot.sourceBusyCount, sourceTaskCount: snapshot.sourceTaskCount,
       sourceOtherCount: snapshot.sourceOtherCount, importWarnings: snapshot.importWarnings, addressKind: snapshot.addressKind })
     await this.enqueueWrite(async () => {
       if (revision !== this.revision) return
-      await writeFile(this.file + '.tmp', body, 'utf8')
-      await rename(this.file + '.tmp', this.file)
+      await writeFileAtomic(this.file, body)
     })
   }
   private async archiveSource(text: string, revision: number) {
-    if (!safeStorage.isEncryptionAvailable()) throw new CalendarImportError('storage')
-    const body = JSON.stringify({ encrypted: safeStorage.encryptString(text).toString('base64'), downloadedAt: Date.now() })
+    if (!canEncrypt()) throw new CalendarImportError('storage')
+    const body = JSON.stringify({ encrypted: encryptText(text), downloadedAt: Date.now() })
     try { await this.enqueueWrite(async () => {
       if (revision !== this.revision) return
-      await writeFile(this.file + '.source.json.tmp', body, 'utf8')
-      await rename(this.file + '.source.json.tmp', this.file + '.source.json')
+      await writeFileAtomic(this.file + '.source.json', body)
     }) } catch { throw new CalendarImportError('storage') }
   }
   async readSource(): Promise<CalendarSource> {
     try {
       const stored = JSON.parse(await readFile(this.file + '.source.json', 'utf8'))
-      const text = safeStorage.decryptString(Buffer.from(stored.encrypted, 'base64'))
+      const text = decryptText(stored.encrypted)
       if (!text.includes('BEGIN:VCALENDAR') || Buffer.byteLength(text) > 8 * 1024 * 1024) throw new Error('Invalid source')
       const redacted = Boolean(this.url && text.includes(this.url))
       return { text: redacted ? text.split(this.url).join('[订阅地址已隐藏]') : text, downloadedAt: Number.isFinite(stored.downloadedAt) ? stored.downloadedAt : 0, error: '', redacted }
@@ -150,6 +144,7 @@ export class CalendarSubscription {
       this.snapshot = next
       succeeded = true
     } catch (error) {
+      log.warn('subscription.refresh-failed', { provider: this.provider, timedOut: controller.signal.aborted, error })
       if (revision === this.revision) {
         let message = calendarErrorMessage(error, controller.signal.aborted)
         if (this.provider === 'ticktick') {
@@ -176,7 +171,7 @@ export class CalendarSubscription {
     this.url = ''
     this.content = ''
     this.snapshot = { configured: false, sourceLabel: '', events: [], lastSynced: null, refreshing: false, error: '' }
-    await this.enqueueWrite(async () => { await writeFile(this.file, '{}', 'utf8'); await writeFile(this.file + '.source.json', '{}', 'utf8') })
+    await this.enqueueWrite(async () => { await writeFileAtomic(this.file, '{}'); await writeFileAtomic(this.file + '.source.json', '{}') })
     this.publish()
     return this.snapshot
   }

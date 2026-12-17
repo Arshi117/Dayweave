@@ -1,6 +1,5 @@
-import { readFile, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
 import ical from 'node-ical'
 import { calendarMetadata, parseSubscription } from './calendar-feed'
 import { calendarSourceCounts } from './calendar-source'
@@ -8,6 +7,8 @@ import { parseCalendarTasks } from './task-feed'
 import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
 import type { CalendarRange, CalendarSource, SubscriptionSnapshot } from '../shared/focus'
 import type { CalendarFilePreview } from '../shared/calendar-files'
+import { writeFileAtomic } from './atomic-file'
+import { canEncrypt, decryptText, encryptText } from './secure-store'
 
 const empty = (): SubscriptionSnapshot => ({ configured: false, sourceLabel: '', events: [], tasks: [], lastSynced: null, refreshing: false, error: '', connectionType: 'file' })
 const sameRange = (a?: CalendarRange, b?: CalendarRange) => a?.from === b?.from && a?.to === b?.to
@@ -59,7 +60,7 @@ export class CalendarFileSource {
   async load() {
     try {
       const stored = JSON.parse(await readFile(this.file, 'utf8'))
-      const text = safeStorage.decryptString(Buffer.from(stored.encrypted, 'base64'))
+      const text = decryptText(stored.encrypted)
       if (!validCalendarFile(stored.name, text)) throw new Error('Invalid calendar file.')
       this.text = text; this.name = stored.name
       await this.refresh()
@@ -69,10 +70,9 @@ export class CalendarFileSource {
   }
   async save(text: string, name: string) {
     let snapshot = await projectCalendarFile(text, name, this.id, this.range)
-    if (!safeStorage.isEncryptionAvailable()) throw new CalendarImportError('storage')
+    if (!canEncrypt()) throw new CalendarImportError('storage')
     const importedAt = Date.now()
-    await writeFile(this.file + '.tmp', JSON.stringify({ name, importedAt, encrypted: safeStorage.encryptString(text).toString('base64') }), 'utf8')
-    await rename(this.file + '.tmp', this.file)
+    await writeFileAtomic(this.file, JSON.stringify({ name, importedAt, encrypted: encryptText(text) }))
     this.text = text; this.name = name
     // Range navigation may finish while storage is being written.
     while (!sameRange(snapshot.range, this.range)) snapshot = await projectCalendarFile(text, name, this.id, this.range)
@@ -89,5 +89,5 @@ export class CalendarFileSource {
   }
   async setRange(range: CalendarRange) { this.range = { ...range }; return this.refresh() }
   async readSource(): Promise<CalendarSource> { return { text: this.text, downloadedAt: this.snapshot.lastSynced || 0, error: this.text ? '' : '请重新导入此来源。' } }
-  async remove() { await writeFile(this.file, '{}', 'utf8'); this.text = ''; this.snapshot = empty(); this.changed(); return this.snapshot }
+  async remove() { await writeFileAtomic(this.file, '{}'); this.text = ''; this.snapshot = empty(); this.changed(); return this.snapshot }
 }

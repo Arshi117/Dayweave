@@ -40,7 +40,7 @@ The current source offers **顶部菜单栏** and **桌面悬浮条**. Drag the 
 Before distributing an updated Mac package, verify on a real Mac:
 
 - Drag the status item down, move the resulting strip in both axes, then drag it back to the top menu bar. Open the menu-bar popup: details should appear directly without a compact strip. A click or small jitter must not detach, and releasing a drag must not trigger show/hide. Switch modes through the menu and restart: the floating position should return.
-- Expand the calendar, click outside twice: the first click closes only the calendar, the second collapses details. Include transparent space inside the shared window, beside and between the panels. Repeat in floating mode and menu-bar mode. Try outside clicks with an editor open; it must remain open.
+- Expand the calendar and click outside, including transparent space inside the shared window beside and between the panels: the calendar and details stay open. Close them with their controls or Escape. Repeat in floating mode and menu-bar mode.
 - In menu-bar mode, check the event name/countdown, long Chinese names, emoji and full tooltip. After dragging down, only the app icon remains in the menu bar; the event name/countdown must appear only in the floating strip. Drag back to restore them at the top. Complete or extend the arrangement and confirm updates continue while hidden.
 - Resize the floating strip and calendar. Check small displays, screen edges, different system Dock positions and display changes.
 - Check keyboard shortcuts, sleep/wake, full-screen spaces and **始终置顶**. Check dragging and outside clicks on both arm64 and Intel Macs; pointer state reads use CoreGraphics without an event tap.

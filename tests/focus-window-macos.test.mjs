@@ -46,16 +46,17 @@ const fixture = globalThis.__macFocusFixture = {
 }
 const hooks = registerHooks({
   resolve(specifier, context, next) {
+    if (context.parentURL?.endsWith('/src/main/ipc-routes.ts') && specifier === 'electron') return { url: 'fixture:electron', shortCircuit: true }
     if (context.parentURL?.endsWith('/src/main/focus-window.ts')) {
       if (specifier === 'electron') return { url: 'fixture:electron', shortCircuit: true }
-      if (['./calendar-subscription', './google-calendar', './microsoft-todo', './calendar-links', './taskbar-visibility', './pointer-state'].includes(specifier)) return { url: 'fixture:connections', shortCircuit: true }
+      if (['./sources', './taskbar-visibility', './pointer-state'].includes(specifier)) return { url: 'fixture:connections', shortCircuit: true }
     }
     return next(specifier, context)
   },
   load(url, context, next) {
     if (url.endsWith('/src/main/focus-window.ts')) return { format: 'module', shortCircuit: true, source: 'const __dirname = "/fixture";\n' + ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText }
     if (url === 'fixture:electron') return { format: 'module', shortCircuit: true, source: 'export const { BrowserWindow, dialog, ipcMain, screen } = globalThis.__macFocusFixture' }
-    if (url === 'fixture:connections') return { format: 'module', shortCircuit: true, source: 'const C = globalThis.__macFocusFixture.FakeConnection; export { C as CalendarSubscription, C as GoogleCalendarConnection, C as MicrosoftTodoConnection, C as CalendarLinks }; export const validCalendarRange = () => true; export const createTaskbarProbe = () => null; export const createPointerReader = () => () => globalThis.__macFocusFixture.pointer' }
+    if (url === 'fixture:connections') return { format: 'module', shortCircuit: true, source: 'const C = globalThis.__macFocusFixture.FakeConnection; export { C as Sources }; export const createTaskbarProbe = () => null; export const createPointerReader = () => () => globalThis.__macFocusFixture.pointer' }
     return next(url, context)
   },
 })
@@ -179,7 +180,7 @@ test('Mac floating strips move freely, persist their position and return from me
   }
 })
 
-test('Mac drags directly from the status item to the desktop and back; outside clicks remain separate steps', async () => {
+test('Mac drags directly from the status item to the desktop and back; outside clicks keep panels open', async () => {
   const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
   const directory = mkdtempSync(join(tmpdir(), 'dayweave-mac-drag-'))
   Object.defineProperty(process, 'platform', { value: 'darwin' })
@@ -203,11 +204,11 @@ test('Mac drags directly from the status item to the desktop and back; outside c
     handlers.emit('focus:resize', { sender: { id: 1 } }, 600, true, true)
     win.messages.length = 0
     sample(10, 890, true); sample(10, 890, false); sample(10, 890, true)
-    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 2, 'both outside clicks reach the renderer, including after blur')
+    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 0, 'outside clicks do not request collapsing the calendar or current schedule')
     sample(10, 890, false)
     const origin = { x: win.bounds.x + 30, y: win.bounds.y + 16 }
     sample(origin.x, origin.y, true)
-    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 2, 'inside controls do not collapse')
+    assert.equal(win.messages.filter(([channel]) => channel === 'focus:outside-click').length, 0, 'inside controls do not collapse')
     focus.beginStripDrag('strip', origin)
     sample(1250, 10, true); sample(1250, 10, false)
     assert.equal(focus.isMenuBarMode(), true)

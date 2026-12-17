@@ -20,7 +20,7 @@ Use `Open Dayweave Dev.vbs` for the latest source. The older `Open Dayweave.cmd`
 
 After updating the build, quit the old instance from the tray menu and launch again. Starting another copy only reveals the already-running instance. Development mode watches main and preload sources as well as the renderer, restarting Electron when the native side changes so stale IPC bridges are not mixed with updated renderer code.
 
-The current Mac source offers **顶部菜单栏** and **桌面悬浮条** (not included in the published 0.1.2 packages). The menu-bar item shows the event name and countdown only while docked; floating mode leaves just the app icon at the top. Drag it down to detach a floating strip; drag the strip back to the top menu bar to dock. Menu-bar popups show details directly without a duplicate strip. Right-click mode switching remains available and preserves the floating position. Pull the floating strip's edge to expand and resize the strip or calendar. On both systems, an outside desktop click (including transparent space beside the panels) closes the calendar first; the next click collapses current-arrangement details. A compact floating strip stays visible; a menu-bar popup hides. Event editors are protected from outside dismissal. Mac does not snap to the bottom taskbar. **始终置顶** remains optional.
+The current Mac source offers **顶部菜单栏** and **桌面悬浮条** (not included in the published 0.1.2 packages). The menu-bar item shows the event name and countdown only while docked; floating mode leaves just the app icon at the top. Drag it down to detach a floating strip; drag the strip back to the top menu bar to dock. Menu-bar popups show details directly without a duplicate strip. Right-click mode switching remains available and preserves the floating position. Pull the floating strip's edge to expand and resize the strip or calendar. On both systems, clicking outside the panels (including transparent space beside them) leaves the calendar and details open; close them with their own controls, Escape, or the tray. A compact floating strip stays visible; a menu-bar popup hides. Mac does not snap to the bottom taskbar. **始终置顶** remains optional.
 
 ## Move and expand
 
@@ -132,17 +132,25 @@ Each feed expands the entire current week and the following two weeks for focus 
 ```powershell
 npm install
 npm run dev
-npm run typecheck
-npm run build
+npm run check   # typecheck + all tests + production build; CI runs the same command
 npm start
 ```
+
+Contributors and coding agents start with `AGENTS.md` (rules) and `docs/` (project profile, architecture decisions, dated work records with `DW-NNN` task IDs). Commit subjects carry the task ID, for example `[DW-001]`.
+
+The main process writes a redacted JSON-lines diagnostic log to `logs/main.log` in the profile directory (`%APPDATA%/dayweave-desktop`, or `dayweave-dev` in development), rotated at about 1 MB. Feed addresses, tokens, email addresses and user names are removed before writing, so the file can be attached to a bug report. See `docs/architecture/0003-diagnostics-logging.md`.
 
 The project uses Electron, React, TypeScript, electron-vite, Lucide icons, and node-ical. Calendar parsing and its recurrence dependencies are bundled into the main process output. See `THIRD_PARTY_NOTICES.md` for dependency notices.
 
 ## Main files
 
 - `src/main/index.ts`: floating-window startup, tray menu, and shortcuts.
-- `src/main/focus-window.ts`: window anchoring, resize requests, subscription IPC, and notifications.
+- `src/main/focus-window.ts`: window anchoring, drags, docking and resize gestures.
+- `src/main/ipc-routes.ts`: guarded IPC registration and argument validation.
+- `src/main/sources.ts`: owns the calendar and task providers.
+- `src/main/atomic-file.ts` and `secure-store.ts`: atomic writes and `safeStorage` encryption.
+- `src/shared/ipc.ts`: every IPC channel between renderer and main (checked by `tests/ipc-contract.test.mjs`).
+- `src/main/logger.ts` and `src/shared/redact.ts`: redacted diagnostic log.
 - `src/shared/focus-window-layout.ts`: compact anchor, expansion direction, and display bounds.
 - `src/main/google-oauth.ts`: system-browser authorization, PKCE, loopback callback, token refresh, and safe errors.
 - `src/main/google-calendar.ts`: encrypted authorization, calendar selection, event paging, detail mapping, and cached refresh.

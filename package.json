@@ -12,6 +12,7 @@
     "preview": "electron-vite preview",
     "preview:ui": "vite --config vite.ui-preview.config.ts",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build",
     "dist:win": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --win --x64 --publish never",
     "pack:win": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --win --x64 --dir --publish never",
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
