@@ -34,4 +34,4 @@ clean, typecheck clean, 107/107 tests, build ok.
 ## Not run
 
 Electron UI verifiers after the formatting pass: run once at the end of this
-branch (DW-018 record), since every later task touches the same files.
+branch (DW-017 record), since every later task touches the same files.

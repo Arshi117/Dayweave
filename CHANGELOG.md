@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Engineering: the card, the Google Calendar sync and the connections list hand their decision logic to small tested modules (task order, labels, event mapping, source rows); no behaviour change (DW-017).
 - Engineering: `npm run check` now also runs Prettier and ESLint; the main process no longer writes unredacted helper output to the console (DW-016).
 - Engineering: task IDs are claimed with `scripts/task-id.mjs` against `docs/progress/task-index.md`; `npm run check` now starts with a documentation check; `AGENTS.md` routes by trigger; `docs/validation.md` lists the checks outside the gate; research moved to `docs/research/`; editor settings and `prototype/` are ignored (DW-015).
 - Engineering: merged the 2026-12-05 to 12-07 design branch onto the module split; its clashing IDs became DW-012, DW-013 and ADR 0005 (DW-014).

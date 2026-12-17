@@ -5,26 +5,21 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent
+  type MouseEvent as ReactMouseEvent
 } from 'react'
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, ListTodo, Plus, X } from 'lucide-react'
-import { edgeLightLength, extendFocus, focusView, localFocusEvents, type FocusSession } from '../../shared/focus'
-import {
-  DEFAULT_FOCUS_DIMENSIONS,
-  FOCUS_WIDTH,
-  isStripClick,
-  type FocusPlacement
-} from '../../shared/focus-window-layout'
+import { CalendarDays, X } from 'lucide-react'
+import { extendFocus, focusView, localFocusEvents, type FocusSession } from '../../shared/focus'
+import { featuredTask, pendingTasks } from '../../shared/focus-tasks'
+import { DEFAULT_FOCUS_DIMENSIONS, FOCUS_WIDTH, type FocusPlacement } from '../../shared/focus-window-layout'
 import type { PlannerEntry } from './types'
 import { CalendarPanel } from './components/CalendarPanel'
 import { ImportConnections } from './components/ImportConnections'
 import { SOURCE_NAMES_KEY, sourceNameError } from '../../shared/source-names'
 import { HIDDEN_SOURCES_KEY, setSourceVisible } from '../../shared/source-visibility'
-import { FocusTasks, taskDeadline } from './components/FocusTasks'
+import { FocusCard } from './components/FocusCard'
+import { FocusSummary } from './components/FocusSummary'
 import { dateKey } from './calendar'
 import { MoreMenu } from './components/MoreMenu'
-import { ResizeGrip } from './components/ResizeGrip'
 import { isBlankPress, type PressNode } from '../../shared/card-flip'
 import { APPEARANCE_KEY, readAppearance, type Appearance } from './appearance'
 import { TASK_COMPLETION_KEY, readTaskCompletion } from './task-completion'
@@ -51,9 +46,6 @@ import './connections.css'
 import './calendar-week.css'
 
 const { entries: ENTRY_KEY, session: SESSION_KEY, completed: DONE_KEY, selectedTask: TASK_KEY } = FOCUS_STORAGE_KEYS
-function time(value: number) {
-  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(value)
-}
 
 export function FocusBar() {
   const [now, setNow] = useState(Date.now())
@@ -93,8 +85,6 @@ export function FocusBar() {
   const [placement, setPlacement] = useState<FocusPlacement>({ above: false, left: false, availableHeight: 800 })
   const dimensions = placement.dimensions ?? DEFAULT_FOCUS_DIMENSIONS
   const shell = useRef<HTMLElement>(null)
-  const press = useRef<{ id: number; x: number; y: number } | null>(null)
-  const suppressClick = useRef(false)
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef<number | undefined>(undefined)
   const [doneFlash, setDoneFlash] = useState(false)
@@ -192,22 +182,6 @@ export function FocusBar() {
     return () => window.clearInterval(timer)
   }, [expanded, hints.seen.move])
   const manualDrag = placement.manualDrag ?? Boolean(window.focusControls?.manualStripDrag)
-  // A press that stays within 4 px flips the card; a longer one is a window drag run by main.
-  function cardDown(event: PointerEvent<HTMLElement>) {
-    if (event.button !== 0 || (event.target as Element).closest('button,input,select,a')) return
-    press.current = { id: event.pointerId, x: event.screenX, y: event.screenY }
-    suppressClick.current = false
-    if (manualDrag) {
-      event.preventDefault()
-      window.focusControls?.beginStripDrag?.()
-    }
-  }
-  function cardUp(event: PointerEvent<HTMLElement>) {
-    const current = press.current
-    if (!current || current.id !== event.pointerId) return
-    press.current = null
-    suppressClick.current = !isStripClick(event.screenX - current.x, event.screenY - current.y)
-  }
   useEffect(() => {
     const offDetails = window.focusControls?.onOpenDetails?.(() => {
       setExpanded(true)
@@ -344,35 +318,16 @@ export function FocusBar() {
     return true
   }
   const today = dateKey(new Date(now))
-  const tasks = useMemo(
-    () =>
-      (activeFeed.tasks || [])
-        .filter(task => !taskCompletion[task.id])
-        .sort(
-          (a, b) =>
-            String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')) ||
-            (a.dueAt || 0) - (b.dueAt || 0) ||
-            a.title.localeCompare(b.title)
-        ),
-    [activeFeed.tasks, taskCompletion]
-  )
-  const selectedTask = view.current
-    ? null
-    : tasks.find(task => task.id === selectedTaskId) ||
-      tasks.find(task => task.dueDate === today) ||
-      (!view.next
-        ? tasks.find(task => !task.dueDate) || tasks.find(task => task.dueDate && task.dueDate > today) || tasks[0]
-        : null)
+  const tasks = useMemo(() => pendingTasks(activeFeed.tasks || [], taskCompletion), [activeFeed.tasks, taskCompletion])
+  const selectedTask = featuredTask(tasks, {
+    selectedId: selectedTaskId,
+    today,
+    hasCurrent: Boolean(view.current),
+    hasNext: Boolean(view.next)
+  })
   function selectTask(id: string) {
     if (persist(TASK_KEY, id)) setSelectedTaskId(id)
   }
-  const nextDate =
-    view.next && new Date(view.next.start).toDateString() !== new Date(now).toDateString()
-      ? new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' }).format(view.next.start) + ' '
-      : ''
-  const nextLabel = view.next ? nextDate + time(view.next.start) + ' ' + view.next.title : '暂无后续安排'
-  const upcomingConflicts = view.conflicts.filter(event => event.start > now)
-  const focusNote = upcomingConflicts.length ? '将与“' + upcomingConflicts[0].title + '”时间重叠' : ''
   const stripTitle = view.current?.title ?? selectedTask?.title ?? view.next?.title ?? '暂时空闲'
   // D1 (owner, 2026-12-06): no countdown anywhere, the Mac menu-bar item included; it shows the title only.
   useEffect(() => {
@@ -408,78 +363,15 @@ export function FocusBar() {
     >
       <div className="focus-sidebar">
         {!placement.menuBar && !expanded && (
-          <div className="focus-strip">
-            <section
-              className={
-                'focus-pill' +
-                (problem ? ' has-problem' : '') +
-                (manualDrag ? ' manual-drag' : '') +
-                (doneFlash ? ' is-done' : '')
-              }
-              role="button"
-              tabIndex={0}
-              aria-label="拉开当前安排"
-              aria-expanded={false}
-              aria-controls="focus-details"
-              title="点按翻到背面看详情；按住拖动"
-              onPointerDown={cardDown}
-              onPointerUp={cardUp}
-              onPointerCancel={() => {
-                press.current = null
-              }}
-              onClick={() => {
-                if (suppressClick.current) {
-                  suppressClick.current = false
-                  return
-                }
-                toggleCard()
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  toggleCard()
-                }
-              }}
-            >
-              <span className={'focus-pill-marker' + (view.current ? ' is-active' : '')}>
-                <span className="focus-status-badge">
-                  {doneFlash ? (
-                    <Check size={13} strokeWidth={2.2} />
-                  ) : view.current ? (
-                    <Clock3 size={12} strokeWidth={1.7} />
-                  ) : selectedTask ? (
-                    <ListTodo size={12} strokeWidth={1.7} />
-                  ) : (
-                    <CalendarDays size={12} strokeWidth={1.7} />
-                  )}
-                </span>
-              </span>
-              <div className="focus-pill-summary">
-                <span className="focus-pill-title" title={stripTitle}>
-                  {doneFlash ? '已完成' : stripTitle}
-                </span>
-              </div>
-              {(view.current || doneFlash) && (
-                <svg
-                  className="focus-edge"
-                  role="progressbar"
-                  aria-label="时间段已过去的比例"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={doneFlash ? 100 : Math.round(view.progress * 100)}
-                >
-                  <rect className="focus-edge-track" pathLength={100} />
-                  <rect
-                    className="focus-edge-light"
-                    pathLength={100}
-                    strokeDasharray={edgeLightLength(doneFlash ? 1 : view.progress) + ' 100'}
-                  />
-                </svg>
-              )}
-            </section>
-            <ResizeGrip target="strip" edge="left" />
-            <ResizeGrip target="strip" edge="right" />
-          </div>
+          <FocusCard
+            title={stripTitle}
+            kind={view.current ? 'event' : selectedTask ? 'task' : 'idle'}
+            progress={view.progress}
+            doneFlash={doneFlash}
+            problem={Boolean(problem)}
+            manualDrag={manualDrag}
+            onToggle={toggleCard}
+          />
         )}
         {!placement.menuBar &&
           (!hints.seen.move ? (
@@ -570,126 +462,18 @@ export function FocusBar() {
                 />
               </div>
             ) : (
-              <>
-                <div className="focus-main">
-                  {view.current ? (
-                    <div className="focus-session is-current">
-                      <div className="focus-session-copy" title="点击空白处翻回卡片">
-                        <h2>{view.current.title}</h2>
-                        <div className="focus-session-meta">
-                          <span>
-                            {time(view.current.start)} — {time(view.end)}
-                            {session?.extendedUntil ? ' · 已延长' : ''}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : selectedTask ? (
-                    <div className="focus-session is-task">
-                      <div className="focus-session-copy">
-                        <span className="focus-eyebrow">
-                          <i />
-                          待办事项
-                        </span>
-                        <h2 title={selectedTask.title}>{selectedTask.title}</h2>
-                        <p>{taskDeadline(selectedTask, today)}</p>
-                      </div>
-                      <label className="focus-selected-task-complete" title="仅在 Dayweave 标记完成，不会更改原应用">
-                        <input
-                          className="task-completion-checkbox"
-                          type="checkbox"
-                          checked={false}
-                          aria-label={'完成待办：' + selectedTask.title}
-                          onChange={event => toggleTaskCompletion(selectedTask.id, event.target.checked)}
-                        />
-                        <span>完成</span>
-                      </label>
-                    </div>
-                  ) : view.next ? (
-                    <div className="focus-session is-upcoming">
-                      <div className="focus-session-copy">
-                        <span className="focus-eyebrow">
-                          <i />
-                          下一项安排
-                        </span>
-                        <h2 title={view.next.title}>{view.next.title}</h2>
-                        <p>
-                          {nextDate}
-                          {time(view.next.start)} 开始
-                        </p>
-                      </div>
-                      <span className="focus-session-symbol">
-                        <ArrowUpRight size={20} strokeWidth={1.5} />
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="focus-rest">
-                      <span className="focus-session-symbol">
-                        <CalendarDays size={20} strokeWidth={1.5} />
-                      </span>
-                      <div>
-                        <h2>当前没有安排</h2>
-                        <p>连接日历，或为今天添加一项安排。</p>
-                      </div>
-                    </div>
-                  )}
-                  {view.concurrent.length > 0 && (
-                    <details className="focus-concurrent" aria-label="其他正在进行的安排">
-                      <summary>
-                        同时进行 {view.concurrent.length} 项<ChevronDown size={13} />
-                      </summary>
-                      <div>
-                        {view.concurrent.map(event => (
-                          <div key={event.id} title={event.title + '\n' + time(event.start) + ' — ' + time(event.end)}>
-                            <strong>{event.title}</strong>
-                            <small>
-                              {time(event.start)} — {time(event.end)}
-                            </small>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  {view.current && view.next && (
-                    <div className="focus-next" title={nextLabel}>
-                      <span>
-                        <ArrowUpRight size={11} />
-                        下一项
-                      </span>
-                      <strong>{nextLabel}</strong>
-                    </div>
-                  )}
-                  {!view.current && (
-                    <FocusTasks
-                      tasks={tasks}
-                      selectedId={selectedTask?.id}
-                      today={today}
-                      onSelect={selectTask}
-                      onComplete={id => toggleTaskCompletion(id, true)}
-                    />
-                  )}
-                  {upcomingConflicts.length > 0 && (
-                    <div className="focus-conflict" role="status" title={focusNote}>
-                      {focusNote}
-                    </div>
-                  )}
-                </div>
-                {view.current && (
-                  <footer className="focus-actions">
-                    <button onClick={complete} title="只在 Dayweave 标记完成">
-                      <Check size={13} />
-                      完成
-                    </button>
-                    <button
-                      title="延长 15 分钟"
-                      onClick={() => view.current && changeSession(extendFocus(view.current, view.end, Date.now()))}
-                    >
-                      <Plus size={13} />
-                      15 分钟
-                    </button>
-                  </footer>
-                )}
-              </>
+              <FocusSummary
+                view={view}
+                extended={Boolean(session?.extendedUntil)}
+                task={selectedTask}
+                tasks={tasks}
+                today={today}
+                now={now}
+                onCompleteEvent={complete}
+                onExtend={() => view.current && changeSession(extendFocus(view.current, view.end, Date.now()))}
+                onSelectTask={selectTask}
+                onTaskDone={toggleTaskCompletion}
+              />
             )}
             {error && (
               <div className="focus-error" role="alert">

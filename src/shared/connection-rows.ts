@@ -1,0 +1,94 @@
+import type { SubscriptionSnapshot } from './focus'
+import type { GoogleCalendarState } from './google-calendar'
+import type { MicrosoftTodoState } from './imports'
+import type { CalendarLinkSource } from './import-links'
+import { calendarLinkName, type SourceNames } from './source-names'
+
+/** One source in the connections list (DW-006). */
+export interface ConnectionRow {
+  id: string
+  name: string
+  error: string
+  lastSynced: number | null
+  refreshing: boolean
+  kind: 'google' | 'microsoft' | 'file' | 'feed'
+  reconnect?: boolean
+  warnings?: string[]
+  /** Selected calendars or lists, for account sources. */
+  count?: number
+}
+
+export interface ConnectionStates {
+  google: GoogleCalendarState
+  feed: SubscriptionSnapshot
+  ticktick: SubscriptionSnapshot
+  microsoft: MicrosoftTodoState
+  links: readonly CalendarLinkSource[]
+}
+
+const GOOGLE_FEED = /(^|\.)google\.com$/i
+
+/**
+ * Connected sources in display order: Google, the legacy subscription, TickTick,
+ * Microsoft To Do, then added links and files. Custom names win; a legacy feed
+ * from the connected Google account is marked as the backup.
+ */
+export function connectionRows(states: ConnectionStates, names: SourceNames): ConnectionRow[] {
+  const { google, feed, ticktick, microsoft, links } = states
+  const rows: ConnectionRow[] = []
+  if (google.connected)
+    rows.push({
+      id: 'google',
+      kind: 'google',
+      name: names.google || 'Google 日历',
+      error: google.error,
+      lastSynced: google.lastSynced,
+      refreshing: google.refreshing,
+      reconnect: google.reconnectRequired,
+      count: google.calendars.filter(calendar => calendar.selected).length
+    })
+  if (feed.configured) {
+    const backup = google.connected && GOOGLE_FEED.test(feed.sourceLabel)
+    rows.push({
+      id: 'legacy',
+      kind: 'feed',
+      name: (names.legacy || feed.calendarName || '日历订阅') + (backup ? '（备用）' : ''),
+      error: feed.error,
+      lastSynced: feed.lastSynced,
+      refreshing: feed.refreshing,
+      warnings: feed.importWarnings
+    })
+  }
+  if (ticktick.configured)
+    rows.push({
+      id: 'ticktick',
+      kind: 'feed',
+      name: names.ticktick || ticktick.calendarName || 'TickTick',
+      error: ticktick.error,
+      lastSynced: ticktick.lastSynced,
+      refreshing: ticktick.refreshing,
+      warnings: ticktick.importWarnings
+    })
+  if (microsoft.connected)
+    rows.push({
+      id: 'microsoft',
+      kind: 'microsoft',
+      name: names.microsoft || 'Microsoft To Do',
+      error: microsoft.error,
+      lastSynced: microsoft.lastSynced,
+      refreshing: microsoft.refreshing,
+      reconnect: microsoft.reconnectRequired,
+      count: microsoft.lists.filter(list => list.selected).length
+    })
+  for (const source of links)
+    rows.push({
+      id: source.id,
+      kind: source.kind === 'file' ? 'file' : 'feed',
+      name: names[source.id] || calendarLinkName(source),
+      error: source.snapshot.error,
+      lastSynced: source.snapshot.lastSynced,
+      refreshing: source.snapshot.refreshing,
+      warnings: source.snapshot.importWarnings
+    })
+  return rows
+}

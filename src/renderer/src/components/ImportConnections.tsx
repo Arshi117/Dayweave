@@ -7,7 +7,8 @@ import { identifyImportLink, importLinkInputError, type CalendarLinksState } fro
 import { GoogleConnection } from './GoogleConnection'
 import { MicrosoftTodoConnection } from './TaskConnections'
 import { CalendarFileImport } from './CalendarFileImport'
-import { calendarLinkName, SOURCE_NAME_LIMIT, sourceNameError, type SourceNames } from '../../../shared/source-names'
+import { SOURCE_NAME_LIMIT, sourceNameError, type SourceNames } from '../../../shared/source-names'
+import { connectionRows, type ConnectionRow as Row } from '../../../shared/connection-rows'
 import { SourceNameEditor } from './SourceNameEditor'
 import { syncedAgo } from './SyncStatus'
 
@@ -33,17 +34,6 @@ interface Props {
   now: number
 }
 type Sheet = 'file' | `file:${string}` | 'google' | 'microsoft'
-interface Row {
-  id: string
-  name: string
-  error: string
-  lastSynced: number | null
-  refreshing: boolean
-  kind: 'google' | 'microsoft' | 'file' | 'feed'
-  reconnect?: boolean
-  warnings?: string[]
-  count?: number
-}
 
 export function ImportConnections({
   initialView = 'home',
@@ -78,72 +68,7 @@ export function ImportConnections({
   const addMenu = useRef<HTMLSpanElement>(null)
   const addTrigger = useRef<HTMLButtonElement>(null)
   const detected = useMemo(() => identifyImportLink(address), [address])
-  const fallback = google.connected && /(^|\.)google\.com$/i.test(feed.sourceLabel)
-  const rows: Row[] = [
-    ...(google.connected
-      ? [
-          {
-            id: 'google',
-            kind: 'google' as const,
-            name: sourceNames.google || 'Google 日历',
-            error: google.error,
-            lastSynced: google.lastSynced,
-            refreshing: google.refreshing,
-            reconnect: google.reconnectRequired,
-            count: google.calendars.filter(calendar => calendar.selected).length
-          }
-        ]
-      : []),
-    ...(feed.configured
-      ? [
-          {
-            id: 'legacy',
-            kind: 'feed' as const,
-            name: (sourceNames.legacy || feed.calendarName || '日历订阅') + (fallback ? '（备用）' : ''),
-            error: feed.error,
-            lastSynced: feed.lastSynced,
-            refreshing: feed.refreshing,
-            warnings: feed.importWarnings
-          }
-        ]
-      : []),
-    ...(ticktick.configured
-      ? [
-          {
-            id: 'ticktick',
-            kind: 'feed' as const,
-            name: sourceNames.ticktick || ticktick.calendarName || 'TickTick',
-            error: ticktick.error,
-            lastSynced: ticktick.lastSynced,
-            refreshing: ticktick.refreshing,
-            warnings: ticktick.importWarnings
-          }
-        ]
-      : []),
-    ...(microsoft.connected
-      ? [
-          {
-            id: 'microsoft',
-            kind: 'microsoft' as const,
-            name: sourceNames.microsoft || 'Microsoft To Do',
-            error: microsoft.error,
-            lastSynced: microsoft.lastSynced,
-            refreshing: microsoft.refreshing,
-            reconnect: microsoft.reconnectRequired,
-            count: microsoft.lists.filter(list => list.selected).length
-          }
-        ]
-      : []),
-    ...links.sources.map(source => ({
-      id: source.id,
-      kind: source.kind === 'file' ? ('file' as const) : ('feed' as const),
-      name: sourceNames[source.id] || calendarLinkName(source),
-      error: source.snapshot.error,
-      lastSynced: source.snapshot.lastSynced,
-      refreshing: source.snapshot.refreshing,
-      warnings: source.snapshot.importWarnings
-    }))
-  ]
+  const rows = connectionRows({ google, feed, ticktick, microsoft, links: links.sources }, sourceNames)
   const busy = pending || google.authorizing || microsoft.authorizing
   const authorizing = google.authorizing || microsoft.authorizing
   const visibleError = error || links.error
