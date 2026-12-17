@@ -3,6 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { FocusWindow } from './focus-window'
 import { focusMenuLabel } from '../shared/focus-menu'
+import { initLogging, log } from './logger'
 
 let focus: FocusWindow | null = null
 let tray: Tray | null = null
@@ -15,6 +16,15 @@ const profile = app.commandLine.getSwitchValue('user-data-dir')
 const profileDirectory = profile && isAbsolute(profile) ? profile : join(app.getPath('appData'), development ? 'dayweave-dev' : 'dayweave-desktop')
 mkdirSync(profileDirectory, { recursive: true })
 app.setPath('userData', profileDirectory)
+
+// Diagnostics: one redacted JSON-lines log per profile (docs/architecture/0003-diagnostics-logging.md).
+const logDirectory = initLogging(profileDirectory)
+log.info('app.start', { version: app.getVersion(), electron: process.versions.electron, platform: process.platform, arch: process.arch, development, logDirectory })
+// Record instead of showing Electron's modal crash dialog; the app keeps running as before.
+process.on('uncaughtException', error => log.error('process.uncaught-exception', { error }))
+process.on('unhandledRejection', reason => log.error('process.unhandled-rejection', { error: reason }))
+app.on('render-process-gone', (_event, _contents, details) => log.error('renderer.gone', { reason: details.reason, exitCode: details.exitCode }))
+app.on('child-process-gone', (_event, details) => log.warn('child-process.gone', { type: details.type, reason: details.reason, exitCode: details.exitCode, name: details.name }))
 
 function trayMenu() {
   const items: MenuItemConstructorOptions[] = []
@@ -91,18 +101,22 @@ else {
     focus = new FocusWindow(app.getPath('userData'), join(__dirname, '../preload/index.js'))
     await focus.create()
     createTray()
-    globalShortcut.register('CommandOrControl+Alt+F', () => focus?.toggle())
-    globalShortcut.register('CommandOrControl+Alt+D', () => focus?.openCalendar())
+    for (const [accelerator, action] of [['CommandOrControl+Alt+F', () => focus?.toggle()], ['CommandOrControl+Alt+D', () => focus?.openCalendar()]] as const) {
+      // Another application may already own the shortcut; the tray menu still works.
+      if (!globalShortcut.register(accelerator, action)) log.warn('shortcut.unavailable', { accelerator })
+    }
     const fit = () => focus?.keepVisible()
     screen.on('display-metrics-changed', fit)
     screen.on('display-added', fit)
     screen.on('display-removed', fit)
     app.on('activate', () => focus?.show())
-  }).catch(error => { console.error('Dayweave startup failed:', error); app.quit() })
+    log.info('app.ready')
+  }).catch(error => { log.error('app.startup-failed', { error }); app.quit() })
 }
 app.on('before-quit', () => {
   if (quitting) return
   quitting = true
+  log.info('app.quit')
   globalShortcut.unregisterAll()
   focus?.stop()
 })

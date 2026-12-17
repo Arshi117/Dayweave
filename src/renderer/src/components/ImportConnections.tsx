@@ -7,6 +7,8 @@ import { identifyImportLink, importLinkInputError, type CalendarLinksState } fro
 import { GoogleConnection } from './GoogleConnection'
 import { MicrosoftTodoConnection } from './TaskConnections'
 import { CalendarFileImport } from './CalendarFileImport'
+import { calendarLinkName, SOURCE_NAME_LIMIT, sourceNameError, type SourceNames } from '../../../shared/source-names'
+import { SourceNameEditor } from './SourceNameEditor'
 
 interface Props {
   initialView?: string
@@ -14,21 +16,25 @@ interface Props {
   onGoogle: (value: GoogleCalendarState) => void; onFeed: (value: SubscriptionSnapshot) => void
   onTickTick: (value: SubscriptionSnapshot) => void; onMicrosoft: (value: MicrosoftTodoState) => void
   onLinks: (value: CalendarLinksState) => void
+  sourceNames: SourceNames
+  onRename: (id: string, name: string) => boolean
 }
-export function ImportConnections({ initialView = 'home', google, feed, ticktick, microsoft, links, onGoogle, onFeed, onTickTick, onMicrosoft, onLinks }: Props) {
+export function ImportConnections({ initialView = 'home', google, feed, ticktick, microsoft, links, onGoogle, onFeed, onTickTick, onMicrosoft, onLinks, sourceNames, onRename }: Props) {
   const [address, setAddress] = useState(''), [pending, setPending] = useState(false)
+  const [importName, setImportName] = useState<string | null>(null)
   const [error, setError] = useState(''), [message, setMessage] = useState('')
   const [invalidAddress, setInvalidAddress] = useState(false)
   const [view, setView] = useState(initialView)
   const [linkedPdf, setLinkedPdf] = useState<File | null>(null)
+  const [linkedName, setLinkedName] = useState<string | null>(null)
   const detected = useMemo(() => identifyImportLink(address), [address])
   const fallback = google.connected && /(^|\.)google\.com$/i.test(feed.sourceLabel)
   const rows = [
-    ...(google.connected ? [{ id: 'google', name: 'Google 日历', error: google.error }] : []),
-    ...(feed.configured ? [{ id: 'legacy', name: (feed.calendarName || '日历订阅') + (fallback ? '（备用）' : ''), error: feed.error }] : []),
-    ...(ticktick.configured ? [{ id: 'ticktick', name: ticktick.calendarName || 'TickTick', error: ticktick.error }] : []),
-    ...(microsoft.connected ? [{ id: 'microsoft', name: 'Microsoft To Do', error: microsoft.error }] : []),
-    ...links.sources.map(source => ({ id: source.id, name: source.snapshot.calendarName || (source.provider === 'ticktick' ? 'TickTick' : source.snapshot.sourceLabel),
+    ...(google.connected ? [{ id: 'google', name: sourceNames.google || 'Google 日历', error: google.error }] : []),
+    ...(feed.configured ? [{ id: 'legacy', name: sourceNames.legacy || feed.calendarName || '日历订阅', error: feed.error }] : []),
+    ...(ticktick.configured ? [{ id: 'ticktick', name: sourceNames.ticktick || ticktick.calendarName || 'TickTick', error: ticktick.error }] : []),
+    ...(microsoft.connected ? [{ id: 'microsoft', name: sourceNames.microsoft || 'Microsoft To Do', error: microsoft.error }] : []),
+    ...links.sources.map(source => ({ id: source.id, name: sourceNames[source.id] || calendarLinkName(source),
       error: source.snapshot.error })),
   ]
   const connected = rows.length
@@ -45,6 +51,7 @@ export function ImportConnections({ initialView = 'home', google, feed, ticktick
     const api = window.focusControls
     if (busy) return
     if (!validateAddress() || !detected) return
+    if (importName !== null && sourceNameError(importName)) { setError(sourceNameError(importName)); return }
     if (!api) { setError('暂时无法连接，请重启 Dayweave 后重试。'); return }
     setError(''); setMessage('')
     if (detected.provider === 'ticktick' && detected.mode === 'account') {
@@ -63,21 +70,33 @@ export function ImportConnections({ initialView = 'home', google, feed, ticktick
         else if (result.pdf) {
           const bytes = Uint8Array.from(atob(result.pdf.base64), character => character.charCodeAt(0))
           setLinkedPdf(new File([bytes], result.pdf.name, { type: 'application/pdf' }))
-          setAddress(''); navigate('file')
+          setLinkedName(importName?.trim() || null); setImportName(null); setAddress(''); navigate('file')
         }
-        else { setAddress(''); setMessage('来源已添加，安排会自动更新。') }
+        else {
+          setAddress(''); setImportName(null)
+          if (importName !== null && result.addedId && !onRename(result.addedId, importName)) setError('来源已添加，但名称未保存，请在来源管理中重试。')
+          else setMessage('来源已添加，安排会自动更新。')
+        }
       } else if (detected.provider === 'google') {
         const result = await (google.connected && !google.reconnectRequired ? api.refreshGoogle() : api.connectGoogle())
         if (!result) throw new Error('Unavailable bridge')
         onGoogle(result)
         if (result.error) setError(result.error)
-        else if (result.connected) { setAddress(''); setMessage('Google 日历已连接，可在管理中选择日历。') }
+        else if (result.connected) {
+          setAddress(''); setImportName(null)
+          if (importName !== null && !onRename('google', importName)) setError('Google 日历已连接，但名称未保存，请在来源管理中重试。')
+          else setMessage('Google 日历已连接，可在管理中选择日历。')
+        }
       } else if (detected.provider === 'microsoft') {
         const result = await (microsoft.connected && !microsoft.reconnectRequired ? api.refreshMicrosoft() : api.connectMicrosoft())
         if (!result) throw new Error('Unavailable bridge')
         onMicrosoft(result)
         if (result.error) setError(result.error)
-        else if (result.connected) { setAddress(''); setMessage('微软待办已连接，可在管理中选择清单。') }
+        else if (result.connected) {
+          setAddress(''); setImportName(null)
+          if (importName !== null && !onRename('microsoft', importName)) setError('微软待办已连接，但名称未保存，请在来源管理中重试。')
+          else setMessage('微软待办已连接，可在管理中选择清单。')
+        }
       }
     } catch { setError('连接未完成，请重试。') }
     finally { setPending(false) }
@@ -104,7 +123,7 @@ export function ImportConnections({ initialView = 'home', google, feed, ticktick
     } catch { setError('来源管理操作未保存，请重试。') }
     finally { setPending(false) }
   }
-  function navigate(next: string) { if (next !== 'file') setLinkedPdf(null); setView(next); setError(''); setInvalidAddress(false); setMessage(''); if (links.error) onLinks({ ...links, error: '' }) }
+  function navigate(next: string) { if (next !== 'file') { setLinkedPdf(null); setLinkedName(null) } setView(next); setError(''); setInvalidAddress(false); setMessage(''); if (links.error) onLinks({ ...links, error: '' }) }
   const selected = view === 'legacy' ? feed : view === 'ticktick' ? ticktick : links.sources.find(source => source.id === view)?.snapshot
   const selectedFile = links.sources.find(source => source.id === view)?.kind === 'file'
   const row = rows.find(row => row.id === view)
@@ -116,7 +135,11 @@ export function ImportConnections({ initialView = 'home', google, feed, ticktick
         <div className="unified-import-input"><input id="import-address" type="password" autoComplete="off" spellCheck={false} disabled={busy} value={address}
           aria-invalid={invalidAddress || undefined} aria-describedby={visibleError ? 'import-link-feedback' : undefined}
           onBlur={() => { if (address.trim() && !busy) validateAddress() }}
-          onChange={event => { setAddress(event.target.value); setError(''); setInvalidAddress(false); setMessage(''); if (links.error) onLinks({ ...links, error: '' }) }} /><button type="submit" disabled={!address.trim() || busy}>{pending ? '读取中' : '添加'}</button></div>
+          onChange={event => { const value = event.target.value; if (!value.trim() || identifyImportLink(value)?.label !== detected?.label) setImportName(null); setAddress(value); setError(''); setInvalidAddress(false); setMessage(''); if (links.error) onLinks({ ...links, error: '' }) }} /><button type="submit" disabled={!address.trim() || busy}>{pending ? '读取中' : '添加'}</button></div>
+        {detected && !(detected.provider === 'ticktick' && detected.mode === 'account') && <div className="import-source-name">
+          <label htmlFor="import-source-name">来源名称</label><input id="import-source-name" value={importName ?? detected.label} maxLength={SOURCE_NAME_LIMIT} disabled={busy}
+            onChange={event => { setImportName(event.target.value); setError('') }} />
+        </div>}
       </form>
       {visibleError && <p id="import-link-feedback" className="unified-import-error google-connection-error" role="alert"><AlertCircle size={12} aria-hidden="true" /><span>{visibleError}</span></p>}
       <button className="calendar-file-entry" disabled={busy} onClick={() => navigate('file')}><FileUp size={15} /><span><strong>导入文件</strong></span><ChevronRight size={13} /></button>
@@ -128,9 +151,13 @@ export function ImportConnections({ initialView = 'home', google, feed, ticktick
       <button className="unified-import-back" disabled={busy} onClick={() => navigate(view === 'manage' ? 'home' : 'manage')}><ArrowLeft size={12} />{view === 'manage' ? '返回添加来源' : '返回来源管理'}</button>
       {view === 'manage' ? <div className="unified-source-list">
         <h3>来源管理</h3>
-        {rows.length ? rows.map(source => <button key={source.id} onClick={() => navigate(source.id)}><span><strong>{source.name}</strong>{source.error ? <small>需要检查来源</small> : links.sources.find(item => item.id === source.id)?.kind === 'file' ? <small>本地文件</small> : null}</span><ChevronRight size={13} /></button>) : <p>添加链接或导入文件后，来源会出现在这里。</p>}
-      </div> : view === 'file' || view.startsWith('file:') ? <CalendarFileImport key={view} initialPdf={linkedPdf} replaceId={view.startsWith('file:') ? view.slice(5) : undefined} onState={onLinks} onDone={navigate} /> : view === 'google' ? <GoogleConnection state={google} onState={onGoogle} /> : view === 'microsoft' ? <MicrosoftTodoConnection state={microsoft} onState={onMicrosoft} /> : selected ? <div className="unified-source-detail">
-        <h3>{row?.name || '日历订阅'}</h3>
+        {rows.length ? rows.map(source => <button key={source.id} onClick={() => navigate(source.id)}><span><strong>{source.name}{source.id === 'legacy' && fallback ? '（备用）' : ''}</strong>{source.error ? <small>需要检查来源</small> : links.sources.find(item => item.id === source.id)?.kind === 'file' ? <small>本地文件</small> : null}</span><ChevronRight size={13} /></button>) : <p>添加链接或导入文件后，来源会出现在这里。</p>}
+      </div> : view === 'file' || view.startsWith('file:') ? <CalendarFileImport key={view} initialPdf={linkedPdf} replaceId={view.startsWith('file:') ? view.slice(5) : undefined} onState={onLinks} onDone={id => {
+        const name = linkedName
+        navigate(id)
+        if (name && !onRename(id, name)) setError('来源已添加，但名称未保存，请重试修改名称。')
+      }} /> : view === 'google' ? <GoogleConnection state={google} onState={onGoogle} name={sourceNames.google} onRename={name => onRename('google', name)} /> : view === 'microsoft' ? <MicrosoftTodoConnection state={microsoft} onState={onMicrosoft} name={sourceNames.microsoft} onRename={name => onRename('microsoft', name)} /> : selected ? <div className="unified-source-detail">
+        <div className="source-name-heading"><h3>{row?.name || '日历订阅'}</h3><SourceNameEditor key={view} name={row?.name || '日历订阅'} disabled={busy} onSave={name => onRename(view, name)} /></div>
         {selected.lastSynced && <p>{selectedFile ? '文件导入' : '最近更新'}：{new Date(selected.lastSynced).toLocaleString('zh-CN')}</p>}
         {selectedFile && <p>这是本地文件快照，不会自动同步。学校调课后，重新导出文件并替换此来源。</p>}
         {selected.error && <p className="google-connection-error" role="alert">{selected.error}</p>}
