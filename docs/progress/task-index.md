@@ -23,3 +23,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-015 | 2026-12-17 | Engineering skeleton from the course notes | refactor/notes-engineering | 2026-12-17-dw-015-engineering-skeleton.md | done locally |
 | DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | done locally |
 | DW-017 | 2026-12-17 | Split the largest source files | refactor/notes-engineering | 2026-12-17-dw-017-split-large-files.md | done locally |
+| DW-018 | 2026-12-17 | Product decision doc (proposed) | refactor/notes-engineering | 2026-12-17-dw-018-product-decisions.md | proposed, awaiting approval |
