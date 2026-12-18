@@ -1,6 +1,6 @@
 # Dayweave
 
-Dayweave is a compact desktop task strip with a calendar drawer for Windows and macOS. The application starts with one small always-on-top strip. Pull its edge to reveal actions, then use the calendar icon to unfold an opaque weekly timetable alongside it.
+Dayweave is a small always-visible card with a weekly calendar drawer for Windows and macOS. While you work, the card shows what you planned for right now, taken from the calendars and to-do lists you already use. Click the card to flip it to its details, then use the calendar icon to unfold an opaque weekly timetable beside it.
 
 ## Launch
 
@@ -10,9 +10,9 @@ For day-to-day development, double-click `scripts/Open Dayweave Dev.vbs`, or run
 
 On Windows the native app can dock anywhere along the bottom taskbar. Drag horizontally while docked to choose a position without changing its height; pull away from the bottom to float again. Releasing near the bottom snaps at the chosen horizontal position, or use **停靠到底部** from the tray menu. Docking and horizontal position are saved in `focus-window.json`. Details open upward while docked, and the calendar opens to the available side near screen edges. This uses a separate topmost Electron window over the taskbar, without reserving or rearranging Windows taskbar buttons.
 
-While docked and visible, a Windows hit-test check detects when Explorer covers the entire compact strip after another widget moves away. It restores only Dayweave's z-order without activating the window. A competing widget (including a widget parented to Explorer), menus, full-screen apps, manual hiding, minimizing and native dragging do not trigger recovery. The check reads HWND geometry, ownership and window classes only; it does not inspect window titles or capture screen contents.
+While docked and visible, a Windows hit-test check detects when Explorer covers the entire card after another widget moves away. It restores only Dayweave's z-order without activating the window. A competing widget (including a widget parented to Explorer), menus, full-screen apps, manual hiding, minimizing and native dragging do not trigger recovery. The check reads HWND geometry, ownership and window classes only; it does not inspect window titles or capture screen contents.
 
-The `?preview=dock` page provides the same interaction on a simulated Windows taskbar. Drag anywhere on the strip to detach, then return it to the lower-left corner to snap back. This follows docking state, not which half of the screen contains the strip. The time progress stays on the strip's top edge. The browser page is a simulation; the native implementation runs in the desktop app.
+The `?preview=dock` page renders the real card over a simulated Windows taskbar. Drag anywhere on the card to detach, then return it to the lower-left corner to snap back. This follows docking state, not which half of the screen contains the card. The browser page is a simulation; the native implementation runs in the desktop app.
 
 For an installed release, launch Dayweave from the desktop or Start menu shortcut. End users do not need Node.js, npm, or the source folder. The Windows x64 installer is generated as `release/Dayweave-Setup-<version>-x64.exe`. See `docs/RELEASING.md` for building and distributing it.
 
@@ -26,18 +26,18 @@ The current Mac source offers **顶部菜单栏** and **桌面悬浮条** (not i
 
 The expanded header keeps three buttons: calendar, **更多** (…) and close. Open 更多 and click one of three swatches to switch among Paper, Graphite, and Silver at once; there is no separate appearance page. Paper uses a warm white surface; Graphite separates the dark compact capsule from its details; Silver uses a cool gray surface. Current-arrangement details use a compact title, time range and inline remaining time across the three appearances. Silver is the default for a new installation. The choice applies immediately to the strip, connection screens, calendar, and event dialogs, and is saved locally under `dayweave.appearance.v1`. Choosing a style keeps the appearance selector open so the alternatives remain easy to compare.
 
-The compact strip is a card that shows only the current title. Elapsed time is a soft light that travels around the card's edge; when a session ends or is marked complete, the card shows a check and a short highlight, then settles. A press that moves less than 4 px flips the card to its back (time range, next item, complete, +15 min); a longer press drags the window on both Windows and macOS. Enter or Space also flips it. The X, Escape or a click on the title turns it back; hiding the whole strip remains available through the tray and shortcut. Reduced-motion preferences turn the flip and highlight into instant changes.
+The card shows only the current title. Elapsed time is a soft light that travels around the card's edge; when a session ends or is marked complete, the card shows a check and a short highlight, then settles. A press that moves less than 4 px flips the card to its back (time range, next item, complete, +15 min); a longer press drags the window on both Windows and macOS. Enter or Space also flips it. The X, Escape or a click on the title turns it back; hiding the whole strip remains available through the tray and shortcut. Reduced-motion preferences turn the flip and highlight into instant changes.
 
 - Drag anywhere on the card to move the whole window; Windows re-docks it when it is dropped near the taskbar. If the native pointer reader is unavailable, the card falls back to a native drag region and its status icon still flips it.
-- A separate full-width pull area sits immediately beneath the strip. Drag it outward by more than 12 logical pixels, or click it, to reveal task actions. Push it back or click again to collapse. Near the bottom of the display, details open above the strip and the pull area moves to that edge.
+- Near the bottom of the display, the back of the card opens upward; elsewhere it opens downward.
 - Hovering does not expand or collapse anything. Revealed controls stay available until explicitly closed.
-- The calendar icon in the revealed controls unfolds the calendar sideways. It opens to the left when there is insufficient room on the right. The strip remains anchored whenever the available display area permits it.
-- Close the calendar with its X, the calendar icon, or Escape. Another Escape collapses the task actions. Escape inside an event dialog closes that dialog without collapsing the whole strip.
-- While the strip is collapsed, drag either side edge to change its length (180–600 logical pixels, including transparent margins). Dragging the left edge keeps the right edge anchored. The expanded controls retain a minimum readable width of 300 pixels; collapsing restores the chosen compact length.
-- Resize the calendar using its outer side, outer vertical edge, or marked corner. Near a screen boundary those grips follow the calendar's opening direction. Width and height change independently, text retains its size, and smaller calendars use a tighter header and task list. Focus an edge and use the arrow keys for 20-pixel adjustments.
+- The calendar icon on the back of the card unfolds the calendar sideways. It opens to the left when there is insufficient room on the right. The card remains anchored whenever the available display area permits it.
+- Close the calendar with its X, the calendar icon, or Escape. Another Escape flips the card back. Escape inside an event dialog closes that dialog without collapsing the whole card.
+- Drag either side edge of the card to change its width (180–600 logical pixels, including transparent margins). Dragging the left edge keeps the right edge anchored. The back of the card keeps a minimum readable width of 300 pixels; flipping back restores the chosen width.
+- Resize the calendar from its outer side, its outer top or bottom edge, or the corner between them. The edges have no visible grip (see above). Near a screen boundary they follow the calendar's opening direction. Width and height change independently, text retains its size, and smaller calendars use a tighter header and task list. Focus an edge and use the arrow keys for 20-pixel adjustments.
 - Imported tasks sit in a slim tray to the left of the week. Its header (待办 and the pending count) collapses it to a narrow strip and opens it again; the week takes the remaining space.
 - Position, compact length, calendar width, and calendar height are remembered in `focus-window.json`. Older position-only files remain valid. Dimensions are validated on load and constrained to the current display's work area. The timetable uses an opaque background matching the selected appearance; no calendar window is attached to the wallpaper.
-- The tray menu can show the strip, unfold the calendar, open subscription settings, or quit. `Ctrl+Alt+F` toggles the strip; `Ctrl+Alt+D` unfolds the calendar. Hiding the strip does not quit the app.
+- The tray menu can show the card, unfold the calendar, open subscription settings, or quit. `Ctrl+Alt+F` toggles the card; `Ctrl+Alt+D` unfolds the calendar. Hiding the card does not quit the app.
 
 ## Calendar drawer
 
@@ -63,24 +63,24 @@ Local schedules continue to use the existing `dayweave.entries.v1` storage key a
 
 Already-started overlapping events appear in a collapsed Concurrent section with a count; expanding it shows names and actual start/end times. Next includes only events whose start is later than the current instant. At the exact start time, an event becomes current/concurrent instead of remaining in the upcoming row; an event ending now is no longer concurrent. If there is no future event, the upcoming row is hidden. Future overlaps retain a separate warning.
 
-The strip always favors a concrete item title over a task-count placeholder. With no active timed event, it shows an explicitly selected imported task or a task due today; otherwise it shows the next scheduled event. When neither exists, undated and upcoming tasks take priority over overdue tasks. The expanded strip lists individual pending tasks and allows selecting the title to display. The selection is remembered locally. Pending tasks do not acquire an invented duration or progress bar. The header sync icon provides source status and manual refresh while retaining cached data on failure.
+The card always favors a concrete item title over a task-count placeholder. With no active timed event, it shows an explicitly selected imported task or a task due today; otherwise it shows the next scheduled event. When neither exists, undated and upcoming tasks take priority over overdue tasks. The expanded strip lists individual pending tasks and allows selecting the title to display. The selection is remembered locally. Pending tasks do not acquire an invented duration or progress bar. The header sync icon provides source status and manual refresh while retaining cached data on failure.
 
-Imported pending tasks have completion checkboxes in the calendar list, the expanded task list, and the selected-task header. Checking one records completion locally under `dayweave.tasks.completed.v1`, removes it from pending counts and strip selection, and keeps it hidden after refresh or restart. The tray's 已完成 fold lists completed tasks still present in the connected sources; uncheck an item there to restore it. Completion does not change the source application or delete any local time block created from that task. Passing a task's deadline does not automatically mark it completed. Local completion is separate from the short-lived acknowledgements used for timed calendar events.
+Imported pending tasks have completion checkboxes in the calendar list, the task list on the back of the card, and the selected-task header. Checking one records completion locally under `dayweave.tasks.completed.v1`, removes it from pending counts and strip selection, and keeps it hidden after refresh or restart. The tray's 已完成 fold lists completed tasks still present in the connected sources; uncheck an item there to restore it. Completion does not change the source application or delete any local time block created from that task. Passing a task's deadline does not automatically mark it completed. Local completion is separate from the short-lived acknowledgements used for timed calendar events.
 
 The task tray has no filters (DW-011): it lists every unfinished task, today's first, then upcoming, undated and overdue, by the local deadline date. A 已完成 N fold at the bottom shows completed tasks; uncheck one there to restore it. Task rows show the name and deadline; the tooltip adds source, list and description. The schedule icon appears on hover, keyboard focus and touch devices. The expanded strip's compact task picker retains its collapsible date groups, with Overdue collapsed initially.
 
-Completion updates the current view without a toast. The first imported-task completion shows a dismissible hint explaining local completion and the 已完成 fold recovery path; dismissing it is remembered. Imported tasks can still be restored by unchecking them in Completed. Calendar and sync controls live in the expanded header; idle and task views have no duplicate action footer or refresh-result message.
+Completion updates the current view without a toast. The first imported-task completion shows a dismissible hint explaining local completion and the 已完成 fold recovery path; dismissing it is remembered. Imported tasks can still be restored by unchecking them in Completed. The calendar button and 更多 (sync status) live in the header on the back of the card; idle and task views have no duplicate action footer or refresh-result message.
 
 Drag an imported task from the tray onto a day and time. The preview shows a one-hour block snapped to fifteen minutes and shortened at midnight; releasing saves it at once as a local time block, with no prompt. Undo by editing or deleting the block. The source task stays pending and the source application is not modified. The Schedule Time button (the keyboard path) still opens the editor first. Calendar edges scroll while dragging, and unknown task identifiers are ignored.
 
 The **同步状态** row in the 更多 popover shows the last successful update; a dot on the 更多 button flags a source that needs checking. Expand the row to see each source's update time, errors, and cached-content status. Each source can be refreshed independently; failed connections provide a retry or a direct route to their connection settings. Refresh failure does not erase cached arrangements.
 
-Dismissible first-use hints explain moving the strip, opening its details, adjusting the task/calendar divider, and restoring a completed imported task. Using the corresponding movement/layout control or dismissing a hint records that state under `dayweave.hints.seen.v1`. Dismissed hints do not reopen on subsequent launches.
+Dismissible first-use hints explain moving the card, flipping it to its details, dragging a task from the tray into the calendar, and restoring a completed imported task. Moving the card, flipping it, or dismissing a hint records that state under `dayweave.hints.seen.v1`. Dismissed hints do not reopen on subsequent launches.
 
-- The compact strip shows the selected task, remaining time, and a thin progress line along its upper edge. Progress measures elapsed time, not work completed.
+- The card's edge light measures elapsed time of the current timed arrangement, not work completed. Tasks without a time range show no light.
 - Complete acknowledges the task locally. It does not delete or change the source calendar event.
 - Continue for 15 minutes adds time from the later of now and the current planned end. Later conflicts are reported without moving their events.
-- Timed arrangements leave the current strip automatically at their end, without a completion click or an end notification. The strip then selects another ongoing arrangement, shows a future item or pending task, or becomes idle. An expired saved selection cannot return after restart or sleep. Past events stay in the calendar and are not marked completed or changed at their source.
+- Timed arrangements leave the card automatically at their end, without a completion click or an end notification. The card then selects another ongoing arrangement, shows a future item or pending task, or becomes idle. An expired saved selection cannot return after restart or sleep. Past events stay in the calendar and are not marked completed or changed at their source.
 - An explicit 15-minute extension keeps the arrangement active only until that new end, then the same automatic transition applies. Local focus state survives app restarts. The expanded action row contains only Complete and Extend 15 minutes. Legacy saved reminder fields are ignored; the app no longer schedules focus reminders or exposes a notification bridge.
 
 ## Google account connection
@@ -99,7 +99,7 @@ The connections view (更多 > 连接与导入) is one list. At the top sit the 
 
 TickTick uses an outgoing calendar feed; Microsoft uses a developer-registered desktop application with delegated `Tasks.Read` permission. See `docs/IMPORTS_SETUP.md` for configuration and current limits. Actual Microsoft sign-in requires an application registration and human consent; live provider access is not implied by a successful build. Identifying a link does not bypass account authorization or recover details absent from a feed.
 
-Timed feed events appear in the calendar and strip. Date-only TickTick items and incomplete Microsoft tasks appear in a collapsible task list above the weekly timetable, with source, list, deadline, and description. Schedule time opens a local event form for the user to review and save. No work duration is invented from a task's due date, and no task is marked complete in the source app.
+Timed feed events appear in the calendar and on the card. Date-only TickTick items and incomplete Microsoft tasks appear in the task tray to the left of the weekly timetable, with source, list, deadline, and description. Schedule time opens a local event form for the user to review and save. No work duration is invented from a task's due date, and no task is marked complete in the source app.
 
 Each provider stores authorization or a feed address separately. Removing one does not remove the other connections. Microsoft disconnect clears local authorization; remote consent can be removed in the Microsoft account's app settings. The older Google-hosted iCalendar address remains a fallback while Google account mode is active; independent non-Google feeds remain visible.
 
@@ -132,11 +132,11 @@ Each feed expands the entire current week and the following two weeks for focus 
 ```powershell
 npm install
 npm run dev
-npm run check   # typecheck + all tests + production build; CI runs the same command
+npm run check   # docs check, Prettier, ESLint, typecheck, tests, build; CI runs the same command
 npm start
 ```
 
-Contributors and coding agents start with `AGENTS.md` (rules) and `docs/` (project profile, architecture decisions, dated work records with `DW-NNN` task IDs). Commit subjects carry the task ID, for example `[DW-001]`.
+Contributors and coding agents start with `AGENTS.md` (rules) and `docs/` (project profile, product decisions, architecture decisions, dated work records with `DW-NNN` task IDs). Claim a task ID with `npm run task-id -- claim --title … --slug …`; commit subjects carry it, for example `[DW-001]`.
 
 The main process writes a redacted JSON-lines diagnostic log to `logs/main.log` in the profile directory (`%APPDATA%/dayweave-desktop`, or `dayweave-dev` in development), rotated at about 1 MB. Feed addresses, tokens, email addresses and user names are removed before writing, so the file can be attached to a bug report. See `docs/architecture/0003-diagnostics-logging.md`.
 
@@ -155,12 +155,12 @@ The project uses Electron, React, TypeScript, electron-vite, Lucide icons, and n
 - `src/main/logger.ts` and `src/shared/redact.ts`: redacted diagnostic log.
 - `src/shared/focus-window-layout.ts`: compact anchor, expansion direction, and display bounds.
 - `src/main/google-oauth.ts`: system-browser authorization, PKCE, loopback callback, token refresh, and safe errors.
-- `src/main/google-calendar.ts`: encrypted authorization, calendar selection, event paging, detail mapping, and cached refresh.
+- `src/main/google-calendar.ts`: encrypted authorization, calendar selection, event paging and cached refresh; `google-events.ts`: event mapping and merging.
 - `src/renderer/src/components/GoogleConnection.tsx`: configuration import, connection status, and selected calendars.
 - `src/main/calendar-subscription.ts`: downloads, encrypted address storage, refresh, and offline cache.
 - `src/main/calendar-feed.ts` and `calendar-errors.ts`: feed parsing and safe failure messages.
-- `src/shared/focus.ts`: task selection, elapsed time, conflicts, and local extensions.
-- `src/renderer/src/FocusBar.tsx` and `focus.css`: compact strip, pull interaction, actions, and settings.
+- `src/shared/focus.ts`: current and next arrangement, elapsed time, conflicts, and local extensions; `focus-tasks.ts` and `focus-labels.ts`: featured task and card labels; `connection-rows.ts`: the connections list.
+- `src/renderer/src/FocusBar.tsx` and `focus.css`: the card's state and window placement; `components/FocusCard.tsx` (front, press and resize) and `components/FocusSummary.tsx` (back).
 - `src/renderer/src/focus-theme.css`: shared appearance tokens, joined floating-card surfaces, type hierarchy, and calendar/control styling.
 - `src/renderer/src/components/CalendarPanel.tsx` and `calendar-panel.css`: calendar drawer and local event editing.
 - `src/renderer/src/calendar-imports.ts`: read-only subscription blocks, split by local date.
