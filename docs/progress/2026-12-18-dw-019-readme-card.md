@@ -25,6 +25,19 @@ against the code before it was written:
   task-ID command are described as they are now; Main files list the DW-017
   modules.
 
+## Second pass
+
+Owner, 2026-12-18, again: "改 README". Five more passages still described
+the expanded strip: the header (now on the back of the card), Graphite as a
+"dark compact capsule", "inline remaining time" (the back shows only the time
+range), the header sync icon (now 同步状态 in 更多), and the "expanded"
+task picker and action row. All rewritten after checking
+`FocusSummary.tsx` and `FocusBar.tsx`.
+
+Erratum in the approved product doc: the S-02 "empty" row said the back
+shows 暂时空闲; the code shows 当前没有安排 with a hint to connect a
+calendar. Corrected as a factual fix; no decision changed.
+
 ## Evidence
 
 `npm run check`: docs check passed, Prettier clean, ESLint clean, typecheck
