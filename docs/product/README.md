@@ -6,5 +6,5 @@ Product decisions and acceptance criteria. Each criterion has an ID (`A1`…) an
 
 | File | State |
 | --- | --- |
-| [2026-12-17-product-v1.md](2026-12-17-product-v1.md) | proposed (DW-018) |
+| [2026-12-17-product-v1.md](2026-12-17-product-v1.md) | approved P-01–P-07, N-01–N-07 (DW-018) |
 | [2026-12-05-instructor-review.md](2026-12-05-instructor-review.md) | recorded input |

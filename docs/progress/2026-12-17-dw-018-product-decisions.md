@@ -1,7 +1,7 @@
 # DW-018 Product decision doc (proposed)
 
-Date: 2026-12-17 · Branch: `refactor/notes-engineering` · Status: waiting for
-the owner's approval by ID; not pushed
+Date: 2026-12-17 · Branch: `refactor/notes-engineering` · Status: done locally
+(approved 2026-12-18), not pushed
 
 ## Request
 
@@ -28,8 +28,10 @@ only by naming IDs).
 
 ## Approval
 
-Not given yet. The owner approves by naming IDs, for example
-"批准 P-01 到 P-07, N-01 到 N-07"; the exact words and date go here.
+Owner, 2026-12-18: "批准全部", in answer to the question "Do you approve the
+product doc's P-01–P-07 and N-01–N-07?", which named those IDs. Approved:
+P-01–P-07 and N-01–N-07. Not covered: the open questions Q-01–Q-05, which
+stay open with their recommended answers.
 
 ## Evidence
 
