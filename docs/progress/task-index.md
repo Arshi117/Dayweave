@@ -28,3 +28,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-020 | 2026-12-22 | Doc frontmatter standard and check | dw-020-doc-frontmatter | 2026-12-22-dw-020-doc-frontmatter.md | pushed |
 | DW-021 | 2026-12-22 | Scrub private details before the first push | refactor/notes-engineering | 2026-12-22-dw-021-scrub-before-push.md | pushed |
 | DW-022 | 2026-12-22 | Remove the developer's university from the research doc | refactor/notes-engineering | 2026-12-22-dw-022-remove-university.md | pushed |
+| DW-023 | 2026-12-22 | Remove private details from the branch history | refactor/notes-engineering | 2026-12-22-dw-023-branch-history-scrub.md | pushed |

@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-22 (DW-022)
+Updated: 2026-12-22 (DW-023)
 
 - `master` has DW-001 to DW-003. Branch `refactor/notes-engineering`, pushed
   to `origin` 2026-12-22, adds DW-014 (merge of the stranded design branch:
@@ -12,7 +12,9 @@ Updated: 2026-12-22 (DW-022)
   in `FRONTMATTER_BASELINE`, no backfill) and DW-021 (private details
   scrubbed, author email rewritten before the push). DW-022 rewrote all
   public history (`master`, this branch, `gh-pages`, both tags) to drop the
-  developer's university; every commit hash changed.
+  developer's university; every commit hash changed. DW-023 cleaned the
+  older commits of this branch the same way and opened it as a PR to
+  `master`; merging waits for the owner.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`;
   `verify-dock-visibility` fails on this machine for master and the branch
