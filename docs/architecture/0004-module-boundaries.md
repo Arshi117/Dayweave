@@ -13,7 +13,7 @@ Status: Accepted, 2026-12-16 (DW-002). Owner approved A-01…A-05 on
 - Single builder plus agents; the gate is `npm run check` (typecheck, 65 tests,
   build). Window behaviour is only checked by Electron verifiers
   (`scripts/verify-*.cjs`) on Windows and by `MAC_TESTING.md` on a real Mac
-  (project profile, verified ed4d336).
+  (project profile, verified 9cc3f29).
 - Measured hotspots (line counts, 2026-12-16):
   `src/main/focus-window.ts` 439 — one class owns 55 IPC registrations,
   provider construction and lifecycle, settings persistence, window creation,
@@ -102,7 +102,7 @@ component.
   state machine now.
 - Why: these paths are only verifiable with the Electron verifiers on Windows
   and on a real Mac; the 2026-12 history shows several regressions there
-  (526d9b1, e997fde). (a) removes ~200 lines from the class without touching
+  (3477bd2, a6f624a). (a) removes ~200 lines from the class without touching
   them.
 - Rejected: (b) highest regression risk with the weakest automated coverage.
 - Revisit when: the Mac checks in `MAC_TESTING.md` can run on demand, or a

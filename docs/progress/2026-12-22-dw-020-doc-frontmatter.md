@@ -10,7 +10,7 @@ topics: [docs, check]
 # DW-020 · Doc frontmatter standard and check
 
 Branch: `dw-020-doc-frontmatter` (worktree, from `refactor/notes-engineering`
-at 4ae8c10) · done locally, not pushed · owner signed off 2026-12-22 ("可以")
+at 46ded2a) · done locally, not pushed · owner signed off 2026-12-22 ("可以")
 
 ## Request
 

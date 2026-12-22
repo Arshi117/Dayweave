@@ -1,7 +1,7 @@
 # DW-012 Renderer Content-Security-Policy
 
 Date: 2026-12-05 · Branch: `claude/nifty-bose-8f0bdc` (from
-`refactor/engineering` at 3676328, DW-001) · Status: done locally, not pushed
+`refactor/engineering` at f7bf43c, DW-001) · Status: done locally, not pushed
 
 ## Goal
 
@@ -33,7 +33,7 @@ font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'`.
 
 ## Evidence
 
-- Baseline (3676328, before DW-012): `verify-calendar-imports.cjs` 14/14
+- Baseline (f7bf43c, before DW-012): `verify-calendar-imports.cjs` 14/14
   passed; its `main.log` had 2 `renderer.console` "Insecure
   Content-Security-Policy" warnings (one per load).
 - `npm run check` → typecheck clean, 69/69 tests (65 + 4 new), build

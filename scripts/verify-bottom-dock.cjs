@@ -89,7 +89,7 @@ app.on('browser-window-created', (_, win) => {
         true,
         'inside controls must not dismiss the calendar'
       )
-      // Outside-click dismissal was removed in 596aa09; panels close through their own controls.
+      // Outside-click dismissal was removed in 3c703c8; panels close through their own controls.
       win.webContents.send('focus:open-calendar')
       await wait(() => evaluate('Boolean(document.querySelector(".week-calendar"))'))
       win.webContents.send('focus:open-settings')

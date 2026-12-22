@@ -23,4 +23,4 @@ DW-004 evidence, 2026-12-06, branch claude/nifty-bose-8f0bdc
 verify-calendar-imports.cjs: passed, 14 checks
 verify-renderer-csp.cjs: passed (3 logged refusals are the probe's own deliberate violations)
 verify-dock-visibility.cjs: passed, 5 checks
-verify-bottom-dock.cjs: Native dock check timed out at line 51, after focus:outside-click (pre-existing since 596aa09, see DW-001). All earlier steps passed: docked card flip open/close upward, detach, floating flip open/close downward, re-dock, horizontal slide.
+verify-bottom-dock.cjs: Native dock check timed out at line 51, after focus:outside-click (pre-existing since 3c703c8, see DW-001). All earlier steps passed: docked card flip open/close upward, detach, floating flip open/close downward, re-dock, horizontal slide.

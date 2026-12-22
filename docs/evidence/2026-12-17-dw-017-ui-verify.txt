@@ -1,4 +1,4 @@
-DW-017 UI verifiers, 2026-12-17, tree on top of 890d4d7 with the DW-017 split
+DW-017 UI verifiers, 2026-12-17, tree on top of dad14d9 with the DW-017 split
 == verify-calendar-imports
 {"time":"2026-12-17T13:19:41.640Z","level":"warn","event":"links.add-failed","timedOut":false,"error":{"name":"Error","message":"format","code":"format","stack":"Error: format\n    at downloadCalendarResource (<repo>\\out\\main\\index.js:12004:36)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async CalendarLinks.add (<repo>\\out\\main\\index.js:13769:24)\n    at async <repo>\\out\\main\\index.js:14156:14\n    at async Session.<anonymous> (node:electron/js2c/browser_init:2:107287)"}}
 {"time":"2026-12-17T13:19:41.839Z","level":"warn","event":"links.add-failed","timedOut":false,"error":{"name":"Error","message":"http","code":"http","stack":"Error: http\n    at downloadCalendarResource (<repo>\\out\\main\\index.js:11976:13)\n    at async CalendarLinks.add (<repo>\\out\\main\\index.js:13769:24)\n    at async <repo>\\out\\main\\index.js:14156:14\n    at async Session.<anonymous> (node:electron/js2c/browser_init:2:107287)"}}

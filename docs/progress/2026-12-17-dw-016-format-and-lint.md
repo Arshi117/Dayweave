@@ -22,7 +22,7 @@ check command covering format, types and small tests, green from day one).
   `desktop-host.unexpected-output` with the length only. Dead variables in
   the marketing demo and scripts removed. Two lazy `require('koffi')` and one
   control-character regex carry a reasoned disable comment.
-- `90997df` is a formatting-only Prettier pass over 138 files (Markdown and
+- `0b05b13` is a formatting-only Prettier pass over 138 files (Markdown and
   `docs/` excluded); listed in `.git-blame-ignore-revs`.
 - Rules deliberately left out, with reasons and triggers: `docs/validation.md`.
 

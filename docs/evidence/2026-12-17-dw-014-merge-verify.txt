@@ -12,6 +12,6 @@ verify-renderer-csp: passed (eval/Function blocked, inline script blocked, remot
 verify-calendar-drawer: passed (11 checks, incl. "blank click flips the card back, controls do not")
 verify-bottom-dock: passed (15 checks, incl. "collapse event closes details")
 verify-dock-visibility: FAILED "Visibility condition timed out" (line 60, recovery raise)
-  Same failure, twice, against an unmodified master build (c57cfce) built in a
+  Same failure, twice, against an unmodified master build (b66d3f7) built in a
   temporary worktree and run with DAYWEAVE_TEST_APP_ROOT. Not caused by the merge;
   it depends on this machine's taskbar state. Passed on 2026-12-16 (DW-002 evidence).

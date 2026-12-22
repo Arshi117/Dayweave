@@ -1,6 +1,6 @@
 # DW-001 Engineering baseline
 
-Date: 2026-12-05 · Branch: `refactor/engineering` (from `master` at 596aa09) ·
+Date: 2026-12-05 · Branch: `refactor/engineering` (from `master` at 3c703c8) ·
 Status: done locally, not pushed
 
 ## Goal (confirmed by owner)
@@ -14,11 +14,11 @@ separately first, then "engineering + low-risk hardening"; splitting
 
 | Commit | Scope |
 | --- | --- |
-| 596aa09 (master) | Owner's in-progress work: source renaming, removal of macOS outside-click relay |
-| 33bd378 | Redacted JSON-lines log, crash capture, provider failure logging |
-| c0d2b8a | Shared IPC contract, guarded `handle()`/`listen()`, atomic settings write |
-| ed4d336 | `npm run check`, CI workflow, PR template, `.gitattributes`, `.gitignore` cleanup |
-| f7f7640 | `AGENTS.md`, `CLAUDE.md`, `docs/` tree, ADR 0001–0003, profile, README/CHANGELOG |
+| 3c703c8 (master) | Owner's in-progress work: source renaming, removal of macOS outside-click relay |
+| 58c1a28 | Redacted JSON-lines log, crash capture, provider failure logging |
+| 1b78939 | Shared IPC contract, guarded `handle()`/`listen()`, atomic settings write |
+| 9cc3f29 | `npm run check`, CI workflow, PR template, `.gitattributes`, `.gitignore` cleanup |
+| 5f3856e | `AGENTS.md`, `CLAUDE.md`, `docs/` tree, ADR 0001–0003, profile, README/CHANGELOG |
 | next commit | Fix: caller fields could overwrite a log record's `level`; UI verifier evidence |
 
 ## Behaviour changes
@@ -42,8 +42,8 @@ separately first, then "engineering + low-risk hardening"; splitting
   z-order fight, restore after Explorer covers dock, hit test, focus kept,
   explicit hide kept).
 - `scripts/verify-bottom-dock.cjs` first failed ("Native dock check timed
-  out"), identically on 596aa09: it still exercised outside-click dismissal,
-  which 596aa09 removed on purpose (`tests/focus-window-macos.test.mjs`: outside
+  out"), identically on 3c703c8: it still exercised outside-click dismissal,
+  which 3c703c8 removed on purpose (`tests/focus-window-macos.test.mjs`: outside
   clicks keep panels open). With owner approval the outside-click steps were
   dropped and collapse goes through `focus:collapse`; it now passes 14 checks
   (`docs/evidence/2026-12-05-dw-001-bottom-dock.txt`). README, CHANGELOG and

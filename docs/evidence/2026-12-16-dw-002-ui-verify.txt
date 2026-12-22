@@ -1,4 +1,4 @@
-# DW-002 Electron verifiers on the built app (64ab43c), 2026-12-16, Windows 11
+# DW-002 Electron verifiers on the built app (a06448f), 2026-12-16, Windows 11
 # npx electron scripts/<name>.cjs, isolated temporary profiles; temp paths removed
 ## verify-calendar-imports
 {"passed": true, "checks": ["ICS UI preview + commit", "PDF worker + rendered canvas", "PDF semester preview + replacement", "real safeStorage persistence", "HTML link export guidance", "extensionless calendar link subscribes with one fetch", "extensionless PDF link opens preview without persistence", "backup source count matches management list", "busy-only source detail stays minimal", "TickTick default and custom import name", "rename, cancel and blank validation", "refresh and reload preserve source names", "Google rename preserves calendar selections", "sync status uses custom source names"], "sources": 2}

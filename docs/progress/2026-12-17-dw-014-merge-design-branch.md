@@ -1,7 +1,7 @@
 # DW-014 Merge the stranded design branch
 
 Date: 2026-12-17 · Branch: `refactor/notes-engineering` (from `master` at
-c57cfce) · Status: merged locally, not pushed
+b66d3f7) · Status: merged locally, not pushed
 
 ## Request
 
@@ -12,7 +12,7 @@ skills and the course notes. The agent found `claude/nifty-bose-8f0bdc` (worktre
 
 ## What was stranded
 
-Forked from `master` at 3676328 (DW-001). Renderer CSP, the design revision
+Forked from `master` at f7bf43c (DW-001). Renderer CSP, the design revision
 reviewed by the course instructor, and slices S1–S6 plus two follow-ups:
 flip card with edge-light progress, 更多 popover, one-list connections with
 per-source visibility, week-centred calendar drawer with task tray, invisible
@@ -43,7 +43,7 @@ DW-004 to DW-011 did not clash and keep their numbers.
   `useSources` and `combinedImports`), edge light, flip card and 更多 menu.
   The countdown and the old sync-status header are gone as on the branch.
 - `scripts/verify-bottom-dock.cjs`: branch steps (更多 popover) with master's
-  `focus:collapse` ending, since outside-click dismissal stays removed (596aa09).
+  `focus:collapse` ending, since outside-click dismissal stays removed (3c703c8).
 - `README.md`, `docs/MAC_TESTING.md`: branch wording for the card; master's
   outside-click behaviour and `docs/` paths.
 - Project profile and ADR index: both ADRs listed.
