@@ -16,3 +16,4 @@ update the old one's Status line. Experiment conclusions that feed an ADR go in
 | [0003](0003-diagnostics-logging.md) | Redacted main-process diagnostics | Accepted |
 | [0004](0004-module-boundaries.md) | Main and renderer module boundaries | Accepted |
 | [0005](0005-renderer-content-security-policy.md) | Renderer Content-Security-Policy | Accepted |
+| [0006](0006-refactor-by-guarantees.md) | Refactor by guarantees | Accepted |

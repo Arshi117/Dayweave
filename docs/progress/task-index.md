@@ -19,13 +19,14 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-011 | 2026-12-07 | Task tray without filters | claude/nifty-bose-8f0bdc | 2026-12-07-dw-011-task-tray-without-filters.md | merged by DW-014 |
 | DW-012 | 2026-12-05 | Renderer Content-Security-Policy (commits say DW-002) | claude/nifty-bose-8f0bdc | 2026-12-05-dw-012-renderer-csp.md | merged by DW-014 |
 | DW-013 | 2026-12-05 | Design revision: S0 baseline and sketches (commits say DW-003) | claude/nifty-bose-8f0bdc | 2026-12-05-dw-013-s0-baseline-and-sketches.md | merged by DW-014 |
-| DW-014 | 2026-12-17 | Merge the stranded design branch | refactor/notes-engineering | 2026-12-17-dw-014-merge-design-branch.md | pushed |
-| DW-015 | 2026-12-17 | Engineering skeleton from the course notes | refactor/notes-engineering | 2026-12-17-dw-015-engineering-skeleton.md | pushed |
-| DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | pushed |
-| DW-017 | 2026-12-17 | Split the largest source files | refactor/notes-engineering | 2026-12-17-dw-017-split-large-files.md | pushed |
-| DW-018 | 2026-12-17 | Product decision doc (proposed) | refactor/notes-engineering | 2026-12-17-dw-018-product-decisions.md | pushed |
-| DW-019 | 2026-12-18 | README matches the card (Q-03) | refactor/notes-engineering | 2026-12-18-dw-019-readme-card.md | pushed |
-| DW-020 | 2026-12-22 | Doc frontmatter standard and check | dw-020-doc-frontmatter | 2026-12-22-dw-020-doc-frontmatter.md | pushed |
-| DW-021 | 2026-12-22 | Scrub private details before the first push | refactor/notes-engineering | 2026-12-22-dw-021-scrub-before-push.md | pushed |
-| DW-022 | 2026-12-22 | Remove the developer's university from the research doc | refactor/notes-engineering | 2026-12-22-dw-022-remove-university.md | pushed |
-| DW-023 | 2026-12-22 | Remove private details from the branch history | refactor/notes-engineering | 2026-12-22-dw-023-branch-history-scrub.md | pushed |
+| DW-014 | 2026-12-17 | Merge the stranded design branch | refactor/notes-engineering | 2026-12-17-dw-014-merge-design-branch.md | on master |
+| DW-015 | 2026-12-17 | Engineering skeleton from the course notes | refactor/notes-engineering | 2026-12-17-dw-015-engineering-skeleton.md | on master |
+| DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | on master |
+| DW-017 | 2026-12-17 | Split the largest source files | refactor/notes-engineering | 2026-12-17-dw-017-split-large-files.md | on master |
+| DW-018 | 2026-12-17 | Product decision doc (proposed) | refactor/notes-engineering | 2026-12-17-dw-018-product-decisions.md | on master |
+| DW-019 | 2026-12-18 | README matches the card (Q-03) | refactor/notes-engineering | 2026-12-18-dw-019-readme-card.md | on master |
+| DW-020 | 2026-12-22 | Doc frontmatter standard and check | dw-020-doc-frontmatter | 2026-12-22-dw-020-doc-frontmatter.md | on master |
+| DW-021 | 2026-12-22 | Scrub private details before the first push | refactor/notes-engineering | 2026-12-22-dw-021-scrub-before-push.md | on master |
+| DW-022 | 2026-12-22 | Remove the developer's university from the research doc | refactor/notes-engineering | 2026-12-22-dw-022-remove-university.md | on master |
+| DW-023 | 2026-12-22 | Remove private details from the branch history | refactor/notes-engineering | 2026-12-22-dw-023-branch-history-scrub.md | on master |
+| DW-024 | 2026-12-22 | Refactor direction by guarantees (ADR 0006) | dw-024-refactor-direction | 2026-12-22-dw-024-refactor-direction.md | done, local, not pushed |
