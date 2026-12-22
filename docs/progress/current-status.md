@@ -10,8 +10,8 @@ Updated: 2026-12-22 (DW-020)
   course-notes refactor DW-015 to DW-019. Branch `dw-020-doc-frontmatter`
   (from it) adds DW-020: decision docs and progress records need frontmatter
   (`docs/README.md`, Frontmatter); 26 older files sit in
-  `FRONTMATTER_BASELINE`, awaiting an owner decision on backfill. Nothing is
-  pushed.
+  `FRONTMATTER_BASELINE` and stay as they are (owner, 2026-12-22: no
+  backfill of finished documents).
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`;
   `verify-dock-visibility` fails on this machine for master and the branch
