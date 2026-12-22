@@ -25,3 +25,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-017 | 2026-12-17 | Split the largest source files | refactor/notes-engineering | 2026-12-17-dw-017-split-large-files.md | done locally |
 | DW-018 | 2026-12-17 | Product decision doc (proposed) | refactor/notes-engineering | 2026-12-17-dw-018-product-decisions.md | done locally |
 | DW-019 | 2026-12-18 | README matches the card (Q-03) | refactor/notes-engineering | 2026-12-18-dw-019-readme-card.md | done locally |
+| DW-020 | 2026-12-22 | Doc frontmatter standard and check | dw-020-doc-frontmatter | 2026-12-22-dw-020-doc-frontmatter.md | done locally |

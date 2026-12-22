@@ -9,6 +9,7 @@ must stay green; a check that cannot pass yet is listed below, not added.
 | Step | Command | Proves |
 | --- | --- | --- |
 | Docs | `npm run check:docs` | `AGENTS.md` ≤ 90 lines, thin `CLAUDE.md`, profile ≤ 60 lines with `verified:`, every progress record in `docs/progress/task-index.md`, ADR numbers unique and indexed, relative Markdown links resolve |
+| Doc frontmatter | `npm run check:docs` | Intent, product, ADR, experiment and progress documents start with the frontmatter in `docs/README.md` (Frontmatter): keys, type per folder, status per type, date, task in the index, supersedes targets, record heading; files in `FRONTMATTER_BASELINE` skipped |
 | Format | `npm run format:check` | Prettier style (`.prettierrc.json`); fix with `npm run format` |
 | Lint | `npm run lint` | ESLint correctness rules (`eslint.config.mjs`), incl. no `console.*` in `src/main/` |
 | Types | `npm run typecheck` | `tsc --noEmit`, strict |

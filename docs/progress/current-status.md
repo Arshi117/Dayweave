@@ -3,11 +3,15 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-18 (DW-019)
+Updated: 2026-12-22 (DW-020)
 
 - `master` has DW-001 to DW-003. Branch `refactor/notes-engineering` adds
   DW-014 (merge of the stranded design branch: DW-004 to DW-013) and the
-  course-notes refactor DW-015 to DW-019. Nothing on it is pushed.
+  course-notes refactor DW-015 to DW-019. Branch `dw-020-doc-frontmatter`
+  (from it) adds DW-020: decision docs and progress records need frontmatter
+  (`docs/README.md`, Frontmatter); 26 older files sit in
+  `FRONTMATTER_BASELINE`, awaiting an owner decision on backfill. Nothing is
+  pushed.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`;
   `verify-dock-visibility` fails on this machine for master and the branch
