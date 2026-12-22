@@ -1,0 +1,26 @@
+DW-004 evidence, 2026-12-06, branch claude/nifty-bose-8f0bdc
+
+## npm run check (exit 0), key lines
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+✔ Windows card drags move the window only past the click slop and re-dock near the taskbar (3.1631ms)
+✔ a press that travels less than the slop is a click; anything longer is a drag (0.6884ms)
+✔ the edge light covers the elapsed share of the card perimeter (0.1759ms)
+ℹ tests 72
+ℹ pass 72
+ℹ fail 0
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ built in 853ms
+✓ built in 12ms
+✓ built in 2.25s
+
+## Electron UI verifiers on the build (2026-12-06)
+verify-calendar-imports.cjs: passed, 14 checks
+verify-renderer-csp.cjs: passed (3 logged refusals are the probe's own deliberate violations)
+verify-dock-visibility.cjs: passed, 5 checks
+verify-bottom-dock.cjs: Native dock check timed out at line 51, after focus:outside-click (pre-existing since 3c703c8, see DW-001). All earlier steps passed: docked card flip open/close upward, detach, floating flip open/close downward, re-dock, horizontal slide.

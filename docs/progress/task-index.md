@@ -1,0 +1,31 @@
+# Task index
+
+One row per task ID. Claim a new ID with
+`node scripts/task-id.mjs claim --title "<title>" --slug <slug>`; never pick
+the next number by hand. Rows are history: update a row's Status, never its ID.
+
+| ID | Date | Title | Branch | Record | Status |
+| --- | --- | --- | --- | --- | --- |
+| DW-001 | 2026-12-05 | Engineering baseline | refactor/engineering | 2026-12-05-dw-001-engineering-baseline.md | on master |
+| DW-002 | 2026-12-16 | Module boundaries | refactor/engineering | 2026-12-16-dw-002-module-boundaries.md | on master |
+| DW-003 | 2026-12-17 | Root folder tidy | chore/root-tidy | 2026-12-17-dw-003-root-tidy.md | on master |
+| DW-004 | 2026-12-06 | S1 Strip as a card with ambient progress | claude/nifty-bose-8f0bdc | 2026-12-06-dw-004-s1-strip-card.md | merged by DW-014 |
+| DW-005 | 2026-12-06 | S2 Detail panel: fewer controls, one popover | claude/nifty-bose-8f0bdc | 2026-12-06-dw-005-s2-detail-panel.md | merged by DW-014 |
+| DW-006 | 2026-12-06 | S3 Connections as one list | claude/nifty-bose-8f0bdc | 2026-12-06-dw-006-s3-connections-list.md | merged by DW-014 |
+| DW-007 | 2026-12-06 | S4 Calendar drawer built around the week | claude/nifty-bose-8f0bdc | 2026-12-06-dw-007-s4-calendar-week.md | merged by DW-014 |
+| DW-008 | 2026-12-06 | S5 Resize edges without grips | claude/nifty-bose-8f0bdc | 2026-12-06-dw-008-s5-resize-edges.md | merged by DW-014 |
+| DW-009 | 2026-12-06 | S6 Logo and website | claude/nifty-bose-8f0bdc | 2026-12-06-dw-009-s6-logo-and-website.md | merged by DW-014 |
+| DW-010 | 2026-12-06 | Flip back on a blank click | claude/nifty-bose-8f0bdc | 2026-12-06-dw-010-flip-back-on-blank-click.md | merged by DW-014 |
+| DW-011 | 2026-12-07 | Task tray without filters | claude/nifty-bose-8f0bdc | 2026-12-07-dw-011-task-tray-without-filters.md | merged by DW-014 |
+| DW-012 | 2026-12-05 | Renderer Content-Security-Policy (commits say DW-002) | claude/nifty-bose-8f0bdc | 2026-12-05-dw-012-renderer-csp.md | merged by DW-014 |
+| DW-013 | 2026-12-05 | Design revision: S0 baseline and sketches (commits say DW-003) | claude/nifty-bose-8f0bdc | 2026-12-05-dw-013-s0-baseline-and-sketches.md | merged by DW-014 |
+| DW-014 | 2026-12-17 | Merge the stranded design branch | refactor/notes-engineering | 2026-12-17-dw-014-merge-design-branch.md | pushed |
+| DW-015 | 2026-12-17 | Engineering skeleton from the course notes | refactor/notes-engineering | 2026-12-17-dw-015-engineering-skeleton.md | pushed |
+| DW-016 | 2026-12-17 | Format and lint in the check gate | refactor/notes-engineering | 2026-12-17-dw-016-format-and-lint.md | pushed |
+| DW-017 | 2026-12-17 | Split the largest source files | refactor/notes-engineering | 2026-12-17-dw-017-split-large-files.md | pushed |
+| DW-018 | 2026-12-17 | Product decision doc (proposed) | refactor/notes-engineering | 2026-12-17-dw-018-product-decisions.md | pushed |
+| DW-019 | 2026-12-18 | README matches the card (Q-03) | refactor/notes-engineering | 2026-12-18-dw-019-readme-card.md | pushed |
+| DW-020 | 2026-12-22 | Doc frontmatter standard and check | dw-020-doc-frontmatter | 2026-12-22-dw-020-doc-frontmatter.md | pushed |
+| DW-021 | 2026-12-22 | Scrub private details before the first push | refactor/notes-engineering | 2026-12-22-dw-021-scrub-before-push.md | pushed |
+| DW-022 | 2026-12-22 | Remove the developer's university from the research doc | refactor/notes-engineering | 2026-12-22-dw-022-remove-university.md | pushed |
+| DW-023 | 2026-12-22 | Remove private details from the branch history | refactor/notes-engineering | 2026-12-22-dw-023-branch-history-scrub.md | pushed |

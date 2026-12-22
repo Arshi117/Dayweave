@@ -1,0 +1,31 @@
+DW-017 UI verifiers, 2026-12-17, tree on top of b5fa2ad with the DW-017 split
+== verify-calendar-imports
+{"time":"2026-12-17T13:19:41.640Z","level":"warn","event":"links.add-failed","timedOut":false,"error":{"name":"Error","message":"format","code":"format","stack":"Error: format\n    at downloadCalendarResource (<repo>\\out\\main\\index.js:12004:36)\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async CalendarLinks.add (<repo>\\out\\main\\index.js:13769:24)\n    at async <repo>\\out\\main\\index.js:14156:14\n    at async Session.<anonymous> (node:electron/js2c/browser_init:2:107287)"}}
+{"time":"2026-12-17T13:19:41.839Z","level":"warn","event":"links.add-failed","timedOut":false,"error":{"name":"Error","message":"http","code":"http","stack":"Error: http\n    at downloadCalendarResource (<repo>\\out\\main\\index.js:11976:13)\n    at async CalendarLinks.add (<repo>\\out\\main\\index.js:13769:24)\n    at async <repo>\\out\\main\\index.js:14156:14\n    at async Session.<anonymous> (node:electron/js2c/browser_init:2:107287)"}}
+{"time":"2026-12-17T13:19:41.948Z","level":"warn","event":"links.add-failed","timedOut":false,"error":{"name":"Error","message":"http","code":"http","stack":"Error: http\n    at downloadCalendarResource (<repo>\\out\\main\\index.js:11976:13)\n    at async CalendarLinks.add (<repo>\\out\\main\\index.js:13769:24)\n    at async <repo>\\out\\main\\index.js:14156:14\n    at async Session.<anonymous> (node:electron/js2c/browser_init:2:107287)"}}
+{"passed":true,"directory":"<temp>\\dayweave-ui-rrNh4f","checks":["ICS UI preview + commit","PDF worker + rendered canvas","PDF semester preview + replacement","real safeStorage persistence","HTML link export guidance","extensionless calendar link subscribes with one fetch","extensionless PDF link opens preview without persistence","backup source count matches management list","busy-only source detail stays minimal","TickTick default and custom import name","rename, cancel and blank validation","refresh and reload preserve source names","Google rename preserves calendar selections","sync status uses custom source names","one list with in-place rows and a single sheet close","per-source calendar visibility persists"],"sources":2}
+exit: 0
+== verify-renderer-csp
+{"time":"2026-12-17T13:19:45.286Z","level":"warn","event":"renderer.console","consoleLevel":"error","message":"Refused to execute inline script because it violates the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval'\". Either the 'unsafe-inline' keyword, a hash ('sha256-0QSsnReKGYKJBqW0AmlT/nKXq7ehw3m0aSUfhxu8v/Y='), or a nonce ('nonce-...') is required to enable inline execution.\n","source":"","line":9}
+{"time":"2026-12-17T13:19:45.301Z","level":"warn","event":"renderer.console","consoleLevel":"error","message":"Refused to connect to 'https://example.invalid/<redacted>' because it violates the following Content Security Policy directive: \"connect-src 'self'\".\n","source":"","line":16}
+{"time":"2026-12-17T13:19:45.302Z","level":"warn","event":"renderer.console","consoleLevel":"error","message":"Fetch API cannot load https://example.invalid/<redacted> Refused to connect because it violates the document's Content Security Policy.","source":"","line":16}
+{"passed":true,"directory":"<temp>\\dayweave-csp-uaimMJ","result":{"policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'","eval":"EvalError","functionConstructor":"EvalError","inlineScript":"blocked","cssomStyle":"allowed","pageWasm":"allowed","pageFetchSelf":"allowed","pageFetchRemote":"TypeError","blobWorker":{"wasm":"allowed","fetch":"allowed"},"violations":["connect-src","script-src","script-src","script-src-elem"]},"loggedRefusals":3}
+exit: 0
+== verify-calendar-drawer
+
+{"time":"2026-12-17T13:19:47.446Z","level":"info","event":"app.start","version":"38.8.6","electron":"38.8.6","platform":"win32","arch":"x64","development":false,"logDirectory":"C:\\Users\\<user>\\AppData\\Local\\Temp\\dayweave-drawer-ZKzdQJ\\logs"}
+{"time":"2026-12-17T13:19:47.809Z","level":"info","event":"app.ready"}
+{"passed":true,"directory":"<temp>\\dayweave-drawer-ZKzdQJ","checks":["blank click flips the card back, controls do not","one header row without source filter","week is the largest region","no grid lines, alternating hour tone","task tray collapses and reopens","tray has no filters; completed fold restores","drop saves a local block with no prompt","dropped task stays pending","read-only details popover beside the event","Escape closes only the popover","resize edges invisible at rest, lit while dragging"]}
+exit: 0
+== verify-bottom-dock
+{"time":"2026-12-17T13:19:51.745Z","level":"info","event":"app.ready"}
+{"passed":true,"directory":"<temp>\\dayweave-dock-TczvZx","checks":["native taskbar bounds","topmost dock","upward dock expansion","native drag detach","downward floating expansion","snap at chosen x","horizontal taskbar sliding","locked taskbar height","persisted horizontal position","calendar opens left near right edge","inside controls keep the calendar open","calendar/settings switch exclusively","appearance applies from the more popover without leaving the calendar","connections entry in the more popover reflects selection","collapse event closes details"],"display":{"x":0,"y":0,"width":1707,"height":960},"workArea":{"x":0,"y":0,"width":1707,"height":912},"dock":{"x":1306,"y":868,"width":300,"height":90}}
+[12944:1217/211952.631:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:327] GPU state invalid after WaitForGetOffsetInRange.
+[12944:1217/211952.631:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:327] GPU state invalid after WaitForGetOffsetInRange.
+exit: 0
+== verify-dock-visibility
+{"time":"2026-12-17T13:19:54.854Z","level":"info","event":"app.ready"}
+Error: Visibility condition timed out
+    at wait (<repo>\scripts\verify-dock-visibility.cjs:38:13)
+    at async WebContents.<anonymous> (<repo>\scripts\verify-dock-visibility.cjs:109:7)
+exit: 1

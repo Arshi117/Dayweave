@@ -1,0 +1,324 @@
+/* DW-007 (S4): the week comes first. One quiet header row, a slim task tray,
+   no grid lines (alternating hour tone instead), details as a popover. */
+.focus-shell .focus-calendar-panel .drawer-calendar-header {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 14px 12px 6px 18px;
+}
+.focus-shell .focus-calendar-panel .drawer-calendar-header h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 8px 0 0;
+  white-space: nowrap;
+  color: var(--dw-text);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.focus-shell .focus-calendar-panel .drawer-calendar-header h2 > span {
+  color: var(--dw-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.focus-shell .focus-calendar-panel .drawer-calendar-header nav {
+  gap: 2px;
+}
+.focus-shell .focus-calendar-panel .drawer-today {
+  margin-left: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--dw-hover);
+  color: var(--dw-text);
+  font-size: 12px;
+}
+.focus-shell .focus-calendar-panel .drawer-today[aria-pressed='true'] {
+  background: transparent;
+  color: var(--dw-muted);
+}
+.focus-shell .focus-calendar-panel .drawer-header-end {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.focus-shell .focus-calendar-panel.is-short .drawer-calendar-header {
+  padding-top: 9px;
+  padding-bottom: 3px;
+}
+
+.focus-shell .drawer-calendar-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.focus-shell .calendar-schedule-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.focus-shell .focus-calendar-panel .calendar-schedule-pane > .week-calendar {
+  flex: 1;
+  min-height: 0;
+}
+
+.focus-shell .calendar-tray {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 44px;
+  min-height: 0;
+  margin: 4px 0 10px 10px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--dw-tint);
+  transition: flex-basis 0.18s ease;
+}
+.focus-shell .calendar-tray.is-open {
+  flex-basis: 184px;
+}
+.focus-shell .calendar-tray-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--dw-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.focus-shell .calendar-tray.is-open .calendar-tray-toggle {
+  justify-content: flex-start;
+}
+.focus-shell .calendar-tray-toggle:hover {
+  background: var(--dw-hover);
+  color: var(--dw-text);
+}
+.focus-shell .calendar-tray-toggle > span {
+  color: var(--dw-text);
+  font-weight: 600;
+}
+.focus-shell .calendar-tray-toggle > b {
+  font-weight: 400;
+}
+.focus-shell .calendar-tray:not(.is-open) .calendar-tray-toggle {
+  flex-direction: column;
+  gap: 3px;
+}
+.focus-shell .calendar-tray-chevron {
+  margin-left: auto;
+}
+.focus-shell .calendar-tray-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-top: 4px;
+}
+.focus-shell .calendar-tray-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.focus-shell .calendar-tray-task {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 6px 7px 7px;
+  border-radius: 9px;
+  background: var(--dw-raised);
+  color: var(--dw-text);
+  cursor: grab;
+}
+.focus-shell .calendar-tray-task.is-completed {
+  cursor: default;
+  opacity: 0.7;
+}
+.focus-shell .calendar-tray-task:active {
+  cursor: grabbing;
+}
+.focus-shell .calendar-tray-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.focus-shell .calendar-tray-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+.focus-shell .calendar-tray-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dw-muted);
+  font-size: 10px;
+}
+.focus-shell .calendar-tray-task.is-overdue small {
+  color: var(--dw-warning);
+}
+.focus-shell .calendar-tray-task .task-completion-checkbox {
+  width: 15px;
+  height: 15px;
+}
+.focus-shell .calendar-tray-grip {
+  flex-shrink: 0;
+  color: var(--dw-muted);
+  opacity: 0.5;
+}
+.focus-shell .calendar-tray-task .task-schedule-action {
+  display: none;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--dw-hover);
+  color: var(--dw-text);
+  cursor: pointer;
+}
+.focus-shell .calendar-tray-task:is(:hover, :focus-within) .task-schedule-action {
+  display: grid;
+}
+.focus-shell .calendar-tray-task:is(:hover, :focus-within) .calendar-tray-grip {
+  display: none;
+}
+@media (hover: none) {
+  .focus-shell .calendar-tray-task .task-schedule-action {
+    display: grid;
+  }
+}
+.focus-shell .calendar-tray-empty,
+.focus-shell .calendar-tray-hint {
+  margin: 6px 4px 0;
+  color: var(--dw-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.focus-shell .calendar-tray-hint {
+  flex: 0 0 auto;
+  padding-top: 6px;
+  opacity: 0.8;
+}
+.focus-shell .calendar-tray-done-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dw-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.focus-shell .calendar-tray-done-toggle:hover {
+  background: var(--dw-hover);
+  color: var(--dw-text);
+}
+.focus-shell .calendar-tray-done-toggle svg {
+  transform: rotate(-90deg);
+  transition: transform var(--dw-fast, 0.15s);
+}
+.focus-shell .calendar-tray-done-toggle svg.is-open {
+  transform: none;
+}
+
+/* Grid without lines: hours alternate in tone, today carries a soft tint. */
+.focus-shell .focus-calendar-panel .week-headings {
+  border: 0;
+  background: transparent;
+}
+.focus-shell .focus-calendar-panel .calendar-scroll,
+.focus-shell .focus-calendar-panel .hour-label {
+  background: transparent;
+}
+.focus-shell .focus-calendar-panel .time-zone {
+  visibility: hidden;
+}
+.focus-shell .focus-calendar-panel .day-column,
+.focus-shell .focus-calendar-panel .day-column:last-child {
+  border: 0;
+  background-color: transparent;
+  background-size: auto;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 var(--hour-height),
+    color-mix(in srgb, var(--dw-text) 6%, transparent) var(--hour-height) calc(var(--hour-height) * 2)
+  );
+}
+.focus-shell .focus-calendar-panel .day-column.today {
+  background-color: color-mix(in srgb, var(--dw-accent) 7%, transparent);
+}
+.focus-shell .focus-calendar-panel .day-column:first-of-type {
+  border-radius: 10px 0 0 10px;
+}
+.focus-shell .focus-calendar-panel .calendar-event.is-new {
+  animation: dw-drop-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes dw-drop-in {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Read-only event details: a small popover beside the event. */
+.focus-shell .focus-calendar-panel .calendar-inspection {
+  bottom: auto;
+  right: auto;
+  left: 16px;
+  top: 60px;
+  width: 264px;
+  max-height: min(380px, calc(100% - 16px));
+  padding: 14px 15px;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #0000002e;
+}
+.focus-shell .focus-calendar-panel .calendar-inspection.is-placed {
+  animation: dw-pop 0.14s ease-out;
+}
+.focus-shell .focus-calendar-panel .calendar-inspection h3 {
+  margin: 6px 0 4px;
+  padding-right: 20px;
+}
+.focus-shell .focus-calendar-panel .calendar-inspection p {
+  margin: 3px 0;
+}
+.focus-shell .focus-calendar-panel .calendar-inspection .calendar-event-description {
+  max-height: 120px;
+  overflow: auto;
+  margin: 8px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-shell .calendar-tray {
+    transition: none;
+  }
+  .focus-shell .focus-calendar-panel :is(.calendar-event.is-new, .calendar-inspection.is-placed) {
+    animation: none;
+  }
+}

@@ -1,0 +1,31 @@
+# DW-007 S4 checks, 2026-12-06 (Windows 11)
+
+## npm run check (exit 0)
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+✔ errors keep name, code and redacted message (0.7586ms)
+✔ hidden sources add no events or tasks but still report errors (1.3556ms)
+ℹ tests 80
+ℹ pass 80
+ℹ fail 0
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ built in 861ms
+✓ built in 10ms
+✓ built in 2.13s
+
+## electron scripts/verify-calendar-drawer.cjs (exit 0)
+{"passed":true,"checks":["one header row without source filter","week is the largest region","no grid lines, alternating hour tone","task tray collapses and reopens","drop saves a local block with no prompt","dropped task stays pending","read-only details popover beside the event","Escape closes only the popover"]}
+
+## electron scripts/verify-calendar-imports.cjs (exit 0)
+{"passed":true,"checks":["ICS UI preview + commit","PDF worker + rendered canvas","PDF semester preview + replacement","real safeStorage persistence","HTML link export guidance","extensionless calendar link subscribes with one fetch","extensionless PDF link opens preview without persistence","backup source count matches management list","busy-only source detail stays minimal","TickTick default and custom import name","rename, cancel and blank validation","refresh and reload preserve source names","Google rename preserves calendar selections","sync status uses custom source names","one list with in-place rows and a single sheet close","per-source calendar visibility persists"],"sources":2}
+
+## electron scripts/verify-renderer-csp.cjs, verify-dock-visibility.cjs
+Both exit 0 on the same build before the final background-size fix (CSS only).
+
+## Screenshots
+scripts/capture-ui-preview.cjs, paper/graphite/silver: 07 calendar (620 px), 07b popover, 07c tray closed, 07d short (480 px). docs/evidence/dw-007-after/.

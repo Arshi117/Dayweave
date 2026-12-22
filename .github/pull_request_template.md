@@ -1,6 +1,6 @@
 ## Task
 
-<!-- Task ID and record, e.g. DW-002 → docs/progress/2026-12-06-dw-002-<slug>.md -->
+<!-- Task ID and record, e.g. DW-014 → docs/progress/2026-12-17-dw-014-<slug>.md -->
 
 ## What changed and why
 

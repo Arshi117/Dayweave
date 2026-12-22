@@ -11,7 +11,9 @@ import { IpcEvent, IpcInvoke, IpcSend, type IpcEventChannel } from '../shared/ip
 function subscribe<T = void>(channel: IpcEventChannel, listener: (value: T) => void) {
   const handler = (_event: Electron.IpcRendererEvent, value: T) => listener(value)
   ipcRenderer.on(channel, handler)
-  return () => { ipcRenderer.removeListener(channel, handler) }
+  return () => {
+    ipcRenderer.removeListener(channel, handler)
+  }
 }
 
 contextBridge.exposeInMainWorld('focusControls', {
@@ -21,11 +23,14 @@ contextBridge.exposeInMainWorld('focusControls', {
   setMenuBarStatus: (status: FocusMenuStatus) => ipcRenderer.send(IpcSend.menuStatus, status),
   onOpenDetails: (listener: () => void) => subscribe(IpcEvent.openDetails, () => listener()),
   onCollapse: (listener: () => void) => subscribe(IpcEvent.collapse, () => listener()),
-  resize: (height: number, calendar = false, expanded = false) => ipcRenderer.send(IpcSend.resize, height, calendar, expanded),
-  beginDimensionResize: (target: ResizeTarget, edge: ResizeEdge) => ipcRenderer.send(IpcSend.dimensionStart, target, edge),
+  resize: (height: number, calendar = false, expanded = false) =>
+    ipcRenderer.send(IpcSend.resize, height, calendar, expanded),
+  beginDimensionResize: (target: ResizeTarget, edge: ResizeEdge) =>
+    ipcRenderer.send(IpcSend.dimensionStart, target, edge),
   moveDimensionResize: () => ipcRenderer.send(IpcSend.dimensionMove),
   endDimensionResize: () => ipcRenderer.send(IpcSend.dimensionEnd),
-  stepDimensionResize: (target: ResizeTarget, edge: ResizeEdge, dx: number, dy: number) => ipcRenderer.send(IpcSend.dimensionStep, target, edge, dx, dy),
+  stepDimensionResize: (target: ResizeTarget, edge: ResizeEdge, dx: number, dy: number) =>
+    ipcRenderer.send(IpcSend.dimensionStep, target, edge, dx, dy),
   onPlacement: (listener: (placement: FocusPlacement) => void) => subscribe(IpcEvent.placement, listener),
   onOpenCalendar: (listener: () => void) => subscribe(IpcEvent.openCalendar, () => listener()),
   onOpenSettings: (listener: () => void) => subscribe(IpcEvent.openSettings, () => listener()),
@@ -48,7 +53,8 @@ contextBridge.exposeInMainWorld('focusControls', {
   onGoogle: (listener: (snapshot: GoogleCalendarState) => void) => subscribe(IpcEvent.google, listener),
   getTickTick: () => ipcRenderer.invoke(IpcInvoke.tickTickState),
   getCalendarLinks: () => ipcRenderer.invoke(IpcInvoke.linksState),
-  previewCalendarFile: (name: string, text: string, replaceId?: string) => ipcRenderer.invoke(IpcInvoke.filePreview, name, text, replaceId),
+  previewCalendarFile: (name: string, text: string, replaceId?: string) =>
+    ipcRenderer.invoke(IpcInvoke.filePreview, name, text, replaceId),
   commitCalendarFile: (token: string) => ipcRenderer.invoke(IpcInvoke.fileCommit, token),
   cancelCalendarFile: () => ipcRenderer.invoke(IpcInvoke.fileCancel),
   addCalendarLink: (url: string) => ipcRenderer.invoke(IpcInvoke.linksAdd, url),
@@ -69,5 +75,5 @@ contextBridge.exposeInMainWorld('focusControls', {
   disconnectMicrosoft: () => ipcRenderer.invoke(IpcInvoke.microsoftDisconnect),
   selectMicrosoftLists: (ids: string[]) => ipcRenderer.invoke(IpcInvoke.microsoftSelect, ids),
   onMicrosoft: (listener: (snapshot: MicrosoftTodoState) => void) => subscribe(IpcEvent.microsoft, listener),
-  onSubscription: (listener: (snapshot: SubscriptionSnapshot) => void) => subscribe(IpcEvent.subscription, listener),
+  onSubscription: (listener: (snapshot: SubscriptionSnapshot) => void) => subscribe(IpcEvent.subscription, listener)
 })

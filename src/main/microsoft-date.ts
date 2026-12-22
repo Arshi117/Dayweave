@@ -17,13 +17,21 @@ export function microsoftDueDate(value: unknown): string | undefined {
     if (!zone || /[\r\n";]/.test(zone)) throw new Error('Invalid Microsoft due timezone')
     // Reuse the calendar parser's IANA and Windows timezone support.
     const stamp = match.slice(1, 4).join('') + 'T' + match.slice(4, 7).join('')
-    const event = sync.parseICS('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:due\r\nDTSTART;TZID="' + zone + '":' + stamp + '\r\nEND:VEVENT\r\nEND:VCALENDAR').due as VEvent
+    const event = sync.parseICS(
+      'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:due\r\nDTSTART;TZID="' +
+        zone +
+        '":' +
+        stamp +
+        '\r\nEND:VEVENT\r\nEND:VCALENDAR'
+    ).due as VEvent
     if (!event?.start?.tz) throw new Error('Unsupported Microsoft due timezone')
     new Intl.DateTimeFormat('en', { timeZone: event.start.tz })
     instant = event.start
   }
   if (!Number.isFinite(instant.getTime())) throw new Error('Invalid Microsoft due date')
-  const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant)
+  const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(
+    instant
+  )
   const get = (type: string) => parts.find(part => part.type === type)!.value
   return get('year') + '-' + get('month') + '-' + get('day')
 }

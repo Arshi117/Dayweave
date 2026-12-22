@@ -1,0 +1,34 @@
+# DW-008 S5 checks, 2026-12-06 (Windows 11)
+
+## npm run check (exit 0)
+> dayweave-desktop@0.1.2 check
+> npm run typecheck && npm test && npm run build
+> dayweave-desktop@0.1.2 typecheck
+> tsc --noEmit
+> dayweave-desktop@0.1.2 test
+> node --import ./tests/register.mjs --test tests/*.test.mjs
+✔ errors keep name, code and redacted message (0.6261ms)
+✔ hidden sources add no events or tasks but still report errors (1.5181ms)
+ℹ tests 80
+ℹ pass 80
+ℹ fail 0
+> dayweave-desktop@0.1.2 build
+> electron-vite build
+✓ built in 867ms
+✓ built in 12ms
+✓ built in 2.18s
+
+## electron scripts/verify-calendar-drawer.cjs (exit 0, three consecutive runs)
+{"passed":true,"checks":["one header row without source filter","week is the largest region","no grid lines, alternating hour tone","task tray collapses and reopens","drop saves a local block with no prompt","dropped task stays pending","read-only details popover beside the event","Escape closes only the popover","resize edges invisible at rest, lit while dragging"]}
+
+## electron scripts/verify-calendar-imports.cjs (exit 0)
+{"passed":true,"checks":["ICS UI preview + commit","PDF worker + rendered canvas","PDF semester preview + replacement","real safeStorage persistence","HTML link export guidance","extensionless calendar link subscribes with one fetch","extensionless PDF link opens preview without persistence","backup
+
+## electron scripts/verify-dock-visibility.cjs (exit 0)
+{"passed":true,"checks":["no z-order fight with overlapping widget","restore after widget leaves and Explorer covers dock","native hit testing confirms strip visible","foreground focus preserved","explicit hide preserved"],"raises":1}
+
+## electron scripts/verify-renderer-csp.cjs (exit 0)
+{"passed":true,"result":{"policy":"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'","eval":"EvalError","functionConstructor":"EvalError","i
+
+## electron scripts/verify-bottom-dock.cjs (exit 1, pre-existing)
+Stops at line 51 (focus:outside-click wait), as since DW-001: "Native dock check timed out".

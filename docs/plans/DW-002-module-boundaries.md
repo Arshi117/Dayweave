@@ -36,7 +36,7 @@ names, storage keys, UI text and log event names.
 
 Local edits and local commits on `refactor/engineering` only. No push, PR,
 CI change, dependency, or data deletion. The owner's uncommitted
-`docs/evidence/2026-12-05-dw-001-check.txt` change and `frank_recommend.mp4`
+`docs/evidence/2026-12-05-dw-001-check.txt` change and the local review recording
 are left untouched.
 
 ## Stop condition

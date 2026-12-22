@@ -12,7 +12,7 @@ export const IpcSend = {
   dimensionStart: 'focus:dimension-start',
   dimensionMove: 'focus:dimension-move',
   dimensionEnd: 'focus:dimension-end',
-  dimensionStep: 'focus:dimension-step',
+  dimensionStep: 'focus:dimension-step'
 } as const
 
 /** Renderer → main, request/response (`ipcRenderer.invoke` / `ipcMain.handle`). */
@@ -52,7 +52,7 @@ export const IpcInvoke = {
   linksRange: 'focus:links-range',
   filePreview: 'focus:file-preview',
   fileCommit: 'focus:file-commit',
-  fileCancel: 'focus:file-cancel',
+  fileCancel: 'focus:file-cancel'
 } as const
 
 /** Main → renderer push events (`webContents.send` / `ipcRenderer.on`). */
@@ -66,9 +66,9 @@ export const IpcEvent = {
   google: 'focus:google-state',
   tickTick: 'focus:ticktick-state',
   microsoft: 'focus:microsoft-state',
-  links: 'focus:links-state',
+  links: 'focus:links-state'
 } as const
 
-export type IpcSendChannel = typeof IpcSend[keyof typeof IpcSend]
-export type IpcInvokeChannel = typeof IpcInvoke[keyof typeof IpcInvoke]
-export type IpcEventChannel = typeof IpcEvent[keyof typeof IpcEvent]
+export type IpcSendChannel = (typeof IpcSend)[keyof typeof IpcSend]
+export type IpcInvokeChannel = (typeof IpcInvoke)[keyof typeof IpcInvoke]
+export type IpcEventChannel = (typeof IpcEvent)[keyof typeof IpcEvent]

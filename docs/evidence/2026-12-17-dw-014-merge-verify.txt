@@ -1,0 +1,17 @@
+# DW-014 merge of claude/nifty-bose-8f0bdc into refactor/notes-engineering
+# Run on Windows 11, 2026-12-17, merged tree before commit.
+
+## npm run check
+typecheck: clean
+tests: 102 pass, 0 fail
+build: ok (electron-vite)
+
+## Electron UI verifiers (isolated temp profiles)
+verify-calendar-imports: passed (16 checks, incl. "per-source calendar visibility persists")
+verify-renderer-csp: passed (eval/Function blocked, inline script blocked, remote fetch refused)
+verify-calendar-drawer: passed (11 checks, incl. "blank click flips the card back, controls do not")
+verify-bottom-dock: passed (15 checks, incl. "collapse event closes details")
+verify-dock-visibility: FAILED "Visibility condition timed out" (line 60, recovery raise)
+  Same failure, twice, against an unmodified master build (b66d3f7) built in a
+  temporary worktree and run with DAYWEAVE_TEST_APP_ROOT. Not caused by the merge;
+  it depends on this machine's taskbar state. Passed on 2026-12-16 (DW-002 evidence).

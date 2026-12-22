@@ -29,7 +29,13 @@ export class Sources {
     this.links = new CalendarLinks(directory, state => publish(IpcEvent.links, state))
   }
   async load() {
-    await Promise.all([this.feed.load(), this.google.load(), this.ticktick.load(), this.microsoft.load(), this.links.load()])
+    await Promise.all([
+      this.feed.load(),
+      this.google.load(),
+      this.ticktick.load(),
+      this.microsoft.load(),
+      this.links.load()
+    ])
   }
   stop() {
     this.feed.stop()
@@ -40,7 +46,11 @@ export class Sources {
   }
   /** `legacy` and `ticktick` name the two original subscriptions; any other id is a link. */
   readSource(id: string): Promise<CalendarSource> {
-    return id === 'legacy' ? this.feed.readSource() : id === 'ticktick' ? this.ticktick.readSource() : this.links.readSource(id)
+    return id === 'legacy'
+      ? this.feed.readSource()
+      : id === 'ticktick'
+        ? this.ticktick.readSource()
+        : this.links.readSource(id)
   }
   async addLink(value: string): Promise<CalendarLinkResult> {
     // Existing addresses stay in their old encrypted files and are refreshed in place.
