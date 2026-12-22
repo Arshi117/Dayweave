@@ -93,8 +93,8 @@ Owner picks a logo direction (D4) and the order (D5); then S1 or S4.
 
 ## Figma copy of the sketch (same day)
 
-The owner asked for an editable Figma file. Created "Dayweave 改版草图 DW-013" in the owner's team
-drafts, with one frame per sketch section (7 frames, paper theme) as editable
+The owner asked for an editable Figma file. Created "Dayweave 改版草图 DW-013"
+in the owner's team drafts, with one frame per sketch section (7 frames, paper theme) as editable
 layers. Made with `scripts/snapshot-sketch-for-figma.cjs`, which freezes the
 `?demo=paper` state into static HTML: the flip card is shown front and back
 side by side, sprite icons and images are inlined, scripts removed. That HTML

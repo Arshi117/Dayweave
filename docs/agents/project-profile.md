@@ -1,6 +1,6 @@
 # Project profile
 
-verified: 96049b2 (2026-12-17)
+verified: 3be4c97 (2026-12-17)
 
 Facts only; rules live in `AGENTS.md`. Each fact names its source. Unknown
 facts go under Unknowns instead of being guessed.

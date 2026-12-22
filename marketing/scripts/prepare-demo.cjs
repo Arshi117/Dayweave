@@ -35,7 +35,7 @@ fs.writeFileSync(
   JSON.stringify(
     {
       productVersion: process.argv[3] || JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
-      source: fs.existsSync(audit) ? 'current D:/Dayweave renderer source' : 'out/renderer',
+      source: fs.existsSync(audit) ? 'current repo renderer source' : 'out/renderer',
       uiModified: false,
       assets: manifest,
       ...(fs.existsSync(audit) ? { sourceAudit: JSON.parse(fs.readFileSync(audit, 'utf8')) } : {})
