@@ -1,15 +1,3 @@
-export const BACKDROP_KEY = 'dayweave.background-opacity'
-
-export function readBackdrop(): number {
-  try {
-    const saved = localStorage.getItem(BACKDROP_KEY)
-    const value = saved === null ? 35 : Number(saved)
-    return Number.isFinite(value) ? Math.max(10, Math.min(90, value)) : 35
-  } catch {
-    return 35
-  }
-}
-
 export const APPEARANCE_KEY = 'dayweave.appearance.v1'
 export const APPEARANCES = [
   { id: 'paper', name: '纸感留白', description: '暖白底色 · 清晰留白' },

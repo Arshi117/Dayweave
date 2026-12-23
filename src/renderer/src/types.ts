@@ -25,30 +25,6 @@ export interface TimedEntry extends PlannerEntry {
   webUrl?: string
   provider?: import('../../shared/focus').FocusEvent['provider']
 }
-export interface DesktopState {
-  mode: 'desktop' | 'editing' | 'hidden'
-  surface: 'editor' | 'wallpaper' | 'control'
-  shortcutAvailable: boolean
-  wallpaperStatus: 'starting' | 'attached' | 'unavailable'
-  wallpaperError: string
-}
-declare global {
-  interface Window {
-    desktopControls?: {
-      minimize: () => void
-      close: () => void
-      showFocus: () => void
-      editCalendar: () => Promise<void>
-      reportEditorBusy: (busy: boolean) => void
-      reportCalendarFrame: (frame: { x: number; y: number; width: number; height: number }) => void
-      onPrepare: (listener: () => void | Promise<void>) => () => void
-      pinToDesktop: () => Promise<DesktopState>
-      retryDesktop: () => Promise<DesktopState>
-      getState: () => Promise<DesktopState>
-      onState: (listener: (state: DesktopState) => void) => () => void
-    }
-  }
-}
 declare global {
   interface Window {
     focusControls?: {

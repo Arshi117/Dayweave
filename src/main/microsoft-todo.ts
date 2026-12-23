@@ -8,6 +8,7 @@ import { writeFileAtomic } from './atomic-file'
 import { canEncrypt, decryptText, encryptText } from './secure-store'
 import { authorizeDesktop, GoogleConnectionError, googleJSON, tokenResult, type GoogleTokens } from './google-oauth'
 import { EMPTY_MICROSOFT, type ImportedTask, type MicrosoftTodoState, type TodoList } from '../shared/imports'
+import { settleRefresh, type RefreshPart } from '../shared/refresh'
 
 const scopes = ['https://graph.microsoft.com/Tasks.Read', 'offline_access']
 const tokenURL = 'https://login.microsoftonline.com/common/oauth2/v2.0/token'
@@ -283,10 +284,11 @@ export class MicrosoftTodoConnection {
       this.publish()
       const selected = lists.filter(list => list.selected)
       if (selected.length > 20) throw new GoogleConnectionError('limit')
-      const tasks: ImportedTask[] = [],
-        errors: string[] = []
+      const results: RefreshPart<ImportedTask[]>[] = []
+      let count = 0
       for (const list of selected) {
         try {
+          const loaded: ImportedTask[] = []
           const items = await this.collection('me/todo/lists/' + encodeURIComponent(list.id) + '/tasks', revision)
           for (const item of items) {
             if (!item || item.status === 'completed' || typeof item.id !== 'string') continue
@@ -302,7 +304,7 @@ export class MicrosoftTodoConnection {
             } catch {
               throw new GoogleConnectionError('response')
             }
-            tasks.push({
+            loaded.push({
               id,
               title: text(item.title) || '未命名任务',
               provider: 'microsoft-todo',
@@ -314,24 +316,35 @@ export class MicrosoftTodoConnection {
                 .replace(/<[^>]*>/g, '')
             })
           }
+          results.push({ id: list.id, value: loaded })
+          count += loaded.length
         } catch (error) {
           if (
             error instanceof GoogleConnectionError &&
             (error.status === 401 || ['invalid_grant', 'limit'].includes(error.reason))
           )
             throw error
-          errors.push(list.name + '：' + errorMessage(error))
-          tasks.push(...this.snapshot.tasks.filter(task => task.listId === list.id))
+          results.push({ id: list.id, error: list.name + '：' + errorMessage(error) })
         }
-        if (tasks.length > 5000) throw new GoogleConnectionError('limit')
+        if (count > 5000) throw new GoogleConnectionError('limit')
       }
       if (revision !== this.revision) return this.snapshot
+      const { parts, lastSynced, errors } = settleRefresh(
+        results,
+        {
+          value: id => this.snapshot.tasks.filter(task => task.listId === id),
+          lastSynced: this.snapshot.lastSynced
+        },
+        Date.now()
+      )
+      const tasks = parts.flatMap(part => part.value)
+      if (tasks.length > 5000) throw new GoogleConnectionError('limit')
       this.snapshot = {
         ...this.snapshot,
         tasks,
         refreshing: false,
         reconnectRequired: false,
-        lastSynced: errors.length && errors.length === selected.length ? this.snapshot.lastSynced : Date.now(),
+        lastSynced,
         error: errors[0] || ''
       }
       await this.saveCache(revision)

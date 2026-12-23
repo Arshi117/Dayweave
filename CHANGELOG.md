@@ -2,10 +2,7 @@
 
 ## Unreleased
 
-- Engineering: the card, the Google Calendar sync and the connections list hand their decision logic to small tested modules (task order, labels, event mapping, source rows); no behaviour change (DW-017).
-- Engineering: `npm run check` now also runs Prettier and ESLint; the main process no longer writes unredacted helper output to the console (DW-016).
-- Engineering: task IDs are claimed with `scripts/task-id.mjs` against `docs/progress/task-index.md`; `npm run check` now starts with a documentation check; `AGENTS.md` routes by trigger; `docs/validation.md` lists the checks outside the gate; research moved to `docs/research/`; editor settings and `prototype/` are ignored (DW-015).
-- Engineering: merged the 2026-12-05 to 12-07 design branch onto the module split; its clashing IDs became DW-012, DW-013 and ADR 0005 (DW-014).
+- Fix three refresh problems: a calendar file that cannot be read no longer replaces the saved copy of the last good one; a Microsoft To Do list that fails halfway keeps its old tasks instead of mixing in some new ones; and when one Google calendar fails to load, its old copy of an event no longer hides a newer copy from another calendar (DW-026).
 - The task tray drops its filter chips and 更多 select: one list of unfinished tasks sorted by deadline (today first, overdue last), with a 已完成 N fold at the bottom (DW-011).
 - Clicking blank space on the back of the card flips it back to the front. Buttons, checkboxes, lists, the 更多 popover and text selection are left alone; connections and the Mac menu-bar popup do not flip (DW-010).
 - New app icon: logo B, the letter D holding an amber time block, on the installer, the Windows tray and the website; the Mac menu bar shows the D as a template image. The website trial follows the new card (click to flip), the 更多 menu for appearance, the task tray and invisible resize edges (DW-009).
@@ -18,8 +15,7 @@
 - Let each connected source be renamed locally without changing provider data.
 - Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes, renderer errors and failed refreshes or connections. Uncaught main-process errors are logged instead of showing a modal error dialog.
 - Save window position and size atomically so a crash cannot corrupt `focus-window.json`.
-- Engineering: shared IPC channel contract with a contract test, `npm run check` gate with CI on Windows and macOS, `AGENTS.md`, project profile, ADRs and dated work records under `docs/` (DW-001).
-- Engineering: split main-process IPC routes, provider ownership, window settings and storage helpers into their own modules (ADR 0004, DW-002). Removing a subscription or imported file now clears it atomically.
+- Removing a subscription or imported file now clears it atomically (DW-002).
 - Move setup, Mac testing and release guides to `docs/`, and the double-click launchers to `scripts/` (DW-003).
 - Offer Mac menu-bar and freely draggable desktop-strip presentations, with the same event name/countdown, saved floating position, resizing and mode switching.
 - Drag directly from the Mac status item to float, and drag back to the top menu bar to dock. Menu-bar popups show details directly without repeating the compact strip.
