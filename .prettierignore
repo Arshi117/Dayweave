@@ -7,4 +7,3 @@ marketing/dist/
 docs/
 *.md
 package-lock.json
-src/main/native/

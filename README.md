@@ -166,10 +166,6 @@ The project uses Electron, React, TypeScript, electron-vite, Lucide icons, and n
 - `src/renderer/src/calendar-imports.ts`: read-only subscription blocks, split by local date.
 - `src/renderer/src/components/WeekCalendar.tsx`: week grid and local editing gestures.
 
-Earlier wallpaper attachment and calendar-frame sources remain in the repository for reference. The current application entry point does not load the desktop helper, attach to Explorer, create a wallpaper calendar, or expose pin-to-desktop controls.
-
-
-
 ## macOS test version
 
 Separate Apple Silicon and Intel test packages are available in release/. See `docs/MAC_TESTING.md` for choosing a package, installation, menu-bar controls, and the remaining real-Mac checks.

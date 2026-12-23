@@ -1,0 +1,18 @@
+DW-025: delete the old wallpaper calendar. Run 2026-12-22 on Windows 11, after the deletion.
+
+Steps of `npm run check`, run separately and in parallel
+  check:docs exit 0 | format:check exit 0 | lint exit 0 | typecheck exit 0 | test exit 0 | build exit 0
+  tests 124, pass 124, fail 0, skipped 0   (130 before; the 6 removed tests covered only deleted code)
+
+Window checks on the new build, isolated temporary profiles
+  verify-calendar-imports.cjs  "passed":true  exit 0  (16 checks)
+  verify-calendar-drawer.cjs   "passed":true  exit 0  (11 checks)
+  verify-renderer-csp.cjs      "passed":true, but the process did not exit within 55 s and was stopped
+                               second run: "passed":true  exit 0 after 17 s
+
+Computed style of every element in the UI preview, before and after the deletion
+  18 screens: connections, card, details, more menu, calendar, event dialog, each in 3 appearances
+  2217 elements, same elements in the same order
+  28 differing values: 24 are the position of the current-time line (the clock moved);
+  4 are the side margins of one element in the silver event dialog, 0px -> 35px.
+  The same 4 also differed between two runs made before the deletion, so they are not caused by it.

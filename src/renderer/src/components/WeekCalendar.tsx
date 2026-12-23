@@ -130,10 +130,8 @@ export function WeekCalendar({
       if (event.key === SCROLL_KEY || event.key === null) restore()
     }
     window.addEventListener('storage', sync)
-    window.addEventListener('dayweave:prepare-view', restore)
     return () => {
       window.removeEventListener('storage', sync)
-      window.removeEventListener('dayweave:prepare-view', restore)
     }
   }, [])
   function saveScroll() {

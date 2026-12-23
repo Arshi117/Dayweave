@@ -3,16 +3,18 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-22 (DW-024)
+Updated: 2026-12-22 (DW-025)
 
 - `master` has DW-001 to DW-023; DW-004 to DW-023 arrived with PR 3, merged
   2026-12-22. All public history was rewritten that day (DW-022, DW-023), so
   older commit hashes no longer resolve.
 - DW-024 is done on branch `dw-024-refactor-direction` (local, not pushed).
   ADR 0006 is `accepted`: A-06 to A-09, Q-04, Q-06 and Q-07 (2026-12-22).
-- Next: step 1 of ADR 0006, delete the old wallpaper calendar, as its own task.
-  Then protect the plan, build the new interface and use it for real. The
-  redesign (step 3) changes no code and may start at any time.
+- DW-025 (step 1 of ADR 0006) is done on branch
+  `dw-025-remove-wallpaper-calendar`, on top of DW-024 (local, not pushed): the
+  old wallpaper calendar is deleted.
+- Next: step 2 of ADR 0006, protect the plan, as its own task. The redesign
+  (step 3) changes no code and may start at any time.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`;
   `verify-dock-visibility` fails on this machine for master and the branch
