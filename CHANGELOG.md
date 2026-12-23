@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix three refresh problems: a calendar file that cannot be read no longer replaces the saved copy of the last good one; a Microsoft To Do list that fails halfway keeps its old tasks instead of mixing in some new ones; and when one Google calendar fails to load, its old copy of an event no longer hides a newer copy from another calendar (DW-026).
 - The task tray drops its filter chips and 更多 select: one list of unfinished tasks sorted by deadline (today first, overdue last), with a 已完成 N fold at the bottom (DW-011).
 - Clicking blank space on the back of the card flips it back to the front. Buttons, checkboxes, lists, the 更多 popover and text selection are left alone; connections and the Mac menu-bar popup do not flip (DW-010).
 - New app icon: logo B, the letter D holding an amber time block, on the installer, the Windows tray and the website; the Mac menu bar shows the D as a template image. The website trial follows the new card (click to flip), the 更多 menu for appearance, the task tray and invisible resize edges (DW-009).
