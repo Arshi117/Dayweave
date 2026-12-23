@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-22 (DW-025)
+Updated: 2026-12-23 (DW-026)
 
 - `master` has DW-001 to DW-023; DW-004 to DW-023 arrived with PR 3, merged
   2026-12-22. All public history was rewritten that day (DW-022, DW-023), so
@@ -13,8 +13,10 @@ Updated: 2026-12-22 (DW-025)
 - DW-025 (step 1 of ADR 0006) is done on branch
   `dw-025-remove-wallpaper-calendar`, on top of DW-024 (local, not pushed): the
   old wallpaper calendar is deleted.
-- Next: step 2 of ADR 0006, protect the plan, as its own task. The redesign
-  (step 3) changes no code and may start at any time.
+- DW-026 (step 2) is done on branch `dw-026-one-refresh-rule`, on top of DW-025
+  (local, not pushed): what a refresh keeps is one tested rule in
+  `src/shared/refresh.ts`. Known gap F-5 is in its record.
+- Next: step 3 of ADR 0006, redesign the interface. It changes no code.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`;
   `verify-dock-visibility` fails on this machine for master and the branch

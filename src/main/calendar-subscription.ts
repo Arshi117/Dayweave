@@ -10,6 +10,7 @@ import {
   type SubscriptionSnapshot
 } from '../shared/focus'
 import type { ImportedTask } from '../shared/imports'
+import { settleRefresh, type RefreshPart } from '../shared/refresh'
 import { parseCalendarTasks } from './task-feed'
 import { calendarSourceCounts } from './calendar-source'
 import { downloadCalendarResource } from './calendar-download'
@@ -202,6 +203,15 @@ export class CalendarSubscription {
     if (this.snapshot.refreshing || !this.url) return this.snapshot
     return this.refresh(this.url, true)
   }
+  // A link is a single part: its whole snapshot is either replaced or kept.
+  private settle(result: RefreshPart<SubscriptionSnapshot>, now: number | null): SubscriptionSnapshot {
+    const { parts, lastSynced, errors } = settleRefresh(
+      [result],
+      { value: () => this.snapshot, lastSynced: this.snapshot.lastSynced },
+      now
+    )
+    return { ...parts[0].value, lastSynced, refreshing: false, error: errors[0] ?? '' }
+  }
   async refresh(address = this.url, reuseContent = false, downloadedText?: string) {
     if (!address) return this.snapshot
     if (this.snapshot.refreshing) return this.snapshot
@@ -219,11 +229,8 @@ export class CalendarSubscription {
     this.publish()
     let succeeded = false
     try {
-      // Archive the complete downloaded calendar before creating display projections.
       const cached = reuseContent && url.href === this.url && Boolean(this.content)
       const text = downloadedText ?? (cached ? this.content : await downloadCalendar(url, controller.signal))
-      if (!cached && text.includes('BEGIN:VCALENDAR') && text.includes('END:VCALENDAR'))
-        await this.archiveSource(text, revision)
       const report = calendarSourceCounts(text)
       let warnings: string[]
       let range: CalendarRange | undefined
@@ -250,12 +257,15 @@ export class CalendarSubscription {
         }
       } while (revision === this.revision && !sameRange(range, this.viewedRange))
       if (revision !== this.revision) return this.snapshot
-      const next: SubscriptionSnapshot = {
+      // Only a calendar that could be read replaces the saved copy of the last good one (Q-06).
+      if (!cached) await this.archiveSource(text, revision)
+      if (revision !== this.revision) return this.snapshot
+      const value: SubscriptionSnapshot = {
         configured: true,
         sourceLabel: url.hostname,
         events,
         tasks,
-        lastSynced: cached ? this.snapshot.lastSynced : Date.now(),
+        lastSynced: null,
         refreshing: false,
         error: '',
         range,
@@ -269,6 +279,7 @@ export class CalendarSubscription {
             : 'other',
         redactedCount: events.filter(event => /^(busy|忙碌)$/i.test(event.title.trim())).length
       }
+      const next = this.settle({ id: 'link', value }, cached ? this.snapshot.lastSynced : Date.now())
       try {
         await this.persist(url.href, next, revision)
       } catch {
@@ -291,7 +302,7 @@ export class CalendarSubscription {
           if (error instanceof CalendarImportError && error.code === 'recurrence')
             message = '此 TickTick 订阅包含当前无法展开的重复任务格式。'
         }
-        this.snapshot = { ...this.snapshot, refreshing: false, error: message + ' 已有日程仍会保留。' }
+        this.snapshot = this.settle({ id: 'link', error: message + ' 已有日程仍会保留。' }, null)
       }
     } finally {
       clearTimeout(timeout)

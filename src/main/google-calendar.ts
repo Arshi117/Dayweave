@@ -4,6 +4,7 @@ import { shell } from 'electron'
 import { applicationClients } from './application-clients'
 import { validCalendarRange, type CalendarRange, type FocusEvent } from '../shared/focus'
 import { EMPTY_GOOGLE, type GoogleCalendarItem, type GoogleCalendarState } from '../shared/google-calendar'
+import { settleRefresh, type RefreshPart } from '../shared/refresh'
 import { log } from './logger'
 import { canRead, equalRange, fetchWindows, mapGoogleEvent, mergeEvent, text } from './google-events'
 import { writeFileAtomic } from './atomic-file'
@@ -337,44 +338,55 @@ export class GoogleCalendarConnection {
       if (selected.length > 20) throw new GoogleConnectionError('calendars')
       const range = this.viewed && { ...this.viewed },
         ranges = fetchWindows(range)
-      const events = new Map<string, FocusEvent>(),
-        failed: string[] = []
+      const results = new Map<string, RefreshPart<FocusEvent[]>>(),
+        loadedIds = new Set<string>()
       let cursor = 0
       await Promise.all(
         Array.from({ length: Math.min(3, selected.length) }, async () => {
           while (cursor < selected.length) {
-            const calendar = selected[cursor++]
+            const calendar = selected[cursor++],
+              { id } = calendar
             try {
-              for (const event of await this.calendarEvents(calendar, ranges, revision)) {
-                mergeEvent(events, event)
-                if (events.size > 5000) throw new GoogleConnectionError('events')
-              }
+              const value = await this.calendarEvents(calendar, ranges, revision)
+              for (const event of value) loadedIds.add(event.id)
+              if (loadedIds.size > 5000) throw new GoogleConnectionError('events')
+              results.set(id, { id, value })
             } catch (error) {
               if (
                 error instanceof GoogleConnectionError &&
                 (error.status === 401 || ['invalid_grant', 'unauthorized', 'events'].includes(error.reason))
               )
                 throw error
-              failed.push(calendar.name + '：' + googleErrorMessage(error))
-              for (const event of this.snapshot.events.filter(event => event.calendarId === calendar.id))
-                mergeEvent(events, event)
+              results.set(id, { id, error: calendar.name + '：' + googleErrorMessage(error) })
             }
           }
         })
       )
       if (revision !== this.revision) return this.snapshot
+      const { parts, lastSynced, errors } = settleRefresh(
+        selected.map(calendar => results.get(calendar.id)!),
+        {
+          value: id => this.snapshot.events.filter(event => event.calendarId === id),
+          lastSynced: this.snapshot.lastSynced
+        },
+        Date.now()
+      )
+      // An event can be in several calendars. Kept copies go first, so a fresh copy wins.
+      const events = new Map<string, FocusEvent>()
+      for (const part of [...parts.filter(part => part.kept), ...parts.filter(part => !part.kept)])
+        for (const event of part.value) mergeEvent(events, event)
       if (events.size > 5000) throw new GoogleConnectionError('events')
       this.snapshot = {
         ...this.snapshot,
         events: [...events.values()].sort((a, b) => a.start - b.start),
-        range: failed.length ? this.snapshot.range : range,
+        range: errors.length ? this.snapshot.range : range,
         refreshing: false,
         reconnectRequired: false,
-        lastSynced: failed.length === selected.length && failed.length > 0 ? this.snapshot.lastSynced : Date.now(),
-        error: failed.length ? '部分日历未更新，已保留可用缓存。' + failed[0] : ''
+        lastSynced,
+        error: errors.length ? '部分日历未更新，已保留可用缓存。' + errors[0] : ''
       }
       await this.cache(revision)
-      succeeded = failed.length === 0
+      succeeded = errors.length === 0
     } catch (error) {
       log.warn('google.refresh-failed', { error })
       if (revision === this.revision) {
