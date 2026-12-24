@@ -88,6 +88,6 @@ A-10 to A-14, so ADR 0007 stays `proposed`, and it does not settle the corners.
   native code, and the two layers coming apart while the window moves or changes size.
   Proposed to the owner: try it as a small experiment; if it fails, use 18 px corners on the
   solid background, which the mocks also show (不透明版). Neither is chosen yet.
-- `lucide-react` is unused; removing it needs the owner's word.
+- `lucide-react` was unused; removed at the owner's word ("移除", 2026-12-24).
 - `capture-ui-preview.cjs` still names the old screens in its preview part.
 - Open: Q-01, Q-02, Q-09 to Q-11, Q-13, F-5.

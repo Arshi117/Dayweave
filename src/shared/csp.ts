@@ -11,7 +11,7 @@
 // - connect-src 'self': PDF.js fetches /pdfjs/cmaps, standard_fonts and wasm.
 // - style-src 'self': the bundled stylesheet. React sets `style` through the
 //   CSSOM, which CSP does not restrict, so no inline-style allowance is needed.
-// - img-src 'self': lucide icons are inline SVG and PDF pages draw to canvas.
+// - img-src 'self': the app's icons are inline SVG and PDF pages draw to canvas.
 
 export type RendererCspOptions = {
   /** Origin of the Vite dev server, e.g. http://127.0.0.1:5173. Omit for production. */

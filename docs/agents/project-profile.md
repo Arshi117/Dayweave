@@ -29,7 +29,7 @@ facts go under Unknowns instead of being guessed.
 - Electron 38, React 19, TypeScript 5 strict, electron-vite 5
   (source: package.json devDependencies, tsconfig.json)
 - Node 24 in CI (source: .github/workflows/check.yml)
-- node-ical, pdfjs-dist; koffi for reading the taskbar (lucide-react is unused)
+- node-ical, pdfjs-dist; koffi for reading the taskbar
   (source: package.json)
 
 ## Layout
