@@ -24,23 +24,23 @@ export interface CalendarLinkResult extends CalendarLinksState {
 // calendar/PDF is checked after reading it, not guessed from the hostname.
 export function importLinkInputError(value: string): string {
   const address = value.trim()
-  if (!address) return '请先粘贴日历、PDF 或待办链接。'
-  if (address.length > 8192) return '链接过长，请重新复制来源提供的完整链接。'
-  if (/\s/.test(address)) return '链接中有空格或换行，请只粘贴一个完整链接。'
+  if (!address) return '先粘贴一个链接'
+  if (address.length > 8192) return '链接太长，请重新复制'
+  if (/\s/.test(address)) return '链接里有空格，请只粘贴一个链接'
   if (!/^[a-z][a-z0-9+.-]*:/i.test(address))
     return /^(?:www\.|[^/]+\.[a-z]{2,}(?:[/?#]|$))/i.test(address)
-      ? '链接不完整，请复制包含 https:// 的完整地址。'
-      : '链接格式不正确，请重新复制完整地址。'
+      ? '链接不完整，请复制从 https:// 开始的整段'
+      : '链接不完整，请复制从 https:// 开始的整段'
   let url: URL
   try {
     url = new URL(address.replace(/^webcal:/i, 'https:'))
   } catch {
-    return '链接格式不正确，请重新复制完整地址。'
+    return '链接不完整，请复制从 https:// 开始的整段'
   }
-  if (url.protocol === 'http:') return '暂不支持 HTTP 链接，请使用 HTTPS 地址，或下载文件后导入。'
-  if (url.protocol !== 'https:') return '暂不支持这种链接，请使用 HTTPS 或 webcal 地址。'
-  if (!/^(?:https|webcal):\/\//i.test(address)) return '链接格式不正确，请重新复制完整地址。'
-  if (url.username || url.password) return '链接包含账号或密码，请使用不带登录信息的链接。'
+  if (url.protocol === 'http:') return '只支持 https 链接，也可以下载文件再导入'
+  if (url.protocol !== 'https:') return '只支持 https 链接，也可以下载文件再导入'
+  if (!/^(?:https|webcal):\/\//i.test(address)) return '链接不完整，请复制从 https:// 开始的整段'
+  if (url.username || url.password) return '链接里带着密码，请换一个不带密码的'
   return ''
 }
 

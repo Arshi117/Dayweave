@@ -1,6 +1,5 @@
 # DW-009 (S6): logo B, the letter D holding a time block (decision D4).
-# Geometry is drawn in the 64-unit design grid of docs/plans/DW-013-sketches and
-# matches src/shared/logo-mark.ts, which draws the tray icon at runtime.
+# Geometry is drawn in the 64-unit design grid of docs/plans/DW-013-sketches.
 Add-Type -AssemblyName System.Drawing
 $taskBuild = Join-Path (Split-Path $PSScriptRoot) 'build'
 New-Item -ItemType Directory $taskBuild -Force | Out-Null

@@ -33,20 +33,28 @@ These beta packages carry ad-hoc signatures, not an Apple Developer ID signature
 
 If opening fails, report the Mac chip, macOS version and exact error message. Do not share subscription URLs, passwords, tokens or account configuration files.
 
-## Upcoming Mac presentations (source only)
+## The new interface (source only)
 
-The current source offers **顶部菜单栏** and **桌面悬浮条**. Drag the status item down to float; drag the strip back to the top to dock. The menu-bar popup shows details directly without repeating the floating strip. Mode commands remain in the right-click menu. The item shows the event name (no countdown) only in menu-bar mode, shortening long names without splitting emoji; its tooltip retains the full title. Menu-bar mode opens a panel below the item. Floating mode has the same flip card, event actions, strip resizing and calendar as Windows. Outside clicks first close the calendar, then collapse details; compact floating strips stay visible and menu-bar popups hide. Open editors are protected. The selected presentation and floating position survive restarts and mode changes. Mac does not snap to the Windows taskbar. **始终置顶** is optional. The linked 0.1.2 downloads do not contain these source changes.
+The current source replaces the strip with the clock icon in the menu bar and a panel under
+it (product v2, S-06). The linked 0.1.2 downloads do not contain it, and it has never run on
+a Mac. Before distributing an updated Mac package, check on a real Mac, arm64 and Intel:
 
-Before distributing an updated Mac package, verify on a real Mac:
+- First run: the panel opens by itself under the icon. Click the icon to close and open it;
+  right-click shows only 退出.
+- The icon follows the colour of the menu bar, light and dark, and still shows the ring and
+  the red dot (Q-13).
+- **显示文字**: title and time stand beside the icon in one line; a long Chinese name and an
+  emoji are cut cleanly; the text fits beside a notch.
+- 周历 and 日历设置 open to the left of the panel with level tops, on small displays, with the
+  Dock on each side, on a second display and after displays change.
+- Glass while another app is in front; solid with Reduce transparency.
+- Drag a task from the panel onto the week; draw, move and stretch events; drag the edges of
+  the week; move the panel by hand and with Command and the arrow keys.
+- Esc closes what was opened last. Command+Option+F and Command+Option+D work.
+- Sleep and wake, a full-screen space, a restart: the place, size and look return.
 
-- Drag the status item down, move the resulting strip in both axes, then drag it back to the top menu bar. Open the menu-bar popup: details should appear directly without a compact strip. A click or small jitter must not detach, and releasing a drag must not trigger show/hide. Switch modes through the menu and restart: the floating position should return.
-- Expand the calendar and click outside, including transparent space inside the shared window beside and between the panels: the calendar and details stay open. Close them with their controls or Escape. Repeat in floating mode and menu-bar mode.
-- In menu-bar mode, check the event name (no countdown), long Chinese names, emoji and full tooltip. After dragging down, only the app icon remains in the menu bar; the event name must appear only in the floating card. Drag back to restore them at the top. Complete or extend the arrangement and confirm updates continue while hidden.
-- Resize the floating strip and calendar. Check small displays, screen edges, different system Dock positions and display changes.
-- Check keyboard shortcuts, sleep/wake, full-screen spaces and **始终置顶**. Check dragging and outside clicks on both arm64 and Intel Macs; pointer state reads use CoreGraphics without an event tap.
-- Create adjacent 1-, 5-, 15- and 45-minute events, including midnight: every event needs a readable title card, with no clipped text or overlapping labels. A short event's left rail must retain its real duration. Confirm exact times, keyboard access and complete details remain available.
-
-The packaged-launch smoke test checks default menu-bar startup and the preload bridge. Host-side controller tests cover presentation switching and persistent floating bounds; native Mac testing is still required.
+The packaged-launch smoke test (`scripts/verify-macos.cjs`) covers the bridge, the
+registration, the panel, the week and 日历设置, not these.
 
 ## Rebuild on a Mac
 

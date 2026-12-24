@@ -2,29 +2,19 @@
 
 ## Unreleased
 
+- New interface (DW-029). A small clock by the system's clock replaces the floating strip: its ring shows how far the current event is, a red dot that a source could not be read. Click it for a panel with the current event, what comes next and the tasks; the week and 日历设置 open beside it. On Windows 11 the event's name can stand in the taskbar (显示文字), clear of the icons.
+- Glass on Windows 11 and macOS; light and dark follow the system until one is chosen. The three appearances are gone.
+- All-day events of your own, dragging a task from the panel onto the week, completing with a way back in 已完成.
+- Fix: opening again right after closing no longer gets lost.
+- Shorter error messages that say what to do.
+- Removed: docking the strip, 始终置顶, the tray menu's other entries, opening Google events in the browser. Readable copies of a feed are no longer kept beside its cache.
 - Fix three refresh problems: a calendar file that cannot be read no longer replaces the saved copy of the last good one; a Microsoft To Do list that fails halfway keeps its old tasks instead of mixing in some new ones; and when one Google calendar fails to load, its old copy of an event no longer hides a newer copy from another calendar (DW-026).
-- The task tray drops its filter chips and 更多 select: one list of unfinished tasks sorted by deadline (today first, overdue last), with a 已完成 N fold at the bottom (DW-011).
-- Clicking blank space on the back of the card flips it back to the front. Buttons, checkboxes, lists, the 更多 popover and text selection are left alone; connections and the Mac menu-bar popup do not flip (DW-010).
-- New app icon: logo B, the letter D holding an amber time block, on the installer, the Windows tray and the website; the Mac menu bar shows the D as a template image. The website trial follows the new card (click to flip), the 更多 menu for appearance, the task tray and invisible resize edges (DW-009).
-- Resize edges have no visible grip lines or corner marks. Near an edge the cursor changes and a short soft light appears; it stays lit while dragging (DW-008).
-- The calendar is built around the week: one header row (month and week number, previous/next, 今天), no source filter or date-range line, no grid lines (alternating hour tone, tinted today). Imported tasks move to a collapsible tray beside the week; dropping a task on a time saves a local block at once with no prompt. Read-only event details open as a small popover beside the event instead of a side panel. The task/calendar divider and its ratio setting are gone (DW-007).
-- Connections are one list: the link field with a + menu (import file, connect Google Calendar or Microsoft To Do) on top, sources below. A source expands in place with an 在日历中显示 switch, its calendars or lists, and disconnect or remove; rename by double-clicking its name. Setup and file preview open in one sheet with a single 完成; no nested pages or back buttons. 重试 appears only after an error. Hidden sources keep syncing but stay out of the calendar and card (`dayweave.calendar.hidden-sources.v1`) (DW-006).
-- The details header keeps only calendar, 更多 and close. Sync status, connections and the three appearance swatches live in one 更多 popover; appearance applies on click with no page or back button. A dot on 更多 flags sync problems (DW-005).
-- The floating strip is now a card that shows only the current title. Elapsed time is a soft light travelling around its edge; completing a session shows a check and a short highlight. Click the card (a press under 4 px) to flip it to its details; drag it to move, on Windows as well as macOS. The thin pull handle and the countdown are gone, from the strip and from the Mac menu-bar item (DW-004).
+- New app icon: the letter D holding an amber time block, on the installer and the website (DW-009).
 - Security: the renderer now runs under a strict Content-Security-Policy (no eval, no inline script, no remote loads); PDF import is unchanged (DW-012, ADR 0005).
 - Let each connected source be renamed locally without changing provider data.
 - Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes, renderer errors and failed refreshes or connections. Uncaught main-process errors are logged instead of showing a modal error dialog.
-- Save window position and size atomically so a crash cannot corrupt `focus-window.json`.
 - Removing a subscription or imported file now clears it atomically (DW-002).
 - Move setup, Mac testing and release guides to `docs/`, and the double-click launchers to `scripts/` (DW-003).
-- Offer Mac menu-bar and freely draggable desktop-strip presentations, with the same event name/countdown, saved floating position, resizing and mode switching.
-- Drag directly from the Mac status item to float, and drag back to the top menu bar to dock. Menu-bar popups show details directly without repeating the compact strip.
-- Show the Mac event name/countdown only in the active presentation: floating mode leaves just the app icon in the menu bar; docking restores its text.
-- Let Windows strips dock and slide across the entire bottom taskbar, keep their dock height and remember their horizontal position. Open the calendar on the available side near screen edges.
-- Keep an optional Mac **始终置顶** preference. Clicking outside the panels no longer closes the calendar or collapses details; use the panel controls, Escape or the tray.
-- Treat transparent space between and beside the panels as desktop too, including Windows taskbar docking and both Mac modes.
-- Give even 1–5 minute events a readable title card, a separate true-duration rail and collision-aware label lanes. Preserve scheduled times and full title/time inspection.
-- Simplify the interactive website around Windows taskbar sliding and both Mac presentations; remove redundant helper copy and the homepage update/beta captions.
 
 ## 0.1.2 — 2026-11-08
 

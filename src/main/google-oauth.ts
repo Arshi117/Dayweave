@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { net, shell } from 'electron'
+import { connectionMessage } from './calendar-errors'
 
 export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events.readonly',
@@ -70,42 +71,43 @@ export function googleErrorMessage(error: unknown): string {
   if (error instanceof GoogleConnectionError) {
     switch (error.reason) {
       case 'client':
-        return '请选择 Google Cloud 下载的“桌面应用”配置 JSON 文件。'
+        return '这个版本连不了 Google，请更新应用，或粘贴日历链接'
       case 'storage':
-        return '无法加密保存 Google 连接，请检查本机存储后重试。'
+        return '没存上，请再试一次'
       case 'cancelled':
-        return '已取消 Google 连接。'
+        return '已取消'
       case 'timeout':
-        return '等待 Google 授权超时，请重新连接。'
+        return '等得太久了，请重新登录'
       case 'access_denied':
-        return 'Google 授权未完成。请确认已将学校邮箱加入应用的测试用户。'
+        return '没有登录成功，请再试一次'
       case 'admin_policy_enforced':
-        return '学校管理员限制了此应用访问日历，需要管理员允许该应用。'
+        return '学校没有开放，需要管理员允许'
       case 'org_internal':
-        return '该应用只允许特定组织账号，请检查应用的 Audience 设置。'
+        return '学校没有开放，需要管理员允许'
       case 'invalid_grant':
       case 'unauthorized':
-        return 'Google 授权已失效，请重新连接账号。'
+        return '要重新登录'
       case 'invalid_client':
       case 'deleted_client':
-        return 'Google 应用配置无效，请重新下载“桌面应用”配置。'
+        return '这个版本连不了 Google，请更新应用，或粘贴日历链接'
       case 'accessNotConfigured':
       case 'SERVICE_DISABLED':
-        return '请在创建该应用的 Google Cloud 项目中启用 Google Calendar API。'
+        return '这个版本连不了 Google，请更新应用，或粘贴日历链接'
       case 'insufficient_scope':
       case 'insufficientPermissions':
-        return '缺少日历只读权限，请重新授权并勾选所需的两项日历权限。'
+        return '登录时请勾选两项日历权限，再登录一次'
       case 'calendars':
-        return '最多选择 20 本日历，请减少所选日历后重试。'
+        return '最多选 20 个，先去掉一个'
       case 'events':
       case 'size':
-        return '日历数据量超过本版的读取上限，请减少所选日历。'
+        return '日程太多，请少选几个日历'
     }
-    if (error.status === 403) return 'Google 拒绝读取这本日历，请检查账号权限或学校的应用访问限制。'
-    if (error.status === 404) return '所选 Google 日历已不存在或当前账号无法访问，请刷新日历列表。'
-    if (error.status === 429) return 'Google 暂时限制请求频率，请稍后重试。'
+    if (error.status === 403) return '没有权限读取，请检查账号'
+    if (error.status === 404) return '这个日历已经不在了，请去掉它'
+    if (error.status === 429) return '读得太频繁，过一会儿再试'
+    if (error.status >= 500) return '服务器没有回应'
   }
-  return '无法连接 Google，请检查网络和系统代理后重试。'
+  return connectionMessage(error)
 }
 
 export function tokenResult(body: Record<string, any>, previousRefresh = ''): GoogleTokens {
@@ -228,9 +230,7 @@ export function authorizeDesktop(client: GoogleClient, options: DesktopAuthoriza
       })
       response.end(
         '<!doctype html><html lang="zh"><meta charset="utf-8"><title>Dayweave</title><h2>' +
-          (error || !code
-            ? '授权未完成，请返回 Dayweave 查看提示。'
-            : '正在连接账号，请返回 Dayweave。可以关闭此页面。') +
+          (error || !code ? '没有登录成功，请回到 Dayweave 看原因。' : '登录好了。可以关掉这个页面，回到 Dayweave。') +
           '</h2></html>'
       )
       if (error || !code) {

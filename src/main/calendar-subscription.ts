@@ -1,14 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { calendarMetadata, parseSubscription, subscriptionURL } from './calendar-feed'
-import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
-import {
-  validCalendarRange,
-  type CalendarRange,
-  type CalendarSource,
-  type FocusEvent,
-  type SubscriptionSnapshot
-} from '../shared/focus'
+import { CalendarImportError, calendarErrorMessage, whileLastShows } from './calendar-errors'
+import { validCalendarRange, type CalendarRange, type FocusEvent, type SubscriptionSnapshot } from '../shared/focus'
 import type { ImportedTask } from '../shared/imports'
 import { settleRefresh, type RefreshPart } from '../shared/refresh'
 import { parseCalendarTasks } from './task-feed'
@@ -166,35 +160,6 @@ export class CalendarSubscription {
       await writeFileAtomic(this.file, body)
     })
   }
-  private async archiveSource(text: string, revision: number) {
-    if (!canEncrypt()) throw new CalendarImportError('storage')
-    const body = JSON.stringify({ encrypted: encryptText(text), downloadedAt: Date.now() })
-    try {
-      await this.enqueueWrite(async () => {
-        if (revision !== this.revision) return
-        await writeFileAtomic(this.file + '.source.json', body)
-      })
-    } catch {
-      throw new CalendarImportError('storage')
-    }
-  }
-  async readSource(): Promise<CalendarSource> {
-    try {
-      const stored = JSON.parse(await readFile(this.file + '.source.json', 'utf8'))
-      const text = decryptText(stored.encrypted)
-      if (!text.includes('BEGIN:VCALENDAR') || Buffer.byteLength(text) > 8 * 1024 * 1024)
-        throw new Error('Invalid source')
-      const redacted = Boolean(this.url && text.includes(this.url))
-      return {
-        text: redacted ? text.split(this.url).join('[订阅地址已隐藏]') : text,
-        downloadedAt: Number.isFinite(stored.downloadedAt) ? stored.downloadedAt : 0,
-        error: '',
-        redacted
-      }
-    } catch {
-      return { text: '', downloadedAt: 0, error: '暂无可查看的完整源文件，请先刷新此订阅。' }
-    }
-  }
   async setRange(range: CalendarRange) {
     if (!validCalendarRange(range)) return this.snapshot
     if (sameRange(this.viewedRange, range) && sameRange(this.snapshot.range, range)) return this.snapshot
@@ -257,9 +222,6 @@ export class CalendarSubscription {
         }
       } while (revision === this.revision && !sameRange(range, this.viewedRange))
       if (revision !== this.revision) return this.snapshot
-      // Only a calendar that could be read replaces the saved copy of the last good one (Q-06).
-      if (!cached) await this.archiveSource(text, revision)
-      if (revision !== this.revision) return this.snapshot
       const value: SubscriptionSnapshot = {
         configured: true,
         sourceLabel: url.hostname,
@@ -295,14 +257,14 @@ export class CalendarSubscription {
       if (revision === this.revision) {
         let message = calendarErrorMessage(error, controller.signal.aborted)
         if (this.provider === 'ticktick') {
-          message = message.replace('Google 日历', 'TickTick 订阅服务')
           if (error instanceof CalendarImportError && error.code === 'http')
-            message =
-              'TickTick 订阅读取失败（HTTP ' + error.detail + '），请在 TickTick 中重新复制“订阅到其他日历”的链接。'
-          if (error instanceof CalendarImportError && error.code === 'recurrence')
-            message = '此 TickTick 订阅包含当前无法展开的重复任务格式。'
+            message = '没读出来，请在 TickTick 里重新复制“订阅到其他日历”的链接'
+          if (error instanceof CalendarImportError && error.code === 'recurrence') message = '有重复待办的格式读不了'
         }
-        this.snapshot = this.settle({ id: 'link', error: message + ' 已有日程仍会保留。' }, null)
+        this.snapshot = this.settle(
+          { id: 'link', error: whileLastShows(message, Boolean(this.snapshot.lastSynced)) },
+          null
+        )
       }
     } finally {
       clearTimeout(timeout)

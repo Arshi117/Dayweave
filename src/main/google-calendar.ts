@@ -1,6 +1,6 @@
-import { readFile, stat } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { shell } from 'electron'
+import { whileLastShows } from './calendar-errors'
 import { applicationClients } from './application-clients'
 import { validCalendarRange, type CalendarRange, type FocusEvent } from '../shared/focus'
 import { EMPTY_GOOGLE, type GoogleCalendarItem, type GoogleCalendarState } from '../shared/google-calendar'
@@ -143,39 +143,6 @@ export class GoogleCalendarConnection {
         void this.refresh()
     }, 5 * 60_000)
   }
-  async configure(file: string) {
-    if (this.snapshot.connected || this.snapshot.authorizing) return this.snapshot
-    try {
-      if ((await stat(file)).size > 64 * 1024) throw new GoogleConnectionError('client')
-      const data = JSON.parse(await readFile(file, 'utf8'))
-      const installed = data.installed
-      if (
-        !installed ||
-        typeof installed.client_id !== 'string' ||
-        !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(installed.client_id)
-      )
-        throw new GoogleConnectionError('client')
-      const client: GoogleClient = {
-        clientId: installed.client_id,
-        clientSecret: text(installed.client_secret, 4096) || undefined
-      }
-      const revision = ++this.revision
-      await this.write(this.clientFile, client, revision, true)
-      if (revision !== this.revision) return this.snapshot
-      this.client = client
-      this.snapshot = { ...this.snapshot, configured: true, error: '' }
-    } catch (error) {
-      this.snapshot = {
-        ...this.snapshot,
-        error:
-          error instanceof GoogleConnectionError
-            ? googleErrorMessage(error)
-            : googleErrorMessage(new GoogleConnectionError('client'))
-      }
-    }
-    this.publish()
-    return this.snapshot
-  }
   async connect() {
     if (this.authorization || !this.client) return this.snapshot
     const revision = ++this.revision
@@ -305,7 +272,7 @@ export class GoogleCalendarConnection {
           showDeleted: 'false',
           orderBy: 'startTime',
           maxResults: '2500',
-          fields: 'nextPageToken,items(id,iCalUID,summary,description,location,htmlLink,status,start,end)'
+          fields: 'nextPageToken,items(id,iCalUID,summary,description,location,status,start,end)'
         })
         if (page) params.set('pageToken', page)
         const data = await this.api('calendars/' + encodeURIComponent(calendar.id) + '/events', params, revision)
@@ -383,7 +350,7 @@ export class GoogleCalendarConnection {
         refreshing: false,
         reconnectRequired: false,
         lastSynced,
-        error: errors.length ? '部分日历未更新，已保留可用缓存。' + errors[0] : ''
+        error: errors.length ? errors[0] : ''
       }
       await this.cache(revision)
       succeeded = errors.length === 0
@@ -394,7 +361,7 @@ export class GoogleCalendarConnection {
         this.snapshot = {
           ...this.snapshot,
           refreshing: false,
-          error: googleErrorMessage(error),
+          error: whileLastShows(googleErrorMessage(error), Boolean(this.snapshot.lastSynced)),
           reconnectRequired:
             error instanceof GoogleConnectionError &&
             (error.status === 401 || ['invalid_grant', 'unauthorized'].includes(error.reason))
@@ -455,24 +422,11 @@ export class GoogleCalendarConnection {
       if (revision === this.revision)
         this.snapshot = {
           ...this.snapshot,
-          error: '本机连接已断开。若网络或存储异常，请重试断开，并在 Google 账号的第三方连接中检查授权。'
+          error: '这里已经断开。Google 账号里的授权没撤销成功，可以到账号的“第三方应用”里撤销'
         }
     }
     if (revision === this.revision) this.publish()
     return this.snapshot
-  }
-  async openEvent(id: string) {
-    const link = this.snapshot.events.find(event => event.id === id)?.webUrl
-    if (!link) return
-    try {
-      const url = new URL(link)
-      const official =
-        url.hostname === 'calendar.google.com' ||
-        (url.hostname === 'www.google.com' && url.pathname.startsWith('/calendar/'))
-      if (url.protocol === 'https:' && official) await shell.openExternal(url.href)
-    } catch {
-      /* An invalid original-event link must not interrupt the calendar. */
-    }
   }
   stop() {
     ++this.revision

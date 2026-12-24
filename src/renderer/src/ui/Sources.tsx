@@ -1,0 +1,708 @@
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type ReactNode,
+  type SetStateAction
+} from 'react'
+import type { CalendarFilePreview } from '../../../shared/calendar-files'
+import { connectionRows, type ConnectionRow } from '../../../shared/connection-rows'
+import { clockAt, dayKey, minuteOf, monthDay } from '../../../shared/days'
+import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
+import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
+import type { Planner } from '../usePlanner'
+import type { useSources } from '../useSources'
+import { Ctl, G, Hands, Mark } from './glyphs'
+
+const PdfCheck = lazy(() => import('./PdfCheck'))
+const LIMIT = 20
+const MAX_LINKS = 10
+const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
+const FAILED = '没有完成，请再试一次'
+
+type Way = 'file' | 'google' | 'microsoft'
+/** What the right side is doing. Only one thing at a time. */
+type Doing =
+  | { kind: 'idle' }
+  | { kind: 'link' }
+  | { kind: 'way'; way: Way }
+  | { kind: 'look'; preview: CalendarFilePreview; replaceId?: string }
+type Sources = ReturnType<typeof useSources>
+
+export function age(stamp: number | null, now: number): string {
+  if (!stamp) return '还没读到'
+  const minutes = Math.max(0, Math.floor((now - stamp) / 60_000))
+  if (minutes < 1) return '刚刚'
+  if (minutes < 60) return minutes + ' 分钟前'
+  return minutes < 1440 ? Math.floor(minutes / 60) + ' 小时前' : Math.floor(minutes / 1440) + ' 天前'
+}
+const Say = ({ children, action, late = false }: { children: ReactNode; action?: ReactNode; late?: boolean }) => (
+  <div className={'conm' + (late ? ' late' : '')} role="status">
+    <span>{children}</span>
+    {action}
+  </div>
+)
+
+export function SourcesSheet({
+  sources,
+  planner,
+  now,
+  trouble,
+  most
+}: {
+  sources: Sources
+  planner: Pick<Planner, 'names' | 'hidden' | 'rename' | 'show'>
+  now: number
+  /** Something that went wrong with no source to put it under. */
+  trouble: string
+  /** The largest this sheet can be here. */
+  most: { width: number; height: number }
+}) {
+  const { google, microsoft, feed, ticktick, links } = sources
+  const [address, setAddress] = useState('')
+  const [bad, setBad] = useState('')
+  const [wrong, setWrong] = useState<{ way: Way; text: string } | null>(null)
+  const [doing, setDoing] = useState<Doing>({ kind: 'idle' })
+  // Stays while its calendar is looked at, so going back finds everything as typed.
+  const [pdf, setPdf] = useState<{ file: File; replaceId?: string } | null>(null)
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
+  const [removing, setRemoving] = useState('')
+  const [failed, setFailed] = useState<{ id: string; text: string } | null>(null)
+  const [busy, setBusy] = useState('')
+  const [lit, setLit] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const replacing = useRef<string | undefined>(undefined)
+  const request = useRef(0)
+  const rows = connectionRows({ google, feed, ticktick, microsoft, links: links.sources }, planner.names)
+  const wide = pdf !== null && doing.kind !== 'look'
+  useEffect(
+    () => () => {
+      ++request.current
+      void window.focusControls?.cancelCalendarFile().catch(() => {})
+    },
+    []
+  )
+  useEffect(() => {
+    if (!lit) return
+    const timer = setTimeout(() => setLit(''), 1600)
+    return () => clearTimeout(timer)
+  }, [lit])
+
+  const api = window.focusControls
+  const authorizing: Way | null = google.authorizing ? 'google' : microsoft.authorizing ? 'microsoft' : null
+  const waiting: Way | null = doing.kind === 'way' ? doing.way : authorizing
+  const adding = doing.kind === 'link' || waiting !== null
+  const clear = () => {
+    setBad('')
+    setWrong(null)
+    setFailed(null)
+  }
+
+  async function signIn(way: 'google' | 'microsoft') {
+    if (!api || adding) return
+    clear()
+    const account = way === 'google' ? google : microsoft
+    // One account of each kind: it is in the list already.
+    if (account.connected && !account.reconnectRequired) return setLit(way)
+    if (!account.configured) {
+      setWrong({
+        way,
+        text: `这个版本连不了 ${way === 'google' ? 'Google' : 'Microsoft'}，请更新应用，或粘贴日历链接`
+      })
+      return
+    }
+    setDoing({ kind: 'way', way })
+    try {
+      const state =
+        way === 'google'
+          ? await api.connectGoogle().then(value => (sources.setGoogle(value), value))
+          : await api.connectMicrosoft().then(value => (sources.setMicrosoft(value), value))
+      if (state.error) setWrong({ way, text: state.error })
+      else if (state.connected) setLit(way)
+    } catch {
+      setWrong({ way, text: FAILED })
+    } finally {
+      setDoing({ kind: 'idle' })
+    }
+  }
+  function stopWaiting() {
+    if (waiting === 'file') {
+      ++request.current
+      setDoing({ kind: 'idle' })
+      void api?.cancelCalendarFile()
+    } else void (waiting === 'google' ? api?.cancelGoogle() : api?.cancelMicrosoft())
+  }
+
+  async function addLink() {
+    if (!api || adding) return
+    clear()
+    const wrongInput = importLinkInputError(address),
+      link = identifyImportLink(address)
+    if (wrongInput || !link) return setBad(wrongInput || '这是网页，不是日历链接')
+    if (link.mode === 'account') {
+      if (link.provider === 'google' || link.provider === 'microsoft') {
+        setAddress('')
+        return signIn(link.provider)
+      }
+      return setBad('这是网页链接。请在 TickTick 里复制“订阅到其他日历”的链接')
+    }
+    setDoing({ kind: 'link' })
+    try {
+      const result = await api.addCalendarLink(address)
+      sources.setLinks({ sources: result.sources, error: '' })
+      if (result.error) setBad(result.error)
+      else {
+        setAddress('')
+        if (result.pdf) {
+          const bytes = Uint8Array.from(atob(result.pdf.base64), character => character.charCodeAt(0))
+          setPdf({ file: new File([bytes], result.pdf.name, { type: 'application/pdf' }) })
+        } else if (result.addedId) setLit(result.addedId)
+      }
+    } catch {
+      setBad(FAILED)
+    } finally {
+      setDoing({ kind: 'idle' })
+    }
+  }
+
+  const fileFailed = (text: string, replaceId?: string) => {
+    setDoing({ kind: 'idle' })
+    if (replaceId) setFailed({ id: replaceId, text })
+    else setWrong({ way: 'file', text })
+  }
+  async function preview(name: string, text: string, replaceId?: string) {
+    if (!api) return ''
+    const current = ++request.current
+    try {
+      const result = await api.previewCalendarFile(name, text, replaceId)
+      if (current !== request.current) return ''
+      if (!result || result.error) return result?.error || FAILED
+      setDoing({ kind: 'look', preview: result, replaceId })
+      return ''
+    } catch {
+      return current === request.current ? FAILED : ''
+    }
+  }
+  async function readFile(file: File | undefined) {
+    const replaceId = replacing.current
+    replacing.current = undefined
+    if (!file || adding) return
+    clear()
+    const isPdf = /\.pdf$/i.test(file.name)
+    if (!/\.(ics|ical|pdf)$/i.test(file.name)) return fileFailed('这不是日历文件。请选 .ics 或 PDF 课表', replaceId)
+    if (file.size > (isPdf ? 20 : 8) * 1024 * 1024) return fileFailed('文件太大：日历 8 MB、PDF 20 MB 以内', replaceId)
+    if (isPdf) return setPdf({ file, replaceId })
+    setDoing({ kind: 'way', way: 'file' })
+    const current = ++request.current
+    let text: string
+    try {
+      const data = await file.arrayBuffer()
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(data)
+      } catch {
+        text = new TextDecoder('gb18030', { fatal: true }).decode(data)
+      }
+    } catch {
+      return fileFailed('这份文件读不出来，请重新导出', replaceId)
+    }
+    if (current !== request.current) return
+    const problem = await preview(file.name, text, replaceId)
+    if (problem) fileFailed(problem, replaceId)
+  }
+  function chooseFile(replaceId?: string) {
+    if (adding) return
+    replacing.current = replaceId
+    fileInput.current?.click()
+  }
+  async function takeFile() {
+    if (doing.kind !== 'look' || !api || busy) return
+    setBusy('file')
+    try {
+      const result = await api.commitCalendarFile(doing.preview.token)
+      if (!result || result.error || !result.addedId)
+        return fileFailed(result?.error || '没存上，请再试一次', doing.replaceId)
+      sources.setLinks({ sources: result.sources, error: '' })
+      setPdf(null)
+      setDoing({ kind: 'idle' })
+      setLit(result.addedId)
+    } catch {
+      fileFailed('没存上，请再试一次', doing.replaceId)
+    } finally {
+      setBusy('')
+    }
+  }
+  function leaveFile() {
+    ++request.current
+    void api?.cancelCalendarFile()
+    setPdf(null)
+    setDoing({ kind: 'idle' })
+  }
+
+  /** One source at a time: read it again, sign in again, choose calendars, or remove it. */
+  async function act(id: string, run: () => Promise<{ error: string }>) {
+    if (busy) return false
+    setBusy(id)
+    clear()
+    try {
+      const { error } = await run()
+      if (error) setFailed({ id, text: error })
+      return !error
+    } catch {
+      setFailed({ id, text: FAILED })
+      return false
+    } finally {
+      setBusy('')
+    }
+  }
+  const keep =
+    <T extends { error: string }>(set: Dispatch<SetStateAction<T>>) =>
+    (value: T) => {
+      set(value)
+      return value
+    }
+  async function remove(row: ConnectionRow) {
+    if (!api) return
+    const done = await act(row.id, () =>
+      row.id === 'google'
+        ? api.disconnectGoogle().then(keep(sources.setGoogle))
+        : row.id === 'microsoft'
+          ? api.disconnectMicrosoft().then(keep(sources.setMicrosoft))
+          : row.id === 'legacy'
+            ? api.removeSubscription().then(keep(sources.setFeed))
+            : row.id === 'ticktick'
+              ? api.removeTickTick().then(keep(sources.setTickTick))
+              : api.removeCalendarLink(row.id).then(keep(sources.setLinks))
+    )
+    if (!done) return
+    setRemoving('')
+    planner.show(row.id, true)
+  }
+  const again = (row: ConnectionRow) =>
+    api &&
+    act(row.id, () =>
+      row.id === 'google'
+        ? api.refreshGoogle().then(keep(sources.setGoogle))
+        : row.id === 'microsoft'
+          ? api.refreshMicrosoft().then(keep(sources.setMicrosoft))
+          : row.id === 'legacy'
+            ? api.refreshSubscription().then(keep(sources.setFeed))
+            : row.id === 'ticktick'
+              ? api.refreshTickTick().then(keep(sources.setTickTick))
+              : api.refreshCalendarLink(row.id).then(keep(sources.setLinks))
+    )
+  function toggleCalendar(id: 'google' | 'microsoft', item: string) {
+    const all: { id: string; selected: boolean }[] = id === 'google' ? google.calendars : microsoft.lists
+    const chosen = all.filter(entry => entry.selected).map(entry => entry.id),
+      next = chosen.includes(item) ? chosen.filter(entry => entry !== item) : [...chosen, item]
+    if (next.length > LIMIT) return setFailed({ id, text: `最多选 ${LIMIT} 个，先去掉一个` })
+    void act(id, () =>
+      id === 'google'
+        ? api!.selectGoogleCalendars(next).then(keep(sources.setGoogle))
+        : api!.selectMicrosoftLists(next).then(keep(sources.setMicrosoft))
+    )
+  }
+  function countOf(id: string) {
+    const state =
+      id === 'google'
+        ? google
+        : id === 'legacy'
+          ? feed
+          : id === 'ticktick'
+            ? ticktick
+            : id === 'microsoft'
+              ? null
+              : links.sources.find(item => item.id === id)?.snapshot
+    return {
+      events: state?.events.length ?? 0,
+      tasks:
+        id === 'microsoft'
+          ? microsoft.tasks.length
+          : ((state as { tasks?: unknown[] } | null | undefined)?.tasks?.length ?? 0)
+    }
+  }
+  const counted = ({ events, tasks }: { events: number; tasks: number }) =>
+    [events ? events + ' 项日程' : '', tasks ? tasks + ' 条待办' : ''].filter(Boolean).join('和 ') || '内容'
+
+  function saveName() {
+    if (!renaming) return
+    if (planner.rename(renaming.id, renaming.name)) {
+      setRenaming(null)
+      setFailed(null)
+    } else setFailed({ id: renaming.id, text: renaming.name.trim() ? '没存上，请再试一次' : '写个名称' })
+  }
+
+  const Row = (row: ConnectionRow) => {
+    const { id, kind, name } = row
+    const off = planner.hidden.includes(id),
+      problem = failed?.id === id ? failed.text : row.error,
+      late = Boolean(row.error) || Boolean(row.reconnect),
+      looking = doing.kind === 'look' && doing.replaceId === id ? doing.preview : null
+    const choices =
+      id === 'google'
+        ? google.calendars.map(item => ({ ...item, off: !READABLE.includes(item.accessRole) }))
+        : id === 'microsoft'
+          ? microsoft.lists.map(item => ({ ...item, off: false }))
+          : null
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === 'F2' && !renaming) {
+        event.preventDefault()
+        setRenaming({ id, name })
+      }
+    }
+    return (
+      <div className={'con' + (lit === id ? ' lit fresh' : '')} key={id} data-source={id} onKeyDown={keys}>
+        <div className="conh">
+          <Mark colour={off ? '' : kind === 'microsoft' ? 'todo' : 'school'}>
+            {kind === 'google' ? G.web : kind === 'microsoft' ? G.check : kind === 'file' ? G.file : G.cal}
+          </Mark>
+          {renaming?.id === id ? (
+            <>
+              <input
+                autoFocus
+                value={renaming.name}
+                maxLength={SOURCE_NAME_LIMIT}
+                aria-label="来源名称"
+                onFocus={event => event.target.select()}
+                onChange={event => setRenaming({ id, name: event.target.value })}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveName()
+                  if (event.key !== 'Escape') return
+                  event.stopPropagation()
+                  setRenaming(null)
+                  setFailed(null)
+                }}
+              />
+              <Ctl name="保存" data-save="" onClick={saveName}>
+                {G.check}
+              </Ctl>
+            </>
+          ) : (
+            <>
+              <b className={'ell' + (off ? ' dim' : '')} title={name} onDoubleClick={() => setRenaming({ id, name })}>
+                {name}
+              </b>
+              <span className={'t soft' + (late ? ' late' : '')}>
+                {row.reconnect
+                  ? '要重新登录'
+                  : busy === id || row.refreshing
+                    ? '正在读取'
+                    : kind === 'file'
+                      ? '文件'
+                      : age(row.lastSynced, now)}
+              </span>
+              <span className="acts5">
+                {kind === 'file' && (
+                  <Ctl name={'换成新文件 ' + name} tip="换成新文件" onClick={() => chooseFile(id)}>
+                    {G.again}
+                  </Ctl>
+                )}
+                <Ctl name={'改名 ' + name} tip="改名" onClick={() => setRenaming({ id, name })}>
+                  {G.pen}
+                </Ctl>
+                <Ctl name={'移除 ' + name} tip="移除" onClick={() => setRemoving(id)}>
+                  {G.bin}
+                </Ctl>
+              </span>
+              <button
+                type="button"
+                className="sw"
+                role="switch"
+                aria-checked={!off}
+                aria-label={'在周历上显示 ' + name}
+                data-tip={off ? '显示' : '不显示'}
+                onClick={() => {
+                  if (!planner.show(id, off)) setFailed({ id, text: '没存上，请再试一次' })
+                }}
+              >
+                <i />
+              </button>
+            </>
+          )}
+        </div>
+        {choices && !off && !row.reconnect && choices.length > 0 && (
+          <div className="cals">
+            {choices.map(item => (
+              <button
+                type="button"
+                key={item.id}
+                className="cal5"
+                aria-pressed={item.selected}
+                disabled={item.off || Boolean(busy)}
+                onClick={() => toggleCalendar(id as 'google' | 'microsoft', item.id)}
+              >
+                {item.name}
+                {item.off ? '（只有忙闲）' : ''}
+              </button>
+            ))}
+          </div>
+        )}
+        {removing === id ? (
+          <Say
+            action={
+              <>
+                <button type="button" className="pill" autoFocus onClick={() => setRemoving('')}>
+                  留着
+                </button>
+                <button type="button" className="main danger" disabled={Boolean(busy)} onClick={() => void remove(row)}>
+                  移除
+                </button>
+              </>
+            }
+          >
+            里面的 {counted(countOf(id))}也会消失
+          </Say>
+        ) : looking ? (
+          <Say
+            action={
+              <>
+                <Ctl name="取消" onClick={leaveFile}>
+                  {G.x}
+                </Ctl>
+                <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
+                  换掉
+                </button>
+              </>
+            }
+          >
+            新文件有 {counted({ events: looking.eventCount, tasks: looking.taskCount })}，原来有 {counted(countOf(id))}
+          </Say>
+        ) : row.reconnect ? (
+          <Say
+            late
+            action={
+              <button
+                type="button"
+                className="main"
+                disabled={adding}
+                onClick={() => void signIn(id as 'google' | 'microsoft')}
+              >
+                重新登录
+              </button>
+            }
+          >
+            {row.lastSynced ? '先显示上次读到的安排' : '还没读到安排'}
+          </Say>
+        ) : problem ? (
+          <Say
+            late
+            action={
+              row.error && kind !== 'file' ? (
+                <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void again(row)}>
+                  重试
+                </button>
+              ) : undefined
+            }
+          >
+            {problem}
+          </Say>
+        ) : choices && !choices.length && !row.refreshing ? (
+          <Say
+            late
+            action={
+              <Ctl name="重试" onClick={() => void again(row)}>
+                {G.again}
+              </Ctl>
+            }
+          >
+            没读到{id === 'google' ? '日历' : '清单'}列表
+          </Say>
+        ) : (
+          (row.warnings ?? []).map(warning => <Say key={warning}>{warning}</Say>)
+        )}
+      </div>
+    )
+  }
+
+  const input = (
+    <input
+      ref={fileInput}
+      type="file"
+      accept=".ics,.ical,.pdf"
+      hidden
+      aria-label="选择文件"
+      onChange={event => {
+        const file = event.target.files?.[0]
+        event.target.value = ''
+        void readFile(file)
+      }}
+    />
+  )
+  const check = pdf && (
+    <div hidden={!wide}>
+      <Suspense fallback={<section className="week pdf" aria-label="核对课表" />}>
+        <PdfCheck
+          file={pdf.file}
+          most={most}
+          onCancel={leaveFile}
+          onPreview={(name, text) => preview(name, text, pdf.replaceId)}
+        />
+      </Suspense>
+    </div>
+  )
+
+  const wayRow = (way: Way, glyph: ReactNode, name: string, tip: string, start: () => void) => (
+    <div key={way}>
+      {waiting === way ? (
+        <div className="row" role="status">
+          <Mark colour="">{glyph}</Mark>
+          <b>{way === 'file' ? '正在读取' : '请在浏览器里登录'}</b>
+          <Ctl name="取消" onClick={stopWaiting}>
+            {G.x}
+          </Ctl>
+        </div>
+      ) : (
+        <button type="button" className="row" data-tip={tip} disabled={adding} onClick={start}>
+          <Mark colour="">{glyph}</Mark>
+          <b>{name}</b>
+        </button>
+      )}
+      {wrong?.way === way && (
+        <p className="err" role="alert">
+          {wrong.text}
+        </p>
+      )}
+    </div>
+  )
+  const offline = rows.length > 0 && !navigator.onLine
+  const look = doing.kind === 'look' && !doing.replaceId ? doing : null
+  const sheet = (
+    <section
+      className={'week conn' + (rows.length ? '' : ' solo')}
+      aria-label="日历设置"
+      tabIndex={-1}
+      style={{ maxWidth: most.width, maxHeight: most.height }}
+    >
+      {input}
+      <div className="whead">
+        <h4>日历设置</h4>
+      </div>
+      <div className="conns">
+        {(rows.length > 0 || doing.kind === 'link') && (
+          <div className="conl">
+            {trouble && <Say late>{trouble}</Say>}
+            {offline && <Say late>没有网络，先显示上次的内容</Say>}
+            {doing.kind === 'link' && (
+              <div className="con">
+                <div className="conh">
+                  <Mark colour="">{G.cal}</Mark>
+                  <b>新的日历</b>
+                  <span className="t soft">正在读取</span>
+                </div>
+              </div>
+            )}
+            {rows.map(Row)}
+          </div>
+        )}
+        <div className="conr">
+          {look ? (
+            <>
+              <h5>{look.preview.name}</h5>
+              <p>
+                <b>{look.preview.eventCount}</b> 项日程，<b>{look.preview.taskCount}</b> 条待办
+              </p>
+              <div className="list">
+                {look.preview.examples.slice(0, 3).map(event => (
+                  <div className="row" key={event.id}>
+                    <Mark colour="school">
+                      <Hands minute={minuteOf(event.start)} />
+                    </Mark>
+                    <b>
+                      {event.title}
+                      <small className="under">
+                        {monthDay(dayKey(event.start))} {event.allDay ? '全天' : clockAt(event.start)}
+                      </small>
+                    </b>
+                  </div>
+                ))}
+                {look.preview.eventCount > Math.min(3, look.preview.examples.length) && (
+                  <p className="rest">还有 {look.preview.eventCount - Math.min(3, look.preview.examples.length)} 项</p>
+                )}
+              </div>
+              {look.preview.warnings.map(warning => (
+                <p key={warning}>{warning}</p>
+              ))}
+              <div className="acts4">
+                {pdf && (
+                  <button
+                    type="button"
+                    className="pill"
+                    onClick={() => {
+                      void api?.cancelCalendarFile()
+                      setDoing({ kind: 'idle' })
+                    }}
+                  >
+                    回去改
+                  </button>
+                )}
+                <span />
+                <Ctl name="取消" onClick={leaveFile}>
+                  {G.x}
+                </Ctl>
+                <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
+                  导入
+                </button>
+              </div>
+            </>
+          ) : links.sources.length >= MAX_LINKS ? (
+            <>
+              <h5>添加</h5>
+              <p>最多 {MAX_LINKS} 个，先移除不用的</p>
+            </>
+          ) : (
+            <>
+              <h5>添加</h5>
+              <form
+                className={'paste' + (bad ? ' bad' : '')}
+                onSubmit={event => {
+                  event.preventDefault()
+                  void addLink()
+                }}
+              >
+                {/* Shown as dots: the link opens the calendar to anyone who has it. */}
+                <input
+                  type={address ? 'password' : 'text'}
+                  value={address}
+                  placeholder="粘贴日历链接"
+                  aria-label="日历链接"
+                  aria-invalid={bad !== '' || undefined}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={doing.kind === 'link'}
+                  onChange={event => {
+                    setAddress(event.target.value)
+                    setBad('')
+                  }}
+                />
+                {doing.kind !== 'link' && (
+                  <Ctl name="添加" type="submit" disabled={waiting !== null}>
+                    {G.plus}
+                  </Ctl>
+                )}
+              </form>
+              {(bad || links.error) && (
+                <p className="err" role="alert">
+                  {bad || links.error}
+                </p>
+              )}
+              <div className="list ways">
+                {wayRow('file', G.file, '导入文件', '.ics 或 PDF 课表', () => chooseFile())}
+                {wayRow('google', G.web, 'Google 日历', '用浏览器登录', () => void signIn('google'))}
+                {wayRow('microsoft', G.check, 'Microsoft To Do', '用浏览器登录', () => void signIn('microsoft'))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+  return (
+    <>
+      {check}
+      {!wide && sheet}
+    </>
+  )
+}

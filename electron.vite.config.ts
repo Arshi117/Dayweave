@@ -75,7 +75,10 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['node-ical'] })],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'src/main/index.ts') }
+        input: {
+          index: resolve(__dirname, 'src/main/index.ts'),
+          'taskbar-reader': resolve(__dirname, 'src/main/taskbar-reader.ts')
+        }
       }
     }
   },

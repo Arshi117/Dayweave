@@ -1,0 +1,600 @@
+import { useEffect, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { connectionRows } from '../../shared/connection-rows'
+import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
+import type { ImportedTask } from '../../shared/imports'
+import { iconState, iconTip, moreTime, nowText, planAt, type NowText } from '../../shared/now'
+import { draftError, ownAllDay, ownIdOf, withDraft, withoutEvent, withTimed } from '../../shared/own-events'
+import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
+import { viewOf, type Surroundings } from '../../shared/view'
+import {
+  drawnFrom,
+  importedAllDay,
+  movedTo,
+  nextHour,
+  openingPage,
+  PAGE_MINUTES,
+  pageToShow,
+  resizedTo,
+  taskSlot,
+  weekItems,
+  type AllDayItem,
+  type Slot,
+  type WeekItem
+} from '../../shared/week'
+import { usePlanner } from './usePlanner'
+import { useSources } from './useSources'
+import { followPointer, inside, type DragPoint } from './ui/drag'
+import { G, Mark } from './ui/glyphs'
+import { IconHint } from './ui/IconHint'
+import { Panel, type Finished } from './ui/Panel'
+import { SourcesSheet } from './ui/Sources'
+import { TaskbarText } from './ui/TaskbarText'
+import { Week, type Ghost } from './ui/Week'
+import { calm, useChildWindow, useNow, useSize, useTips } from './ui/windows'
+
+const HINT = 'icon'
+const LIT_MS = 1600
+const NOWHERE: Surroundings = {
+  panelMax: 700,
+  sheetMax: { width: 1010, height: 700 },
+  sheetSide: 'left',
+  glass: false,
+  taskbarDark: false,
+  platform: 'other'
+}
+const today = () => dayKey(Date.now())
+const weekStart = () => ({ today: today(), page: openingPage(minuteOf(Date.now())) })
+
+/** `(prefers-color-scheme: dark)`: the main process sets it for the whole app. */
+function useDark() {
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  useEffect(() => {
+    const query = matchMedia('(prefers-color-scheme: dark)'),
+      look = () => setDark(query.matches)
+    query.addEventListener('change', look)
+    return () => query.removeEventListener('change', look)
+  }, [])
+  return dark
+}
+function useSurroundings() {
+  const [around, setAround] = useState<Surroundings | null>(null)
+  useEffect(() => {
+    const api = window.focusControls!
+    const off = api.onSurroundings(setAround)
+    void api.getSurroundings().then(value => setAround(old => old ?? value))
+    return off
+  }, [])
+  return around
+}
+
+/** Measures what is inside, for a window that is as large as its content. */
+function Sized({ onSize, children }: { onSize: (width: number, height: number) => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useSize(ref, onSize)
+  return (
+    <div className="sized" ref={ref}>
+      {children}
+    </div>
+  )
+}
+
+export function App() {
+  const api = window.focusControls!
+  const planner = usePlanner()
+  const [trouble, setTrouble] = useState('')
+  const sources = useSources(planner.names, planner.hidden, setTrouble)
+  const around = useSurroundings(),
+    { glass, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
+  const now = useNow(),
+    dark = useDark()
+  const [screen, act] = useReducer(nextScreen, CLOSED)
+  const [panelHeight, setPanelHeight] = useState(0)
+  const [sheetSize, setSheetSize] = useState({ kind: '', width: 0, height: 0 })
+  const [failed, setFailed] = useState('')
+  const [lit, setLit] = useState('')
+  const [drag, setDrag] = useState<{ ghost: Ghost | null; faint: string; held?: { title: string; at: DragPoint } }>()
+  const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
+  const sheetWindow = useChildWindow('sheet'),
+    textWindow = useChildWindow('text')
+  // The browser preview has one window: the sheet stands beside the panel in it.
+  const sheetRoot = api.preview ? panelRoot : sheetWindow
+  useEffect(() => setPanelRoot(root.current), [])
+  useTips(panelRoot)
+  useTips(sheetWindow)
+
+  const { active } = sources
+  const events = [...planner.events, ...active.events],
+    tasks = active.tasks ?? []
+  const plan = planAt({ ...planner, events, tasks, now })
+  const rows = connectionRows({ ...sources, links: sources.links.sources }, planner.names)
+  const problem = rows.some(row => row.error || row.reconnect),
+    busy = !sources.loaded || rows.some(row => row.refreshing && !row.lastSynced)
+  const nothingMade = !planner.events.length && !planner.own.allDay.length
+  const empty = busy ? 'reading' : !rows.length && nothingMade ? 'first' : 'nothing'
+  const sheet = screen.kind === 'open' ? screen.sheet : null,
+    week = sheet?.kind === 'week' ? sheet : null,
+    popup = week?.popup ?? null
+  const live = useRef({ week, popup, drag, screen })
+  live.current = { week, popup, drag, screen }
+
+  const finished: Finished[] = [
+    ...events
+      .filter(event => planner.completedEvents[event.id])
+      .map(event => ({
+        kind: 'event' as const,
+        id: event.id,
+        title: event.title,
+        colour: event.source === 'local' ? ('own' as const) : ('school' as const),
+        at: planner.completedEvents[event.id]
+      })),
+    ...tasks
+      .filter(task => planner.completedTasks[task.id])
+      .map(task => ({
+        kind: 'task' as const,
+        id: task.id,
+        title: task.title,
+        colour: 'todo' as const,
+        at: planner.completedTasks[task.id]
+      }))
+  ].sort((a, b) => b.at - a.at)
+  const donePage = screen.kind === 'open' && screen.page === 'done'
+  useEffect(() => {
+    if (donePage && !finished.length) act({ type: 'page', page: 'now' })
+  }, [donePage, finished.length])
+
+  // ---- the windows ----
+  // A sheet that was not measured yet is 0 by 0; the main process waits for its size.
+  const measured = sheetSize.kind === sheet?.kind ? sheetSize : { width: 0, height: 0 }
+  const view = JSON.stringify(viewOf(screen, panelHeight, { width: measured.width, height: measured.height }))
+  useEffect(() => {
+    if (panelHeight) api.setView(JSON.parse(view))
+  }, [api, view, panelHeight])
+  const said: NowText | null =
+    nowText(plan, now) ?? (empty === 'first' ? { lines: [{ title: '连接日历', time: '' }], more: 0 } : null)
+  const line = said && [said.lines[0].title, said.lines[0].time].filter(Boolean).join('  '),
+    others = said ? said.lines.length - 1 + said.more : 0
+  const status = JSON.stringify({
+    ...iconState(plan, problem),
+    tip: iconTip(plan, problem),
+    line: planner.words && line ? line + (others ? `，还有 ${others} 项` : '') : '',
+    text: planner.words && said !== null
+  })
+  useEffect(() => {
+    api.setStatus(JSON.parse(status))
+  }, [api, status])
+  useEffect(() => {
+    for (const element of [panelRoot, sheetWindow, textWindow]) {
+      const page = element?.ownerDocument.documentElement
+      page?.classList.toggle('solid', !glass)
+      page?.classList.toggle('windowed', !api.preview)
+      page?.classList.toggle('win32', platform === 'win32')
+    }
+  }, [api, glass, panelRoot, sheetWindow, textWindow])
+
+  useEffect(
+    () =>
+      api.onPress(press => {
+        if (press === 'icon' || press === 'toggle') act({ type: 'press', opener: 'icon' })
+        else if (press === 'icon-twice') act({ type: 'show-week', start: weekStart() })
+        else if (press === 'toggle-week') act({ type: 'toggle-week', start: weekStart() })
+        else act({ type: press })
+      }),
+    [api]
+  )
+  // The first run: the panel comes by itself and shows once how to keep the icon.
+  const { sawHint } = planner,
+    hintSeen = Boolean(planner.hints[HINT]),
+    first = useRef(true)
+  useEffect(() => {
+    if (!around || !first.current) return
+    first.current = false
+    if (hintSeen) return
+    act({ type: 'open', hint: platform === 'win32' })
+    if (platform !== 'win32') sawHint(HINT)
+  }, [around, platform, hintSeen, sawHint])
+  const hinting = useRef(false)
+  useEffect(() => {
+    if (hinting.current && sheet?.kind !== 'hint') sawHint(HINT)
+    hinting.current = sheet?.kind === 'hint'
+  }, [sheet?.kind, sawHint])
+
+  const { requestRange } = sources,
+    monday = week?.monday
+  useEffect(() => {
+    if (monday) requestRange({ from: dayStart(monday)!.getTime(), to: dayStart(shiftDay(monday, 7))!.getTime() })
+  }, [monday, requestRange])
+  useEffect(() => {
+    if (!lit) return
+    const timer = setTimeout(() => setLit(''), LIT_MS)
+    return () => clearTimeout(timer)
+  }, [lit])
+
+  // ---- focus and keys ----
+  const back = useRef<HTMLElement | null>(null)
+  const popupKey = popup && (popup.kind === 'form' ? 'form' + popup.draft.id : JSON.stringify(popup))
+  const sheetKind = sheet?.kind,
+    open = screen.kind === 'open'
+  useEffect(() => {
+    const page = sheetRoot?.ownerDocument
+    if (!page || !popupKey) return
+    const before = page.activeElement
+    back.current = before instanceof (page.defaultView as typeof globalThis & Window).HTMLElement ? before : null
+    return () => {
+      // The popup had the focus: it goes back to what opened it, or to the week.
+      queueMicrotask(() => {
+        if (page.activeElement && page.activeElement !== page.body) return
+        const target = back.current?.isConnected && back.current !== page.body ? back.current : null
+        ;(target ?? page.querySelector<HTMLElement>('.week'))?.focus({ preventScroll: true })
+      })
+    }
+  }, [popupKey, sheetRoot])
+  useEffect(() => {
+    if (open && !sheetKind) panelRoot?.querySelector<HTMLElement>('.panel')?.focus({ preventScroll: true })
+  }, [open, sheetKind, panelRoot])
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const { week, popup, screen } = live.current,
+        typing = (event.target as Element).matches?.('input')
+      if (event.isComposing || screen.kind === 'closed') return
+      if (event.key === 'Escape') act({ type: 'escape' })
+      else if ((event.key === 'PageUp' || event.key === 'PageDown') && week && popup?.kind !== 'form') {
+        const pages: HourPage[] = [0, 480, 600],
+          page = pages[pages.indexOf(week.page) + (event.key === 'PageUp' ? -1 : 1)]
+        if (page !== undefined) act({ type: 'turn-page', page })
+      } else if ((platform === 'darwin' ? event.metaKey : event.ctrlKey) && !typing && /^Arrow/.test(event.key)) {
+        const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key]
+        if (step) api.nudgePanel(step[0], step[1])
+      } else return
+      event.preventDefault()
+    }
+    const pages = [...new Set([document, sheetWindow?.ownerDocument])].filter(page => page !== undefined)
+    for (const page of pages) page.addEventListener('keydown', onKey)
+    return () => {
+      for (const page of pages) page.removeEventListener('keydown', onKey)
+    }
+  }, [api, platform, sheetWindow])
+  // A press on another program or the desktop closes what is open over the week.
+  useEffect(() => {
+    const view = sheetWindow?.ownerDocument.defaultView
+    if (!view) return
+    const left = () =>
+      setTimeout(() => {
+        if (!view.document.hasFocus() && !document.hasFocus() && !live.current.drag) act({ type: 'close-popup' })
+      }, 60)
+    view.addEventListener('blur', left)
+    window.addEventListener('blur', left)
+    return () => {
+      view.removeEventListener('blur', left)
+      window.removeEventListener('blur', left)
+    }
+  }, [sheetWindow])
+
+  // ---- own events ----
+  const { own, saveOwn } = planner
+  const form = (draft: Partial<EventDraft> & Pick<EventDraft, 'at' | 'first'>) => {
+    const whole: EventDraft = {
+      id: null,
+      allDay: false,
+      last: draft.first,
+      start: '09:00',
+      end: '10:00',
+      title: '',
+      place: '',
+      error: '',
+      askedAt: 0,
+      ...draft
+    }
+    const [start, end] = [whole.start, whole.end].map(text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3)))
+    const page = live.current.week?.page ?? weekStart().page
+    act({ type: 'form', draft: whole, page: whole.allDay ? null : pageToShow(page, start, end), start: weekStart() })
+  }
+  const newAt = (day: string, slot: { start: number; end: number }, title = '') =>
+    form({
+      first: day,
+      start: clockOf(slot.start),
+      end: clockOf(slot.end),
+      title,
+      at: { day, minute: slot.start }
+    })
+  /** In the week on show: today when it is there, else its Monday. */
+  const dayShown = () => {
+    const shown = live.current.week?.monday
+    return !shown || (shown <= today() && today() <= shiftDay(shown, 6)) ? today() : shown
+  }
+  const newNow = (title = '') => newAt(dayShown(), nextHour(minuteOf(Date.now())), title)
+  function edit(item: WeekItem | AllDayItem, at?: { day: string; minute: number }) {
+    if ('first' in item)
+      form({
+        id: item.id,
+        allDay: true,
+        title: item.title,
+        first: item.first,
+        last: item.last,
+        at: at ?? { day: item.first, minute: 480 }
+      })
+    else {
+      const day = shiftDay(week!.monday, item.day)
+      form({
+        id: item.id,
+        title: item.title,
+        first: day,
+        start: clockOf(item.start),
+        end: clockOf(item.end),
+        at: { day, minute: item.start }
+      })
+    }
+  }
+  function save() {
+    if (popup?.kind !== 'form' || !week) return
+    const { draft } = popup,
+      error = draftError(draft)
+    if (error) return act({ type: 'type', change: { error, askedAt: 0 } })
+    const id = draft.id ?? crypto.randomUUID()
+    const next = withDraft(own, draft, id)
+    if (!saveOwn(next)) return act({ type: 'type', change: { error: '没存上，请再试一次' } })
+    const made = next.timed.find(entry => (entry as { id?: string }).id === id) as { startTime: string } | undefined
+    const start = made ? Number(made.startTime.slice(0, 2)) * 60 + Number(made.startTime.slice(3)) : 0
+    act({ type: 'saved', day: draft.first, page: made ? pageToShow(week.page, start, start + 60) : null })
+    setLit(id)
+  }
+  function remove() {
+    if (popup?.kind !== 'form' || popup.draft.id === null) return
+    if (!mayDelete(popup.draft.askedAt, performance.now())) return
+    if (saveOwn(withoutEvent(own, popup.draft.id))) act({ type: 'close-popup' })
+    else act({ type: 'type', change: { error: '没存上，请再试一次', askedAt: 0 } })
+  }
+  function put(slot: Slot, monday: string, change: { id: string; title?: string }) {
+    const saved = saveOwn(
+      withTimed(own, {
+        ...change,
+        date: shiftDay(monday, slot.day),
+        startTime: clockOf(slot.start),
+        endTime: clockOf(slot.end)
+      })
+    )
+    if (saved) setLit(change.id)
+    return saved
+  }
+  function putTask(slot: Slot, monday: string, title: string) {
+    setUnsaved(put(slot, monday, { id: crypto.randomUUID(), title }) ? null : { slot, monday, title })
+  }
+
+  // ---- dragging ----
+  /** The day column under the pointer and the minute at that height. */
+  function under(at: DragPoint): { day: number; minute: number } | null {
+    const shown = live.current.week
+    if (!sheetRoot || !shown) return null
+    const { x, y } = inside(at, sheetRoot.ownerDocument.defaultView!)
+    for (const column of sheetRoot.querySelectorAll<HTMLElement>('.day')) {
+      const box = column.getBoundingClientRect()
+      if (x >= box.left - 3 && x < box.right + 3 && y > box.top - 10 && y < box.bottom + 10)
+        return { day: Number(column.dataset.day), minute: shown.page + ((y - box.top) / box.height) * PAGE_MINUTES }
+    }
+    return null
+  }
+  function dragTo(
+    event: PointerEvent<HTMLElement>,
+    colour: Ghost['colour'],
+    slotAt: (at: { day: number; minute: number }) => Slot,
+    drop: (slot: Slot, monday: string) => void,
+    more: { title?: string; faint?: string; tap?: () => void } = {}
+  ) {
+    let slot: Slot | null = null
+    const { title, faint = '', tap } = more
+    followPointer(event, {
+      start: () => act({ type: 'close-popup' }),
+      move: at => {
+        const place = under(at)
+        slot = place && slotAt(place)
+        setDrag({ ghost: slot && { slot, colour }, faint, held: title === undefined ? undefined : { title, at } })
+      },
+      end: () => {
+        const shown = live.current.week
+        setDrag(undefined)
+        if (slot && shown) drop(slot, shown.monday)
+      },
+      cancel: () => setDrag(undefined),
+      tap
+    })
+  }
+  const dragTask = (event: PointerEvent<HTMLElement>, task: ImportedTask) => {
+    // Without the week there is nowhere to drop it.
+    if (week)
+      dragTo(
+        event,
+        'todo',
+        ({ day, minute }) => taskSlot(day, minute),
+        (slot, monday) => putTask(slot, monday, task.title),
+        { title: task.title }
+      )
+  }
+  function dragItem(event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) {
+    const column = event.currentTarget.closest('.day')!.getBoundingClientRect(),
+      at = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES
+    dragTo(
+      event,
+      'own',
+      // Held at the lower edge: within its day the end changes, over another day all of it moves.
+      ({ day, minute }) =>
+        edge && day === item.day
+          ? resizedTo(item, minute)
+          : movedTo(item.end - item.start, day, minute - (at - item.start)),
+      (slot, monday) => {
+        if (slot.day === item.day && slot.start === item.start && slot.end === item.end) return
+        if (!put(slot, monday, { id: item.id })) setTrouble('没存上，请再试一次')
+      },
+      { faint: item.key }
+    )
+  }
+  function draw(event: PointerEvent<HTMLElement>, day: number) {
+    const column = event.currentTarget.getBoundingClientRect(),
+      from = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES
+    dragTo(
+      event,
+      'own',
+      ({ minute }) => drawnFrom(day, from, minute),
+      (slot, monday) => newAt(shiftDay(monday, slot.day), slot),
+      {
+        tap: () => {
+          if (live.current.popup) return act({ type: 'close-popup' })
+          const start = Math.max(0, Math.min(1380, Math.floor(from / 60) * 60))
+          newAt(shiftDay(week!.monday, day), { start, end: start + 60 })
+        }
+      }
+    )
+  }
+  const movePanel = (event: PointerEvent<HTMLElement>) => {
+    let moving = false
+    followPointer(event, {
+      move: () => {
+        api.dragPanel(moving ? 'move' : 'start')
+        moving = true
+      },
+      end: () => api.dragPanel('end'),
+      cancel: () => api.dragPanel('end')
+    })
+  }
+
+  const done = (item: Pick<Finished, 'kind' | 'id'>, on: boolean) => {
+    const saved = item.kind === 'task' ? planner.completeTask(item.id, on) : planner.completeEvent(item.id, on)
+    setFailed(saved ? '' : item.id)
+    if (saved && item.id === planner.picked) planner.pick(null)
+  }
+  const sized = (width: number, height: number) => setSheetSize({ kind: sheet?.kind ?? '', width, height })
+  const chip = (view: Window) => {
+    if (!drag?.held) return null
+    const { x, y } = inside(drag.held.at, view)
+    return (
+      // Left of the pointer where the window ends on its right.
+      <div
+        className="held"
+        style={{ top: y + 16, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
+      >
+        <Mark colour="todo">{G.todo}</Mark>
+        <b>{drag.held.title}</b>
+      </div>
+    )
+  }
+
+  const sheetContent = week ? (
+    <Week
+      sheet={week}
+      items={weekItems(events, week.monday, ownIdOf)}
+      allDay={[...ownAllDay(own.allDay), ...importedAllDay(active.events)]}
+      now={now}
+      ghost={drag?.ghost ?? null}
+      faint={drag?.faint ?? ''}
+      lit={lit}
+      unsaved={unsaved}
+      side={sheetSide}
+      onRetry={() => unsaved && putTask(unsaved.slot, unsaved.monday, unsaved.title)}
+      onTurnWeek={weeks => act({ type: 'turn-week', weeks })}
+      onToday={() => act({ type: 'go-today', start: weekStart() })}
+      onPage={page => act({ type: 'turn-page', page })}
+      onPopup={next => act({ type: 'popup', popup: next })}
+      onClosePopup={() => act({ type: 'close-popup' })}
+      onNew={({ day, start = 540, end = Math.min(1440, start + 60) }, allDay) => {
+        const date = shiftDay(week.monday, day)
+        if (allDay) form({ allDay, first: date, at: { day: date, minute: week.page } })
+        else newAt(date, { start, end })
+      }}
+      onNewNow={() => newNow()}
+      onEdit={edit}
+      onSchedule={(title, day) =>
+        newAt(day, day === today() ? nextHour(minuteOf(Date.now())) : { start: 540, end: 600 }, title)
+      }
+      onType={change => act({ type: 'type', change })}
+      onSave={save}
+      onDelete={remove}
+      onDragItem={dragItem}
+      onDraw={draw}
+      onSize={api.sizeWeek}
+    />
+  ) : sheet?.kind === 'sources' ? (
+    <Sized onSize={sized}>
+      <SourcesSheet sources={sources} planner={planner} now={now} trouble={trouble} most={most.sheetMax} />
+    </Sized>
+  ) : sheet?.kind === 'hint' ? (
+    <Sized onSize={sized}>
+      <IconHint onClose={() => act({ type: 'close-sheet' })} />
+    </Sized>
+  ) : null
+
+  return (
+    <div
+      ref={root}
+      className="stand"
+      onPointerDownCapture={event => {
+        // A press on the panel closes the form and does what it is on, unless it helps to fill it in.
+        const target = event.target as Element
+        if (popup && target.closest('.panel') && !target.closest('[data-keep], .job')) act({ type: 'close-popup' })
+      }}
+    >
+      <Panel
+        open={open}
+        page={donePage ? 'done' : 'now'}
+        plan={plan}
+        now={now}
+        finished={finished}
+        empty={empty}
+        sheet={sheet?.kind ?? null}
+        words={planner.words}
+        dark={dark}
+        problem={problem || trouble !== ''}
+        busy={busy}
+        failed={failed}
+        maxHeight={most.panelMax}
+        onSize={setPanelHeight}
+        onWeek={() => act({ type: 'toggle-week', start: weekStart() })}
+        onSources={() => {
+          if (sheetKind === 'sources') setTrouble('')
+          act({ type: 'toggle-sources' })
+        }}
+        onWords={() => {
+          if (planner.setWords(!planner.words) && planner.words) act({ type: 'words-off' })
+        }}
+        onLook={api.flipLook}
+        onTuck={() => act({ type: 'close' })}
+        onPage={page => act({ type: 'page', page })}
+        onNew={() => newNow()}
+        onPick={id => {
+          if (popup) act({ type: 'close-popup' })
+          planner.pick(id)
+        }}
+        onSchedule={task => newNow(task.title)}
+        onDone={done}
+        onExtend={(item, id) => setFailed(planner.extend(id, item && moreTime(item, Date.now())) ? '' : id)}
+        onDragTask={dragTask}
+        onMove={movePanel}
+      />
+      {panelRoot && !(api.preview && sheetContent) && chip(window)}
+      {sheetRoot &&
+        sheetContent &&
+        createPortal(
+          <div className={'beside' + (calm() ? '' : ' slides')} key={sheetKind}>
+            {sheetContent}
+            {chip(sheetRoot.ownerDocument.defaultView!)}
+          </div>,
+          sheetRoot
+        )}
+      {textWindow &&
+        said &&
+        createPortal(
+          <TaskbarText
+            text={said}
+            dark={taskbarDark}
+            open={open}
+            onPress={() => {
+              act({ type: 'press', opener: 'text' })
+              if (empty === 'first' && !open) act({ type: 'show-sources' })
+            }}
+            onMenu={api.quitMenu}
+          />,
+          textWindow
+        )}
+    </div>
+  )
+}

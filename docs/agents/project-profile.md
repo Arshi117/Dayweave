@@ -1,13 +1,13 @@
 # Project profile
 
-verified: ab74bfc (2026-12-17)
+verified: c6e30e2 (2026-12-24)
 
 Facts only; rules live in `AGENTS.md`. Each fact names its source. Unknown
 facts go under Unknowns instead of being guessed.
 
 ## Commands
 - verify everything: `npm run check` — docs check, Prettier, ESLint,
-  typecheck, tests (123 on 2026-12-17), build (source: package.json scripts.check)
+  typecheck, tests (178 on 2026-12-24), build (source: package.json scripts.check)
 - parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`
   (source: package.json)
 - claim a task ID: `npm run task-id -- claim --title … --slug …`
@@ -18,7 +18,7 @@ facts go under Unknowns instead of being guessed.
   `scripts/Open Dayweave Dev.vbs` (source: package.json, README.md)
 - browser UI preview: `npm run preview:ui` (source: package.json)
 - Electron UI verification: `npm run test:imports-ui`, `test:csp-ui`,
-  `test:calendar-ui`, or `npx electron scripts/verify-*.cjs` after a build
+  `test:windows-ui`, `test:taskbar-ui`, or `npx electron scripts/verify-*.cjs` after a build
   (source: package.json, docs/validation.md)
 - Renderer CSP: `src/shared/csp.ts`, injected as a meta tag by
   `electron.vite.config.ts` (source: ADR 0005)
@@ -29,11 +29,12 @@ facts go under Unknowns instead of being guessed.
 - Electron 38, React 19, TypeScript 5 strict, electron-vite 5
   (source: package.json devDependencies, tsconfig.json)
 - Node 24 in CI (source: .github/workflows/check.yml)
-- node-ical, pdfjs-dist, lucide-react; koffi for native pointer/HWND reads
+- node-ical, pdfjs-dist; koffi for reading the taskbar (lucide-react is unused)
   (source: package.json)
 
 ## Layout
-- `src/main/` main process: window, tray, providers, storage (source: tree)
+- `src/main/` main process: windows, tray, taskbar text, providers, storage
+  (source: tree, ADR 0007)
 - `src/preload/index.ts` the only renderer bridge, `window.focusControls`
 - `src/renderer/src/` React UI; `src/shared/` pure logic and contracts
 - `src/shared/ipc.ts` IPC channel contract; registration and argument checks
@@ -47,8 +48,8 @@ facts go under Unknowns instead of being guessed.
 ## Runtime data (per profile directory)
 - Profile: `%APPDATA%/dayweave-desktop` (dev: `dayweave-dev`)
   (source: src/main/index.ts)
-- Files: `focus-window.json`, `calendar-links.json`, `google-*.json`,
-  `microsoft-*.json`, encrypted feed/source archives (source: src/main/*.ts)
+- Files: `panel-window.v1.json`, `calendar-links.json`, `google-*.json`,
+  `microsoft-*.json`, encrypted feeds and files (source: src/main/*.ts)
 - Logs: `logs/main.log` + `main.log.1`, JSON lines, redacted
   (source: src/main/logger.ts)
 - Renderer localStorage keys `dayweave.*.v1`, e.g. `dayweave.entries.v1`

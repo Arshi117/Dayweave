@@ -34,3 +34,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-026 | 2026-12-23 | One tested rule for what a refresh keeps (ADR 0006 step 2) | dw-026-one-refresh-rule | 2026-12-23-dw-026-one-refresh-rule.md | done, local, not pushed |
 | DW-027 | 2026-12-23 | Redesign the interface (ADR 0006 step 3) | dw-027-interface-redesign | 2026-12-23-dw-027-interface-redesign.md | done, local, not pushed |
 | DW-028 | 2026-12-24 | Try real glass and taskbar text before building (ADR 0006 step 4) | dw-028-glass-and-taskbar-text | 2026-12-24-dw-028-glass-and-taskbar-text.md | done, local, not pushed |
+| DW-029 | 2026-12-24 | Build the approved design (ADR 0006 step 4) | dw-029-build-the-design | 2026-12-24-dw-029-build-the-design.md | done, local, not pushed |

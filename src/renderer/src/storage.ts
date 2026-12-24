@@ -2,8 +2,7 @@ import {
   completedFromStorage,
   FOCUS_STORAGE_KEYS,
   parseStored,
-  selectedTaskFromStorage,
-  sessionFromStorage
+  selectedTaskFromStorage
 } from '../../shared/focus-storage'
 import { SOURCE_NAMES_KEY, sourceNamesFromStorage } from '../../shared/source-names'
 import { HIDDEN_SOURCES_KEY, hiddenSourcesFromStorage } from '../../shared/source-visibility'
@@ -30,7 +29,6 @@ export function writeStored(key: string, value: unknown): boolean {
 }
 
 export const readEntries = () => readStored<unknown>(FOCUS_STORAGE_KEYS.entries, [])
-export const readSession = () => sessionFromStorage(readStored<unknown>(FOCUS_STORAGE_KEYS.session, null))
 export const readCompleted = () =>
   completedFromStorage(readStored<unknown>(FOCUS_STORAGE_KEYS.completed, {}), Date.now())
 export const readSelectedTask = () =>

@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-24 (DW-027)
+Updated: 2026-12-24 (DW-029)
 
 - `master` has DW-001 to DW-023; DW-004 to DW-023 arrived with PR 3, merged
   2026-12-22. All public history was rewritten that day (DW-022, DW-023), so
@@ -20,14 +20,20 @@ Updated: 2026-12-24 (DW-027)
   `dw-027-interface-redesign`, on top of DW-026: the owner chose direction 4
   (`docs/plans/DW-027-sketches/`); the mocks of every screen
   (`docs/plans/DW-027-mocks/`), Windows and Mac, are final and product v2 is approved (owner,
-  2026-12-24). Committed locally, not pushed. Next is step 4, first the experiments
-  Q-08 and Q-12.
+  2026-12-24). Committed locally, not pushed.
+- DW-028 (the experiments before step 4, no app code) is done on branch
+  `dw-028-glass-and-taskbar-text`, on top of DW-027: verdicts in
+  `docs/architecture/prototype/`. Its two choices are answered. Local, not pushed.
+- DW-029 (step 4) is done on branch `dw-029-build-the-design`, on top of DW-028
+  (local, not pushed): the new interface, its three windows and the taskbar text. ADR 0007 (A-10 to
+  A-14) is `proposed`. What was not checked is in its record.
+- Next, for the owner to choose: the windows have Windows' 8 px corners, the mocks 18 px. Try
+  glass with 18 px corners in a small experiment, or take 18 px on the solid background.
+  Details under Left in the DW-029 record.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
-  Electron verifiers and Mac checks are listed in `docs/validation.md`;
-  `verify-dock-visibility` fails on this machine for master and the branch
-  alike (DW-014, DW-017 records).
+  Electron verifiers and Mac checks are listed in `docs/validation.md`.
 - Product: `docs/product/2026-12-23-product-v2.md` P-01–P-16, N-01–N-07 and
-  H-01–H-09 approved 2026-12-24; the app still shows v1's screens. Q-03 (README) is done in DW-019; Q-04 and
+  H-01–H-09 approved 2026-12-24; built in DW-029. Q-03 (README) is done in DW-019; Q-04 and
   Q-05 are answered in ADR 0006; Q-01 and Q-02 still wait for the owner.
 - Do not remove the worktree `.claude/worktrees/nifty-bose-8f0bdc` yet: 133
   files there have uncommitted changes, and the content of at least 26 is not in

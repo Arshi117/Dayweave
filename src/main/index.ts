@@ -1,13 +1,12 @@
-import { app, globalShortcut, Menu, nativeImage, screen, Tray, type MenuItemConstructorOptions } from 'electron'
+import { app, globalShortcut, Menu, nativeTheme, screen } from 'electron'
 import { isAbsolute, join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { FocusWindow } from './focus-window'
-import { focusMenuLabel } from '../shared/focus-menu'
-import { logoPixels, toBgra } from '../shared/logo-mark'
+import { PanelWindow } from './panel-window'
+import { TrayIcon } from './tray'
 import { initLogging, log } from './logger'
 
-let focus: FocusWindow | null = null
-let tray: Tray | null = null
+let panel: PanelWindow | null = null
+let tray: TrayIcon | null = null
 let quitting = false
 
 // Preserve the existing profile across development and installed releases.
@@ -46,73 +45,9 @@ app.on('child-process-gone', (_event, details) =>
   })
 )
 
-function trayMenu() {
-  const items: MenuItemConstructorOptions[] = []
-  if (process.platform === 'darwin')
-    items.push(
-      { label: '顶部菜单栏', type: 'radio', checked: focus?.isMenuBarMode() ?? true, click: () => focus?.useMenuBar() },
-      { label: '桌面悬浮条', type: 'radio', checked: !focus?.isMenuBarMode(), click: () => focus?.useFloatingStrip() },
-      { type: 'separator' }
-    )
-  items.push({
-    label: process.platform === 'darwin' ? '显示／隐藏当前安排' : '显示／隐藏悬浮条',
-    click: () => focus?.toggle()
-  })
-  if (process.platform === 'win32') items.push({ label: '停靠到底部', click: () => focus?.dockToBottom() })
-  if (process.platform === 'darwin')
-    items.push({
-      label: '始终置顶',
-      type: 'checkbox',
-      checked: focus?.isAlwaysOnTop() ?? true,
-      click: item => focus?.setAlwaysOnTop(item.checked)
-    })
-  items.push(
-    { label: '展开日历', click: () => focus?.openCalendar() },
-    { label: '连接与导入', click: () => focus?.openSettings() },
-    { type: 'separator' },
-    { label: '退出 Dayweave', click: () => app.quit() }
-  )
-  return Menu.buildFromTemplate(items)
-}
-
-function createTray() {
-  // DW-009 (S6): logo B. Windows shows the colour tile; macOS a template D.
-  const mac = process.platform === 'darwin',
-    size = mac ? 36 : 32
-  const image = nativeImage.createFromBitmap(Buffer.from(toBgra(logoPixels(size, mac))), {
-    width: size,
-    height: size,
-    scaleFactor: mac ? 2 : 1
-  })
-  if (mac) image.setTemplateImage(true)
-  tray = new Tray(image)
-  tray.setToolTip((development ? 'Dayweave 开发版' : 'Dayweave') + ' · 当前安排')
-  if (process.platform === 'darwin') {
-    tray.setIgnoreDoubleClickEvents(true)
-    focus?.setMenuBarAnchor(() => tray?.getBounds())
-    focus?.onMenuStatus(status => {
-      const menuBar = focus?.isMenuBarMode() ?? true
-      tray?.setTitle(menuBar ? focusMenuLabel(status) : '', { fontType: 'monospacedDigit' })
-      tray?.setToolTip(
-        menuBar
-          ? 'Dayweave · ' + status.title + (status.timer ? ' · ' + status.timer : '')
-          : 'Dayweave · 显示或隐藏悬浮条'
-      )
-      if (focus?.isMenuBarMode()) focus.keepVisible()
-    })
-    tray.on('mouse-down', (_event, point) => focus?.beginStripDrag('tray', point))
-    tray.on('click', () => focus?.toggleFromMenuBar())
-    tray.on('right-click', () => tray?.popUpContextMenu(trayMenu()))
-  } else {
-    tray.setContextMenu(trayMenu())
-    tray.on('click', () => focus?.toggle())
-    tray.on('double-click', () => focus?.openCalendar())
-  }
-}
-
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => focus?.show())
+  app.on('second-instance', () => panel?.press('open'))
   app
     .whenReady()
     .then(async () => {
@@ -123,21 +58,31 @@ else {
         )
         app.dock?.hide()
       }
-      focus = new FocusWindow(app.getPath('userData'), join(__dirname, '../preload/index.js'))
-      await focus.create()
-      createTray()
-      for (const [accelerator, action] of [
-        ['CommandOrControl+Alt+F', () => focus?.toggle()],
-        ['CommandOrControl+Alt+D', () => focus?.openCalendar()]
+      const windows = new PanelWindow(app.getPath('userData'), join(__dirname, '../preload/index.js'))
+      panel = windows
+      const icon = new TrayIcon(press => windows.press(press))
+      tray = icon
+      windows.onStatus = status => icon.show(status)
+      windows.onQuitMenu = at => icon.menu(at)
+      if (process.platform === 'darwin') windows.menuBarItem = () => icon.bounds()
+      await windows.create()
+      for (const [accelerator, press] of [
+        ['CommandOrControl+Alt+F', 'toggle'],
+        ['CommandOrControl+Alt+D', 'toggle-week']
       ] as const) {
-        // Another application may already own the shortcut; the tray menu still works.
-        if (!globalShortcut.register(accelerator, action)) log.warn('shortcut.unavailable', { accelerator })
+        // Another application may already own the shortcut; the icon still works.
+        if (!globalShortcut.register(accelerator, () => windows.press(press)))
+          log.warn('shortcut.unavailable', { accelerator })
       }
-      const fit = () => focus?.keepVisible()
+      const fit = () => {
+        icon.draw()
+        windows.fit()
+      }
       screen.on('display-metrics-changed', fit)
       screen.on('display-added', fit)
       screen.on('display-removed', fit)
-      app.on('activate', () => focus?.show())
+      nativeTheme.on('updated', () => icon.draw())
+      app.on('activate', () => windows.press('open'))
       log.info('app.ready')
     })
     .catch(error => {
@@ -150,7 +95,7 @@ app.on('before-quit', () => {
   quitting = true
   log.info('app.quit')
   globalShortcut.unregisterAll()
-  focus?.stop()
+  panel?.stop()
 })
 app.on('window-all-closed', () => {
   if (!quitting) app.quit()

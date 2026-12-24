@@ -1,0 +1,538 @@
+import {
+  Fragment,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode
+} from 'react'
+import { clockOf, dayKey, DAY_NAMES, daysBetween, fullDay, minuteOf, shiftDay, weekday } from '../../../shared/days'
+import type { EventDraft, HourPage, Popup, WeekSheet } from '../../../shared/screen'
+import {
+  allDayBars,
+  blockBox,
+  inLanes,
+  MIN_SLOT,
+  nextPage,
+  pageToShow,
+  PAGE_MINUTES,
+  peeks,
+  slotLabel,
+  weekMonths,
+  type AllDayItem,
+  type Slot,
+  type WeekItem
+} from '../../../shared/week'
+import { EventForm } from './EventForm'
+import { Ctl, G, Mark } from './glyphs'
+import { calm, useSize } from './windows'
+
+export interface Ghost {
+  slot: Slot
+  colour: 'own' | 'todo'
+}
+export interface WeekProps {
+  sheet: WeekSheet
+  items: WeekItem[]
+  allDay: AllDayItem[]
+  now: number
+  ghost: Ghost | null
+  /** The block that is being dragged, by key. */
+  faint: string
+  /** Just saved: an id whose block or bar lights up. */
+  lit: string
+  /** A new block that could not be stored. */
+  unsaved: { slot: Slot; monday: string; title: string } | null
+  onRetry: () => void
+  onTurnWeek: (weeks: number) => void
+  onToday: () => void
+  onPage: (page: HourPage) => void
+  onPopup: (popup: Popup) => void
+  onClosePopup: () => void
+  onNew: (slot: Partial<Slot> & { day: number }, allDay?: boolean) => void
+  onNewNow: () => void
+  onEdit: (item: WeekItem | AllDayItem, at?: { day: string; minute: number }) => void
+  onSchedule: (title: string, day: string) => void
+  onType: (change: Partial<EventDraft>) => void
+  onSave: () => void
+  onDelete: () => void
+  onDragItem: (event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) => void
+  onDraw: (event: PointerEvent<HTMLElement>, day: number) => void
+  /** The side of the panel the week stands on; its other edges change its size. */
+  side: 'left' | 'right'
+  onSize: (dx: number, dy: number) => void
+}
+
+const rangeLabel = (item: AllDayItem) =>
+  item.first === item.last
+    ? fullDay(item.first)
+    : `${fullDay(item.first).slice(0, -3)} – ${
+        item.first.slice(0, 7) === item.last.slice(0, 7)
+          ? Number(item.last.slice(8)) + ' 日'
+          : fullDay(item.last).slice(0, -3)
+      }`
+
+/** A small window over the week, beside what was pressed, kept inside. */
+function Pop({
+  left,
+  top,
+  width,
+  className = '',
+  label,
+  role = 'dialog',
+  way = 'right',
+  children
+}: {
+  left: number
+  top: number
+  width?: number
+  className?: string
+  label: string
+  role?: string
+  way?: 'left' | 'right' | 'down'
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = ref.current!,
+      sheet = element.parentElement!
+    element.style.left = Math.max(6, Math.min(left, sheet.clientWidth - element.offsetWidth - 6)) + 'px'
+    element.style.top = Math.max(8, Math.min(top, sheet.clientHeight - element.offsetHeight - 12)) + 'px'
+  })
+  return (
+    <div ref={ref} className={`pop from-${way} ${className}`} role={role} aria-label={label} style={{ width }}>
+      {children}
+    </div>
+  )
+}
+
+export function Week(props: WeekProps) {
+  const { sheet, items, now, ghost } = props
+  const { monday, page, popup } = sheet
+  const ref = useRef<HTMLElement>(null)
+  const [size, setSize] = useState({ width: 770, height: 614 })
+  useSize(ref, (width, height) =>
+    setSize(old => (old.width === width && old.height === height ? old : { width, height }))
+  )
+  const today = daysBetween(monday, dayKey(now)),
+    minute = minuteOf(now)
+  const bars = useMemo(() => allDayBars(props.allDay, monday), [props.allDay, monday])
+  const hasAllDay = bars.some(bar => bar.items.length)
+  const hints = useMemo(() => peeks(items, page), [items, page])
+  const ups = hints.some(hint => hint.way === 'up') ? 26 : 0,
+    downs = hints.some(hint => hint.way === 'down') ? 26 : 0
+  const small = size.width < 640,
+    head = small ? 52 : 60
+  const height = Math.max(120, size.height - head - 34 - 16 - (hasAllDay ? 34 : 0) - ups - downs)
+  const column = (size.width - 52) / 7
+  const y = (at: number) => ((at - page) / PAGE_MINUTES) * height
+  const place = (day: number, at: number) => ({
+    x: 38 + column * day,
+    y: head + 34 + (hasAllDay ? 34 : 0) + ups + y(Math.max(page, Math.min(page + PAGE_MINUTES, at)))
+  })
+  const beside = (day: number, width: number) => {
+    const { x } = place(day, page),
+      right = x + column + 8 + width < size.width - 14
+    return { left: right ? x + column + 6 : x - width - 4, way: right ? ('right' as const) : ('left' as const) }
+  }
+  // The new page comes in from the side its arrow is on.
+  const body = useRef<HTMLDivElement>(null),
+    shown = useRef(page)
+  useLayoutEffect(() => {
+    const way = page - shown.current
+    shown.current = page
+    if (!way || calm()) return
+    for (const element of body.current?.querySelectorAll('.day > *, .hours > span') ?? [])
+      element.animate(
+        [
+          { opacity: 0, translate: `0 ${70 * Math.sign(way)}px` },
+          { opacity: 1, translate: '0 0' }
+        ],
+        {
+          duration: 220,
+          easing: 'cubic-bezier(.2,.75,.25,1)'
+        }
+      )
+  }, [page])
+
+  const selected = popup?.kind === 'event' ? items.find(item => item.key === popup.id) : undefined
+  const editing = popup?.kind === 'form' ? popup.draft : null
+  const Peeks = ({ way }: { way: 'up' | 'down' }) => (
+    <>
+      <i />
+      {DAY_NAMES.map((_, day) => {
+        const hint = hints.find(item => item.day === day && item.way === way)
+        return (
+          <div className={'pk ' + way} key={day}>
+            {hint && (
+              <button
+                type="button"
+                className="peek"
+                aria-label={`${hint.item.title}，${hint.item.times}`}
+                onClick={() => props.onPage(pageToShow(page, hint.item.start, hint.item.end) ?? page)}
+              >
+                {way === 'up' ? '↑' : '↓'} {clockOf(hint.item.start)}
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
+  const later = nextPage(page, 1),
+    earlier = nextPage(page, -1)
+
+  return (
+    <section
+      ref={ref}
+      className={'week' + (small ? ' small' : '')}
+      aria-label="周历"
+      onClick={event => {
+        // A press on nothing closes what is open over the week. Empty hours do it themselves.
+        if (popup && !(event.target as Element).closest('.pop, button, .day')) props.onClosePopup()
+      }}
+    >
+      <div className="whead">
+        <h4>
+          {weekMonths(monday)} <small>月</small>
+        </h4>
+        <Ctl name="上一周" onClick={() => props.onTurnWeek(-1)}>
+          {G.l}
+        </Ctl>
+        <Ctl name="下一周" onClick={() => props.onTurnWeek(1)}>
+          {G.r}
+        </Ctl>
+        {(today < 0 || today > 6) && (
+          <button type="button" className="pill" onClick={props.onToday}>
+            今天
+          </button>
+        )}
+        <span className="end">
+          <Ctl
+            name="新建日程"
+            onClick={() => (editing && editing.id === null ? props.onClosePopup() : props.onNewNow())}
+          >
+            {G.plus}
+          </Ctl>
+        </span>
+      </div>
+      <div className="cols" ref={body}>
+        <i />
+        {DAY_NAMES.map((name, day) => (
+          <div className={'dh' + (day === today ? ' now' : '')} key={name}>
+            <small>周{name}</small>
+            <b>{Number(shiftDay(monday, day).slice(8))}</b>
+          </div>
+        ))}
+        {hasAllDay && <i />}
+        {hasAllDay &&
+          bars.map(({ from, to, items: here }) => {
+            const own = here.filter(item => item.own).length,
+              name = here.length > 1 ? `${here.length} 项全天` : here[0]?.title
+            const marked =
+              (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
+              here.some(item => item.id === editing?.id)
+            return (
+              <div className="ad" key={from} style={{ gridColumn: 'span ' + (to - from + 1) }}>
+                {here.length ? (
+                  <button
+                    type="button"
+                    className={[
+                      'ev',
+                      own === here.length ? 'own' : own ? 'mix' : 'school',
+                      to < today ? 'past' : '',
+                      marked ? 'sel' : '',
+                      here.some(item => item.id === props.lit) ? 'fresh' : ''
+                    ].join(' ')}
+                    aria-label={here.length > 1 ? name : name + '，全天'}
+                    onClick={() => {
+                      if (here.some(item => item.id === editing?.id)) props.onClosePopup()
+                      else if (here.length === 1 && own)
+                        props.onEdit(here[0], { day: shiftDay(monday, from), minute: page })
+                      else props.onPopup({ kind: 'all-day', day: shiftDay(monday, from) })
+                    }}
+                  >
+                    <b className="ell">{name}</b>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="adnew"
+                    tabIndex={-1}
+                    aria-label="新建全天日程"
+                    data-tip="新建全天日程"
+                    onClick={() => props.onNew({ day: from }, true)}
+                  />
+                )}
+              </div>
+            )
+          })}
+        {ups > 0 && <Peeks way="up" />}
+        <div className="hours" style={{ height }}>
+          {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+            .filter(hour => hour * 60 >= page + 60 && hour * 60 <= page + 780)
+            .map(hour => (
+              <span key={hour} style={{ top: y(hour * 60) }}>
+                {hour}
+              </span>
+            ))}
+          {earlier !== null && (
+            <Ctl name="更早" className="earlier" onClick={() => props.onPage(earlier)}>
+              {G.up}
+            </Ctl>
+          )}
+          {later !== null && (
+            <Ctl name="更晚" className="later" onClick={() => props.onPage(later)}>
+              {G.down}
+            </Ctl>
+          )}
+        </div>
+        {DAY_NAMES.map((name, day) => (
+          <div
+            className="day"
+            data-day={day}
+            key={name}
+            style={{ height }}
+            onPointerDown={event => {
+              if (!event.button && event.target === event.currentTarget) props.onDraw(event, day)
+            }}
+            onContextMenu={event => {
+              event.preventDefault()
+              if (event.target !== event.currentTarget) return
+              const top = event.currentTarget.getBoundingClientRect().top
+              const at = page + ((event.clientY - top) / height) * PAGE_MINUTES
+              props.onPopup({
+                kind: 'menu',
+                day: shiftDay(monday, day),
+                minute: Math.max(0, Math.min(1380, Math.floor(at / 15) * 15))
+              })
+            }}
+          >
+            {inLanes(
+              items.filter(item => item.day === day && item.end > page && item.start < page + PAGE_MINUTES),
+              (MIN_SLOT / height) * PAGE_MINUTES
+            ).map(item => {
+              const box = blockBox(item, page, height),
+                running = day === today && item.start <= minute && minute < item.end,
+                past = day < today || (day === today && item.end <= minute),
+                tight = small || item.lanes > 1 || box.height < 28,
+                line = item.lanes > 2 ? 14 : tight ? 16 : 17
+              const marked = item.key === selected?.key || (item.own && item.id === editing?.id)
+              const style: CSSProperties & Record<'--p', string> = {
+                ...box,
+                left: (100 * item.lane) / item.lanes + '%',
+                width: `calc(${100 / item.lanes}% - ${item.lanes > 1 ? 1 : 0}px)`,
+                '--p': running ? (100 * (minute - item.start)) / (item.end - item.start) + '%' : '0%'
+              }
+              return (
+                <button
+                  type="button"
+                  key={item.key}
+                  className={[
+                    'ev',
+                    item.own ? 'own' : 'school',
+                    past ? 'past' : '',
+                    box.height < 22 ? 'short' : tight ? 'half' : '',
+                    item.lanes > 2 ? 'third' : '',
+                    props.faint === item.key ? 'faint' : '',
+                    marked ? 'sel' : '',
+                    item.id === props.lit ? 'fresh' : ''
+                  ].join(' ')}
+                  aria-label={[item.title, item.times, item.place, item.own ? '自己加的' : '']
+                    .filter(Boolean)
+                    .join('，')}
+                  style={style}
+                  onPointerDown={event =>
+                    item.own &&
+                    !event.button &&
+                    props.onDragItem(event, item, Boolean((event.target as Element).closest('.grip')))
+                  }
+                  onClick={() => {
+                    if (item.own && item.id === editing?.id) props.onClosePopup()
+                    else if (item.own) props.onEdit(item)
+                    else props.onPopup({ kind: 'event', id: item.key })
+                  }}
+                >
+                  <b
+                    className="cl"
+                    style={{ WebkitLineClamp: Math.max(1, Math.floor((box.height - (tight ? 2 : 10)) / line)) }}
+                  >
+                    {item.title}
+                  </b>
+                  {item.own && <u className="grip" />}
+                </button>
+              )
+            })}
+            {day === today && minute > page && minute < page + PAGE_MINUTES && (
+              <i className="tick" style={{ top: y(minute) }} />
+            )}
+            {ghost?.slot.day === day && (
+              <div className={`ev new drop ${ghost.colour}`} style={blockBox(ghost.slot, page, height)}>
+                <b>{slotLabel(ghost.slot)}</b>
+              </div>
+            )}
+            {editing && editing.id === null && !editing.allDay && editing.first === shiftDay(monday, day) && !ghost && (
+              <Draft draft={editing} page={page} height={height} />
+            )}
+            {props.unsaved?.monday === monday && props.unsaved.slot.day === day && (
+              <button
+                type="button"
+                className="ev unsaved new"
+                style={blockBox(props.unsaved.slot, page, height)}
+                aria-label={`${props.unsaved.title}，没存上，点一下再试`}
+                data-tip="没存上，点一下再试"
+                onClick={props.onRetry}
+              >
+                <b className="ell">{props.unsaved.title}</b>
+              </button>
+            )}
+          </div>
+        ))}
+        {downs > 0 && <Peeks way="down" />}
+      </div>
+
+      {(['x', 'y'] as const).map(axis => (
+        <span
+          key={axis}
+          className={'edge ' + axis + ' ' + props.side}
+          role="separator"
+          tabIndex={0}
+          aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'}
+          aria-label={axis === 'x' ? '周历的宽度，方向键改' : '周历的高度，方向键改'}
+          onKeyDown={event => {
+            const way = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[event.key]
+            if (!way || event.ctrlKey || event.metaKey) return
+            event.preventDefault()
+            if (axis === 'y' && /Up|Down/.test(event.key)) props.onSize(0, 20 * way)
+            if (axis === 'x' && /Left|Right/.test(event.key))
+              props.onSize(20 * way * (props.side === 'left' ? -1 : 1), 0)
+          }}
+        />
+      ))}
+
+      {selected && (
+        <Pop
+          key={selected.key}
+          {...beside(selected.day, selected.notes ? 250 : 170)}
+          top={place(selected.day, selected.start).y}
+          width={selected.notes ? 250 : 170}
+          className="brief"
+          label={selected.title}
+        >
+          <p>
+            <b>{selected.times}</b>
+          </p>
+          {selected.place && <p>{selected.place}</p>}
+          {selected.notes && (
+            <div className="desc" tabIndex={0}>
+              {selected.notes}
+            </div>
+          )}
+        </Pop>
+      )}
+      {popup?.kind === 'all-day' && (
+        <AllDayPop {...props} bars={bars} day={popup.day} left={place(weekday(popup.day), page).x + 3} />
+      )}
+      {popup?.kind === 'menu' && (
+        <Pop
+          key={popup.day + popup.minute}
+          left={place(weekday(popup.day), popup.minute).x + 40}
+          top={place(weekday(popup.day), popup.minute).y + 8}
+          className="menu"
+          role="menu"
+          label="新建"
+        >
+          <button
+            type="button"
+            className="row"
+            role="menuitem"
+            autoFocus
+            onClick={() => props.onNew({ day: weekday(popup.day), start: popup.minute })}
+          >
+            <Mark colour="">{G.plus}</Mark>
+            <b>在 {clockOf(popup.minute)} 新建</b>
+          </button>
+        </Pop>
+      )}
+      {editing && (
+        <Pop
+          key={editing.id ?? 'new' + editing.at.day + editing.at.minute}
+          {...beside(weekday(editing.at.day), 244)}
+          top={place(weekday(editing.at.day), editing.at.minute).y}
+          width={244}
+          label={editing.id === null ? '新建日程' : '改日程'}
+        >
+          <EventForm
+            draft={editing}
+            monday={monday}
+            onType={props.onType}
+            onTurn={props.onTurnWeek}
+            onSave={props.onSave}
+            onCancel={props.onClosePopup}
+            onDelete={props.onDelete}
+          />
+        </Pop>
+      )}
+    </section>
+  )
+}
+
+function Draft({ draft, page, height }: { draft: EventDraft; page: HourPage; height: number }) {
+  const [start, end] = [draft.start, draft.end].map(text => {
+    const [hour, minute] = text.split(/[:：]/).map(Number)
+    return hour * 60 + minute
+  })
+  if (!(end > start) || end <= page || start >= page + PAGE_MINUTES) return null
+  return <div className="ev own new faint" style={blockBox({ start, end }, page, height)} />
+}
+
+function AllDayPop({
+  bars,
+  day,
+  left,
+  sheet,
+  onEdit,
+  onSchedule
+}: {
+  bars: ReturnType<typeof allDayBars>
+  day: string
+  left: number
+} & Pick<WeekProps, 'sheet' | 'onEdit' | 'onSchedule'>) {
+  const column = daysBetween(sheet.monday, day),
+    items = bars.find(bar => bar.from <= column && column <= bar.to)?.items ?? [],
+    many = items.length > 1
+  if (!items.length) return null
+  return (
+    <Pop
+      left={left}
+      top={126}
+      width={many ? 220 : 190}
+      className="brief allp"
+      way="down"
+      label={many ? `${items.length} 项全天` : items[0].title}
+    >
+      {items.map(item => (
+        <Fragment key={item.id}>
+          <div className="onel">
+            <p>{many ? item.title : <b>{rangeLabel(item)}</b>}</p>
+            {item.own && (
+              <Ctl name={'改 ' + item.title} tip="改" onClick={() => onEdit(item, { day, minute: sheet.page })}>
+                {G.pen}
+              </Ctl>
+            )}
+            <Ctl name={`给 ${item.title} 排时间`} tip="排时间" onClick={() => onSchedule(item.title, day)}>
+              {G.sched}
+            </Ctl>
+          </div>
+          {!many && item.notes && (
+            <div className="desc" tabIndex={0}>
+              {item.notes}
+            </div>
+          )}
+        </Fragment>
+      ))}
+    </Pop>
+  )
+}
