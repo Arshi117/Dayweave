@@ -32,3 +32,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-024 | 2026-12-22 | Refactor direction by guarantees (ADR 0006) | dw-024-refactor-direction | 2026-12-22-dw-024-refactor-direction.md | done, local, not pushed |
 | DW-025 | 2026-12-22 | Delete the old wallpaper calendar (ADR 0006 step 1) | dw-025-remove-wallpaper-calendar | 2026-12-22-dw-025-remove-wallpaper-calendar.md | done, local, not pushed |
 | DW-026 | 2026-12-23 | One tested rule for what a refresh keeps (ADR 0006 step 2) | dw-026-one-refresh-rule | 2026-12-23-dw-026-one-refresh-rule.md | done, local, not pushed |
+| DW-027 | 2026-12-23 | Redesign the interface (ADR 0006 step 3) | dw-027-interface-redesign | 2026-12-23-dw-027-interface-redesign.md | done, local, not pushed |
