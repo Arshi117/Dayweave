@@ -2,7 +2,7 @@
 //! hidden in full screen and when places cannot be read, above the taskbar.
 //! Opens small windows of its own, each with a button in the taskbar, until there is no room.
 
-use super::{family, sleep, App, BEHIND};
+use super::{family, press, sleep, App, BEHIND};
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering::SeqCst},
@@ -136,6 +136,7 @@ pub fn text(path: &str) -> bool {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             }
             let automation: IUIAutomation = unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.unwrap();
+            let mut last: Vec<(i32, i32)> = Vec::new();
             while !done.load(SeqCst) {
                 let before = shown(window);
                 let Ok(places) = buttons(&automation) else { continue };
@@ -147,7 +148,12 @@ pub fn text(path: &str) -> bool {
                     looks.with_text += 1;
                     if places.iter().any(|b| b.left < text.right && text.left < b.right && b.right > b.left) {
                         looks.on_a_button.push(start.elapsed().as_millis());
+                        let mut row: Vec<(i32, i32)> = places.iter().map(|b| (b.left, b.right)).collect();
+                        row.sort();
+                        println!("  on a button: text {} to {}, buttons {:?}, before {:?}", text.left, text.right, &row[..row.len().min(5)], &last[..last.len().min(3)]);
                     }
+                    last = places.iter().map(|b| (b.left, b.right)).collect();
+                    last.sort();
                     let right = places.iter().filter(|b| b.left >= text.right).map(|b| b.left - text.right).min();
                     looks.nearest = [looks.nearest, right].into_iter().flatten().min();
                 }
@@ -178,36 +184,68 @@ pub fn text(path: &str) -> bool {
     }
     check("comes back beside the icons", wait(3000, || shown(window) == Some(first)).is_finite(), format!("{:?}", shown(window)));
 
-    // The taskbar rises over the text, as it does when it is used.
+    // The taskbar rises over the text when it is used: a press on its empty part, right of the text.
     let taskbar = unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.unwrap();
-    let mut back = Vec::new();
-    for _ in 0..5 {
-        unsafe {
-            let _ = SetForegroundWindow(taskbar);
-            let _ = SetWindowPos(taskbar, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    let empty = (first.right + 40, (first.top + first.bottom) / 2);
+    let front = || unsafe { GetForegroundWindow() };
+    let owner = |x, y| unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
+    let (mut covered, mut reached) = (Vec::new(), 0);
+    for index in 0..5 {
+        let place = RECT { left: 300, top: 300, right: 500, bottom: 400 };
+        let other = unsafe { small_window(200 + index, place, WS_EX_TOOLWINDOW | WS_EX_TOPMOST) };
+        pump(100);
+        if owner(400, 350) == other && owner(empty.0, empty.1) == taskbar {
+            press(400, 350);
+            pump(200);
+            press(empty.0, empty.1);
+            let start = Instant::now();
+            let (mut time, mut used) = (0.0, false);
+            while start.elapsed().as_millis() < 1500 {
+                let look = Instant::now();
+                let free = above(first);
+                used |= front() == taskbar;
+                pump(4);
+                if !free {
+                    time += look.elapsed().as_secs_f64() * 1000.0;
+                }
+            }
+            reached += used as usize;
+            covered.push(time.round());
         }
-        back.push(wait(3000, || above(first)));
-        pump(500);
+        unsafe {
+            let _ = DestroyWindow(other);
+        }
     }
-    check("above the taskbar again", back.iter().all(|ms| ms.is_finite()), format!("after {back:?} ms"));
+    check("above the taskbar when it is used", reached == 5 && covered.iter().all(|&ms| ms <= 500.0), format!("{reached} of 5 presses reached the taskbar; the text was covered for {covered:?} ms"));
 
-    let (mut gone, mut again) = (Vec::new(), Vec::new());
+    let (mut gone, mut again, mut reached) = (Vec::new(), Vec::new(), 0);
+    let (mut looks_during, mut seen_during) = (0, 0);
     for index in 0..3 {
         let screen = unsafe { RECT { left: 0, top: 0, right: GetSystemMetrics(SM_CXSCREEN), bottom: GetSystemMetrics(SM_CYSCREEN) } };
         let film = unsafe { small_window(100 + index, screen, WS_EX_APPWINDOW | WS_EX_TOPMOST) };
         BEHIND.store(film.0 as isize, SeqCst);
-        unsafe {
-            let _ = SetForegroundWindow(film);
+        pump(100);
+        // Windows gives the focus only to a window that was really pressed.
+        let middle = (screen.right / 2, screen.bottom / 2);
+        if owner(middle.0, middle.1) == film {
+            press(middle.0, middle.1);
         }
+        pump(20);
+        reached += (front() == film) as usize;
         gone.push(wait(2000, || shown(window).is_none()));
-        pump(500);
+        let start = Instant::now();
+        while start.elapsed().as_millis() < 1200 {
+            looks_during += 1;
+            seen_during += shown(window).is_some() as usize;
+            pump(8);
+        }
         unsafe {
             let _ = DestroyWindow(film);
         }
         again.push(wait(4000, || shown(window).is_some()));
         pump(300);
     }
-    check("hidden in full screen", gone.iter().all(|&ms| ms <= 1000.0) && again.iter().all(|ms| ms.is_finite()), format!("after {gone:?} ms, back after {again:?} ms"));
+    check("hidden in full screen", reached == 3 && seen_during == 0 && gone.iter().all(|&ms| ms <= 1000.0) && again.iter().all(|ms| ms.is_finite()), format!("{reached} of 3 in front; seen in {seen_during} of {looks_during} looks meanwhile; after {gone:?} ms, back after {again:?} ms"));
 
     // Places cannot be read any more.
     let reader = family(app.process.id()).into_iter().skip(1).find(|(_, name)| name.starts_with("dayweave"));

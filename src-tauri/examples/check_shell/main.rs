@@ -315,6 +315,15 @@ impl App {
         self.wait("the opening", |told| !told.pieces.is_empty());
         sleep(500);
     }
+    /// The striped window over everything else, and the app over that.
+    fn in_front(&self) {
+        for window in [behind(), self.window] {
+            unsafe {
+                let _ = SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            }
+        }
+        sleep(100);
+    }
     /// The panel with the week beside it.
     fn with_week(&mut self) {
         self.close();
@@ -355,6 +364,14 @@ fn alone(x: i32, y: i32) {
     let _ = unsafe { GetCursorPos(&mut now) };
     if (now.x - x).abs() > 1 || (now.y - y).abs() > 1 {
         panic!("VOID: the mouse was moved by hand ({},{} instead of {x},{y}); run it again", now.x, now.y);
+    }
+}
+
+/// Nothing is pressed where another program's window has come to the front meanwhile.
+fn ours(x: i32, y: i32, app: HWND) {
+    let there = unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
+    if there != app && there != behind() {
+        panic!("VOID: another window came to the front at {x},{y}; run it again");
     }
 }
 
@@ -423,14 +440,18 @@ fn clicks(path: &str, x: i32, y: i32, size: (i32, i32)) -> bool {
             points.push((x + 9 + column * (size.0 - 18) / 21, y + 9 + row * (size.1 - 18) / 12));
         }
     }
+    app.in_front();
     for &(px, py) in &points {
         let there = unsafe { GetAncestor(WindowFromPoint(POINT { x: px, y: py }), GA_ROOT) };
-        assert!(there == behind() || there == app.window, "another window stands in front at {px},{py}; nothing was clicked");
+        let mut class = [0u16; 128];
+        let length = unsafe { GetClassNameW(there, &mut class) } as usize;
+        let class = String::from_utf16_lossy(&class[..length]);
+        assert!(there == behind() || there == app.window, "another window ({class}) stands in front at {px},{py}; nothing was clicked");
     }
     // The gap, and the corners just inside and outside of the curve.
     let (s, p) = (app.sheet, app.panel);
     for i in 0..30 {
-        points.push(((s.x + s.width) as i32 + 3 + i % 10, (p.y + 20.0) as i32 + i * 23));
+        points.push(((s.x + s.width) as i32 + 3 + i % 10, (p.y + 20.0) as i32 + i * (p.height as i32 - 40) / 29));
     }
     for piece in [s, p] {
         let (l, t) = (piece.x as i32, piece.y as i32);
@@ -452,6 +473,7 @@ fn clicks(path: &str, x: i32, y: i32, size: (i32, i32)) -> bool {
     for &(px, py) in &points {
         let want = if s.holds(px, py) { 0 } else if p.holds(px, py) { 1 } else { 3 };
         let before = clicker.look();
+        ours(px, py, app.window);
         press(px, py);
         let after = clicker.after(1);
         alone(px, py);
@@ -804,7 +826,8 @@ fn motion(path: &str) -> bool {
             let begin = begins[begins.len() / 2];
             off.push(begins.iter().map(|b| (b - begin).abs()).fold(0.0, f64::max));
             let end = frames.iter().find(|f| far(f.page) > 0.995).map_or(f64::NAN, |f| f.ms);
-            lengths.push(end - begin);
+            // The last half percent of the way is too faint to see: the length is taken from the rest.
+            lengths.push((end - begin) / when(curve, 0.995));
             starts.push(begin);
             edges_apart.push(moving.iter().filter_map(|f| f.edges).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max));
             apart.push(worst);
@@ -952,32 +975,41 @@ fn spent(id: u32) -> Option<f64> {
         Some(ms(t[2]) + ms(t[3]))
     }
 }
+/// Opens nothing, so it can run while somebody works at the computer; with `words` the text stands
+/// in the taskbar. Measured without the debugging port, which costs more than the app.
 fn rest(path: &str, words: bool, minutes: u64) -> bool {
-    // Opens nothing, so it can run while somebody works at the computer.
-    let mut app = App::start_closed(path, 120 + minutes * 60, &[]);
-    assert!(app.told.lock().unwrap().pieces.is_empty(), "the panel opened by itself");
-    if words {
-        app.page("text");
-        app.wait("the text", |told| told.text.is_some());
+    {
+        let mut app = App::start_closed(path, 150 + minutes * 60, &[]);
+        app.page(if words { "text" } else { "no-text" });
+        // The page keeps it for the next start.
+        sleep(6000);
     }
-    // The helper would keep the engine's debugging port busy.
-    let _ = app.helper.kill();
-    sleep(5000 + minutes * 60_000);
-    let before: Vec<_> = family(app.process.id()).into_iter().filter_map(|(id, name)| Some((id, name, spent(id)?))).collect();
+    sleep(1500);
+    let mut process = Command::new(path).stdout(Stdio::piped()).spawn().unwrap();
+    let shown = Arc::new(Mutex::new(false));
+    let heard = Arc::clone(&shown);
+    lines_of(process.stdout.take().unwrap(), move |line| {
+        if line.starts_with("TEXT") {
+            *heard.lock().unwrap() = line != "TEXT -";
+        }
+    });
+    sleep(8000 + minutes * 60_000);
+    let all: Vec<_> = family(process.id()).into_iter().filter_map(|(id, name)| Some((id, name, spent(id)?))).collect();
     let start = Instant::now();
     sleep(60_000);
     let took = start.elapsed().as_secs_f64() * 1000.0;
     let mut sum = 0.0;
-    for (id, name, then) in &before {
+    for (id, name, then) in &all {
         let used = spent(*id).unwrap_or(*then) - then;
         sum += used;
         println!("  {name}: {:.2} %", used / took * 100.0);
     }
-    let shown = app.told.lock().unwrap().text.is_some();
+    let shown = *shown.lock().unwrap();
+    let _ = process.kill();
+    let _ = process.wait();
     println!("closed for {:.0} s after {minutes} minutes, text {}: {:.2} % of one core (limit 1)", took / 1000.0, if shown { "on" } else { "off" }, sum / took * 100.0);
     sum / took < 0.01 && shown == words
 }
-
 
 mod text;
 
@@ -1010,7 +1042,7 @@ fn main() {
             Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)),
             _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | jumps | control [app] [more]"),
         };
-        if matches!(arguments.get(1).map(String::as_str), Some("clicks" | "glass" | "jumps" | "control")) {
+        if matches!(arguments.get(1).map(String::as_str), Some("clicks" | "glass" | "jumps" | "control" | "text")) {
             let _ = SetCursorPos(home.x, home.y);
         }
         println!("{}", if good { "ALL PASS" } else { "NOT ALL PASS" });

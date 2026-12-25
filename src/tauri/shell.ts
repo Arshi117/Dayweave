@@ -27,7 +27,7 @@ import {
   type Move,
   type Stand
 } from '../shared/stage'
-import { placeText } from '../shared/taskbar-text'
+import { HALF_BUTTON, placeText } from '../shared/taskbar-text'
 import { trayPixels } from '../shared/tray-icon'
 import { otherLook, type Press, type Status, type Surroundings, type View } from '../shared/view'
 import { ask, hear, type Around, type Piece } from './rust'
@@ -382,7 +382,7 @@ export function shellControls(): Pick<
     if (view.open) apply()
   })
   hear('taskbar', ({ list, parts, screen, scale: k }) => {
-    textPlace = placeText(parts, screen, k)
+    textPlace = placeText(parts, screen, k, HALF_BUTTON)
     void ask('text', { list, place: textPlace }).catch(report)
   })
   addEventListener(

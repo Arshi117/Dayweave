@@ -44,6 +44,11 @@ const style = css => `
 const NOTHING = `
   .panel, .week { background: none !important; box-shadow: none !important; border: 0 !important }
   .panel *, .week *, .tip, .chip { visibility: hidden !important }`
+const words = on =>
+  run(`(() => {
+    const button = document.querySelector('[aria-label="显示文字"]')
+    if ((button.getAttribute('aria-pressed') === 'true') !== ${on}) button.click()
+  })()`)
 const commands = {
   // The glass alone.
   plain: () => run(style(NOTHING) + ';1'),
@@ -78,7 +83,8 @@ const commands = {
         })()`
     ),
   calm: () => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }),
-  text: () => run(`document.querySelector('[aria-label="显示文字"]').click()`),
+  text: () => words(true),
+  'no-text': () => words(false),
   state: () =>
     run(`JSON.stringify({ solid: document.documentElement.className, motion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       panel: getComputedStyle(document.querySelector('.panel')).backgroundColor })`)

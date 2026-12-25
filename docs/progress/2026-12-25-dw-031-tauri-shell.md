@@ -62,15 +62,29 @@ A real mouse, tried by the owner on 2026-12-25: "都对，开始第二部分".
   starts 6 ms later than the page.
 - The checks took over the owner's screen while they were working, without asking. `docs/validation.md` now says to ask first.
 
+## Result
+
+[Numbers](../evidence/2026-12-25-dw-031-page-motion-rest.txt), release build, today's page.
+
+| Criterion | Measured | |
+| --- | --- | --- |
+| Corners 27 px, give or take 1 | 26.0 to 26.25 | pass |
+| Gap unchanged, glass live in every state | difference 0; live in all | pass |
+| Clicks beside the pieces go behind | 348 of 348 and 10 drags; real mouse by the owner in part 1 | pass |
+| Page and glass at most 17 ms apart | opening 7, closing 10 | pass |
+| A press on the way wins; no motion when reduced | turns after about 40 ms; 0 pictures | pass |
+| Text never on an icon | 1 of 710 looks | **miss** |
+| Text hidden when places cannot be read, follows messages | after 4 to 8 ms | pass |
+| Rest under 1 % | text on 0.94 %, off 0.62 % | pass, narrowly |
+| Solid when the glass fails; lint rule; one declaration; checks in Rust | tests | pass |
+
 ## Open
 
-- [Numbers of part 2](../evidence/2026-12-25-dw-031-page-motion-rest.txt). At rest, text off: 0 to 0.3 % of one core, and
-  0.03 to 0.06 % after 40 minutes, so F-6 is gone there; not measured with the text on or after use. Page and
-  glass were 18 ms apart in the middle and 31 to 41 at most, on a busy computer: a miss until measured again.
-- The screen checks with the real page wait until the owner says when: clicks, glass, motion, starts, solid, text, and
-  rest with the text on.
-- The motion begins 150 to 200 ms after the key. Why is not known yet.
-- With reduced motion, one run of nine showed pictures on the way; not explained.
+- The one look with the text on an icon: mended once (24 px kept free beside the icons), then seen again once in three
+  runs. Its cause is not known.
+- F-6 did not come back in 40 minutes with the text off and the panel never opened. Longer use is not measured.
+- The Electron checks that show windows were not run, though the page they share has changed: `test:windows-ui`,
+  `test:taskbar-ui`, `test:csp-ui`, `test:imports-ui`. They take the screen as well.
 
 ## Seen, not fixed (out of scope)
 

@@ -24,8 +24,8 @@ Updated: 2026-12-25 (DW-031)
   Rust; the Mac waits (owner, 2026-12-25). Four technologies were measured on Windows, Tauri and Electron on macOS 15
   and 26 (GitHub's runners); on Windows both are exact, on a Mac only Electron.
   F-6: the app is busy at rest.
-- DW-031 (step 1 of ADR 0008, the Tauri shell with made-up data) is in progress on branch `dw-031-tauri-shell`, on
-  top of DW-030, not pushed. The code is there; its checks on the real screen are still open, see its record.
+- DW-031 (step 1 of ADR 0008, the Tauri shell with made-up data) is built on branch `dw-031-tauri-shell`, on
+  top of DW-030, not pushed. All criteria pass but one: the taskbar text lay on an icon in 1 of 710 looks. It waits for the owner.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
