@@ -1,0 +1,33 @@
+DW-031, part 1 of 2: one clear window, two pieces of glass, clicks (ADR 0008 A-16)
+2026-12-25, Windows 11 build 26300, 2560 px wide screen at 150 %, release build, glass written in Rust.
+Tool: src-tauri/examples/check_shell.rs. A striped window of its own stands behind the app.
+Trial page, not the app's page yet.
+
+check_shell glass (page without tint and shadow)
+pass corners of the sheet: [26.25, 26.0, 26.25, 26.0] px, should be 27 give or take 1
+pass corners of the panel: [26.25, 26.25, 26.25, 26.25] px, should be 27 give or take 1
+pass gap: 15 px wide, largest difference from the bare picture 0
+pass around: largest difference 0
+pass as shown, sheet: follows the colour by 155, bars 2
+pass as shown, panel: follows the colour by 155, bars 0
+pass in focus, sheet: follows the colour by 155, bars 2
+pass in focus, panel: follows the colour by 155, bars 0
+pass out of focus, sheet: follows the colour by 155, bars 2
+pass out of focus, panel: follows the colour by 155, bars 0
+pass moved, sheet: follows the colour by 153, bars 4
+pass moved, panel: follows the colour by 154, bars 1
+pass hidden and shown, sheet: follows the colour by 153, bars 4
+pass hidden and shown, panel: follows the colour by 154, bars 1
+ALL PASS (the same numbers before and after the fixes to the clicks below)
+
+check_shell clicks (scripted mouse, move and press in one batch), last two runs, the same in both
+clicks: 348, wrong: 0; seen [162, 62, 0, 124], should be [162, 62, 0, 124] (sheet, panel, clear part of the page, behind)
+drags out of the panel, then a click: 10, wrong: 0
+
+check_shell jumps: from a clear part onto the glass and back, press 0 or 10 ms after the move
+first version, both styles switched     0 ms: 21 of 700 lost or wrong   10 ms: 7
+only WS_EX_TRANSPARENT switched         0 ms: 8                         10 ms: 9, again 7
+and no stale pointer place after a hook 0 ms: 0, 0                      10 ms: 0
+control, the window behind alone       10 ms: 0 of 700, twice
+Two more runs are void: the mouse was moved by hand meanwhile. In the first of them the checker still
+pressed wherever the pointer was, so a press may have reached another window. It cannot any more.

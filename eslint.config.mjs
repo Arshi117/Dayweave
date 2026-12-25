@@ -16,7 +16,9 @@ export default tseslint.config(
       'node_modules/**',
       'docs/**',
       '.claude/**',
-      'prototype/**'
+      'prototype/**',
+      'src-tauri/target/**',
+      'src-tauri/gen/**'
     ]
   },
   js.configs.recommended,
@@ -35,7 +37,7 @@ export default tseslint.config(
     }
   },
   {
-    files: ['src/renderer/**/*.{ts,tsx}', 'marketing/**/*.js'],
+    files: ['src/renderer/**/*.{ts,tsx}', 'marketing/**/*.js', 'src-tauri/trial/**/*.js'],
     languageOptions: { globals: { ...globals.browser } }
   },
   {
