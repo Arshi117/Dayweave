@@ -25,6 +25,7 @@
     "test:imports-ui": "npm run build && electron scripts/verify-calendar-imports.cjs",
     "test:csp-ui": "npm run build && electron scripts/verify-renderer-csp.cjs",
     "test:windows-ui": "npm run build && electron scripts/verify-windows.cjs",
+    "verify:design": "vite build --config vite.tauri.config.ts && node scripts/verify-design.mjs",
     "test:taskbar-ui": "npm run build && electron scripts/verify-taskbar-text.cjs",
     "dist:mac": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --mac zip --arm64 --x64 --publish never"
   },

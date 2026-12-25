@@ -28,6 +28,8 @@ this computer. Ask the owner first, say how long it takes, and run them together
 | Windows of the app | `npm run test:windows-ui` | Shows the real panel and week for some seconds | Changing `src/main/panel-window.ts`, `src/shared/screen.ts`, `panel-place.ts`, dragging or keys |
 | Taskbar text | `npm run test:taskbar-ui` | Windows 11 only; stands in the real taskbar and shows a full-screen window for a moment | Changing `taskbar-text.ts`, `taskbar-reader.ts` or `src/shared/taskbar-text.ts` |
 | Tauri, Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
+| App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Fails until step 5 of ADR 0008 is done | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
+| Same, on the next engine | `node scripts/verify-design.mjs --engine beta` (`dev`, `canary` or a path) | Needs that Edge on the computer | Before each release and about once a month |
 | Tauri, at rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
 | Tauri, window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 | Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |

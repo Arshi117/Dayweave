@@ -44,6 +44,11 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } }
   },
   {
+    // Functions in here run inside a page.
+    files: ['scripts/design/*.mjs', 'scripts/verify-design.mjs'],
+    languageOptions: { globals: { ...globals.browser } }
+  },
+  {
     files: ['src/renderer/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error' }

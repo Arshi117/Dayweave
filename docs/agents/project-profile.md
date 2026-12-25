@@ -20,7 +20,7 @@ facts go under Unknowns instead of being guessed.
 - Electron UI verification: `npm run test:imports-ui`, `test:csp-ui`,
   `test:windows-ui`, `test:taskbar-ui`, or `npx electron scripts/verify-*.cjs` after a build
   (source: package.json, docs/validation.md)
-- Tauri app: `npm run build:tauri`, `node scripts/cargo.mjs test` (source: docs/validation.md)
+- Tauri app: `npm run build:tauri`, `node scripts/cargo.mjs test`; against the mocks: `npm run verify:design` (source: docs/validation.md)
 - Renderer CSP: `src/shared/csp.ts`, injected as a meta tag by
   `electron.vite.config.ts` (source: ADR 0005)
 - Windows installer: `npm run dist:win`; Mac zips: manual workflow

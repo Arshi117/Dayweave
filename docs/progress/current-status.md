@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-25 (DW-031)
+Updated: 2026-12-25 (DW-032)
 
 - `origin/master` has DW-001 to DW-026; DW-024 to DW-026 arrived with PR 4. The local
   `master` is six commits behind it. All public history was rewritten on 2026-12-22 (DW-022,
@@ -28,6 +28,9 @@ Updated: 2026-12-25 (DW-031)
   top of DW-030, not pushed. All criteria pass but one: the taskbar text lay on an icon in 1 of 710 looks. The owner
   accepts that for now. The Electron checks that show windows are left out: the owner
   will not use Electron any more. Run them if an Electron version is ever released again.
+- DW-032 (step 2 of ADR 0008) is built on branch `dw-032-verify-design`, on top of DW-031, not pushed.
+  `npm run verify:design` compares the app's page with the mocks and lists 322 differences; step 5 works them off. The
+  same check on the preview engine waits for the owner, because one has to be installed. Next: step 3.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
