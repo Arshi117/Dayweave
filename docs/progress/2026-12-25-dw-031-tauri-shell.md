@@ -64,7 +64,8 @@ A real mouse, tried by the owner on 2026-12-25: "都对，开始第二部分".
 
 ## Open
 
-- [Numbers of part 2](../evidence/2026-12-25-dw-031-page-motion-rest.txt). At rest, text off: 0 to 0.3 % of one core. Page and
+- [Numbers of part 2](../evidence/2026-12-25-dw-031-page-motion-rest.txt). At rest, text off: 0 to 0.3 % of one core, and
+  0.03 to 0.06 % after 40 minutes, so F-6 is gone there; not measured with the text on or after use. Page and
   glass were 18 ms apart in the middle and 31 to 41 at most, on a busy computer: a miss until measured again.
 - The screen checks with the real page wait until the owner says when: clicks, glass, motion, starts, solid, text, and
   rest with the text on.

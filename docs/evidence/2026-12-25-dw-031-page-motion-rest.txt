@@ -4,7 +4,9 @@ Not a quiet computer: an animated wallpaper and a playing video, graphics chip a
 REST, release build, closed, taskbar text off, limit 1 % of one core
   no debugging port, times since start 5 s to 87 s:  0.20 %  0.30 %  0.00 %  0.31 %
   with the checker's debugging port open, 60 s:      0.96 % (0.91 % of it one process of the engine)
-  text on: NOT MEASURED. After 40 minutes (F-6): running.
+  after 40 minutes, two looks of 61 s:               0.03 %  0.06 %
+  F-6 (the Electron app: 17 to 24 % after 40 minutes) is gone with the text off, never opened in that run.
+  text on: NOT MEASURED.
 
 SOLID, debug build, DAYWEAVE_SOLID=1
   pass sheet: colour [249, 245, 243], then [249, 245, 243], bars 0
