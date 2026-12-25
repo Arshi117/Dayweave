@@ -1,0 +1,66 @@
+DW-030, four technologies, one panel. Windows 11 build 26300, 150 %, 165 Hz, Intel UHD + RTX 4070 laptop.
+Runs of 2026-12-24 (quiet) and 2026-12-25 (owner using the computer). One script for all: prototype/dw-030/spike/bench.cjs
+
+GLASS over stripes that change colour (mean colour red phase / blue phase, stripes left)
+all four: 169,12,12 / 13,39,170, stripes 5; moved: 166,12,12 / 13,39,168, stripes 1
+all four: corner 26.75 screen px (want 27), gap 224,32,32 = bare picture; GLASS shown, in focus, focus gone, moved, hidden and shown
+one WinUI reading was FLAT (stale) right after start
+
+PANEL S-02.01 AGAINST THE MOCK (Chromium, real backdrop-filter), 840 x 873 screen px, difference 0 to 255
+reference twice   >24: 0.00 %  mean 0.00  max 0
+Electron 45.8.2   >24: 0.00 %  mean 0.97  max 5     text edges max 0 px
+Tauri 2.13.1      >24: 0.00 %  mean 0.97  max 5     text edges max 0 px
+WinUI 3           >24: 1.80 %  mean 2.18  max 213   text edges max 1 px   (first try 1.92 %)
+Avalonia 12.2.2   >24: 2.52 %  mean 2.94  max 227   text edges max 2 px   (first try 4.16 %)
+
+MOTION, 200 ms, even speed, 24 openings per line; glass ahead of content in ms (min, 5 %, middle, 95 %, max)
+quiet, 14 to 15 ms per look
+Electron  start   0: -23 -20 -10  -7  -3
+Electron  start -10: -10  -7  -3   7  10
+Electron  start -10: -10 -10   3  10  13
+Tauri     start   0: -17 -17  -7   0   3
+Tauri     start  -7: -20 -17  -7   3   7
+Tauri     start  -7: -13 -10  -3   7  10
+WinUI     start   0:   0   3   7  10  13
+Avalonia  start   0: -10  -7  -3   3  10
+Avalonia  start  -3:  -3  -3   3  10  20
+busy, 14 to 28 ms per look
+Electron  start  -7: -40 -20  -3  40  63
+Electron  start -10: -17 -10   0  27  53
+Electron  start -10: -17 -13   0  10  23
+Tauri     start  -7: -17 -13  -7   7  43
+Tauri     start  -5: -17 -13  -7   3  13
+WinUI     start   7: -13  -7  10  27  27
+WinUI     start   5: -10  -7   0  10  23
+WinUI     start   5: -10  -7  -3   7  20
+Avalonia  start   0: -10  -3   7  37  50
+Avalonia  start   0:  -7  -3   3  20  27
+Avalonia  start  -3:  -7  -3   3  13  20
+
+CLICKS by WindowFromPoint, all four: taken -> ours; let through -> behind, still GLASS; taken again -> ours
+
+STALE GLASS, marks every 0.5 s after a start; starts with a mark out of step for more than one look
+Electron 1 of 14, Tauri 1 of 14, WinUI 0 of 32, Avalonia 0 of 12; single marks at the change of colour are not counted.
+WinUI once more in the clicks run (FLAT for one reading)
+
+MEMORY AND REST, panel open, all processes, 30 s, two rounds
+Electron  4 processes  private 173, 176 MB  in RAM 111, 113 MB  0.10, 0.00 % of a core
+Tauri     7 processes  private 157, 156 MB  in RAM 100,  98 MB  0.21, 0.05 %
+WinUI     1 process    private  77,  77 MB  in RAM  60,  60 MB  0.00, 0.00 %
+Avalonia  1 process    private 180, 183 MB  in RAM  93,  94 MB  0.82, 0.10 %
+
+START TO FIRST PICTURE ON SCREEN, ms (first start, then five)
+Electron  2551 | 1037 617 877 997 569      609 | 806 676 735 773 778
+Tauri      861 | 786 927 760 953 606       981 | 765 766 816 798 767
+WinUI      452 | 408 386 389 401 406       later rounds, busier and with the repair: middle 484 to 938
+Avalonia  2685 | 806 770 788 891 1785     3227 | 1491 1257 1408 1363 1381
+
+RELEASE FOLDER, MB on disk / zipped (Electron with two languages only; WinUI and Avalonia with .NET inside)
+Electron 313 / 140   Tauri 6 / 2 (needs WebView2, part of Windows 11)   WinUI 234 / 89   Avalonia 103 / 44
+
+WINUI "ALWAYS ON TOP": lost right after the start in 16 of 24 starts; off and on again: back in 16 of 16
+
+ALL MOCKS IN WEBKIT 27.2 AGAINST CHROMIUM 161, on Windows
+112 states, 8185 elements: 478 more than 0.5 px off (50 states), 0 more than 1 px
+style values (glass, shadow, colours, corner, mask, wrapping, motion): equal but for the sixth decimal
+panel S-02.01 at 2x: 5.92 % of pixels >24, from text and marks up to about 1 px lower

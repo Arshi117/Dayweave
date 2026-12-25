@@ -2,6 +2,7 @@
 
 Status: Accepted, 2026-12-16 (DW-002). Owner approved A-01…A-05 on
 2026-12-16 ("批准 A-01 到 A-05"). Amends ADR 0001 only where noted in A-01; ADR 0002 and 0003 unchanged.
+Holds for the Electron code until it is removed; the new layout is A-21 of [ADR 0008](0008-the-design-decides-the-technology.md).
 
 ## Starting facts
 

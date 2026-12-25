@@ -17,4 +17,5 @@ update the old one's Status line. Experiment conclusions that feed an ADR go in
 | [0004](0004-module-boundaries.md) | Main and renderer module boundaries | Accepted |
 | [0005](0005-renderer-content-security-policy.md) | Renderer Content-Security-Policy | Accepted |
 | [0006](0006-refactor-by-guarantees.md) | Refactor by guarantees | Accepted |
-| [0007](0007-windows-of-the-new-design.md) | Windows of the new design | Proposed |
+| [0007](0007-windows-of-the-new-design.md) | Windows of the new design | Accepted in part (A-11, A-12, A-14); rest superseded by 0008 |
+| [0008](0008-the-design-decides-the-technology.md) | The design decides the technology | Accepted |

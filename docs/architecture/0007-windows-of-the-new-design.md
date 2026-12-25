@@ -1,16 +1,21 @@
 ---
 type: architecture
-status: proposed
+status: accepted
 date: 2026-12-24
 task: DW-029
 scope: Which windows the new design is made of, who decides what is on screen, and how the taskbar is read
 topics: [windows, screen-state, glass, taskbar, tray]
 ---
 
+
+
 # 0007 Windows of the new design
 
-Status: Proposed, 2026-12-24 (DW-029). Built on a local branch at the owner's word
-("按建议开始改", 2026-12-24); the decisions wait for approval by ID.
+Status: Accepted in part, 2026-12-25 (DW-030). The owner approved A-11, A-12 and A-14 ("全部批准"),
+as changed by [ADR 0008](0008-the-design-decides-the-technology.md): the panel no longer goes away at once
+(A-17), places are inside the window (A-16), and the taskbar is not looked at on a timer (A-20).
+A-10 is superseded by A-16, A-13 by A-15. Built in Electron on a local branch before that, at the
+owner's word ("按建议开始改", 2026-12-24, DW-029).
 
 ADR 0006 left `focus-window.ts` alone and said that a design needing other window
 behaviour needs its own decision. Product v2 (P-05, P-10, P-14) needs it: a panel by the
