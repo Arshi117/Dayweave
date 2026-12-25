@@ -20,6 +20,13 @@ test('production policy keeps what PDF.js needs under file://', () => {
   assert.ok(directives['connect-src'].includes("'self'"))
 })
 
+test('Tauri adds only the address its own messages go to', () => {
+  const { 'connect-src': sources, ...others } = rendererCspDirectives({ tauri: true }),
+    { 'connect-src': usual, ...rest } = rendererCspDirectives()
+  assert.deepEqual(sources, [...usual, 'ipc:', 'http://ipc.localhost'])
+  assert.deepEqual(others, rest)
+})
+
 test('dev policy adds only the Vite HMR allowances for the configured origin', () => {
   const directives = rendererCspDirectives({ devServerOrigin: 'http://127.0.0.1:5173' })
   assert.ok(directives['connect-src'].includes('ws://127.0.0.1:5173'))

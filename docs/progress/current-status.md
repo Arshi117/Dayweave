@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-25 (DW-030)
+Updated: 2026-12-25 (DW-031)
 
 - `origin/master` has DW-001 to DW-026; DW-024 to DW-026 arrived with PR 4. The local
   `master` is six commits behind it. All public history was rewritten on 2026-12-22 (DW-022,
@@ -24,7 +24,8 @@ Updated: 2026-12-25 (DW-030)
   Rust; the Mac waits (owner, 2026-12-25). Four technologies were measured on Windows, Tauri and Electron on macOS 15
   and 26 (GitHub's runners); on Windows both are exact, on a Mac only Electron.
   F-6: the app is busy at rest.
-- Next: step 1 of ADR 0008, the Tauri shell with made-up data, as a task of its own.
+- DW-031 (step 1 of ADR 0008, the Tauri shell with made-up data) is in progress on branch `dw-031-tauri-shell`, on
+  top of DW-030, not pushed. The code is there; its checks on the real screen are still open, see its record.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

@@ -20,6 +20,7 @@ facts go under Unknowns instead of being guessed.
 - Electron UI verification: `npm run test:imports-ui`, `test:csp-ui`,
   `test:windows-ui`, `test:taskbar-ui`, or `npx electron scripts/verify-*.cjs` after a build
   (source: package.json, docs/validation.md)
+- Tauri app: `npm run build:tauri`, `node scripts/cargo.mjs test` (source: docs/validation.md)
 - Renderer CSP: `src/shared/csp.ts`, injected as a meta tag by
   `electron.vite.config.ts` (source: ADR 0005)
 - Windows installer: `npm run dist:win`; Mac zips: manual workflow
@@ -29,8 +30,7 @@ facts go under Unknowns instead of being guessed.
 - Electron 38, React 19, TypeScript 5 strict, electron-vite 5
   (source: package.json devDependencies, tsconfig.json)
 - Node 24 in CI (source: .github/workflows/check.yml)
-- node-ical, pdfjs-dist; koffi for reading the taskbar
-  (source: package.json)
+- node-ical, pdfjs-dist; koffi for reading the taskbar (source: package.json)
 
 ## Layout
 - `src/main/` main process: windows, tray, taskbar text, providers, storage
@@ -41,6 +41,7 @@ facts go under Unknowns instead of being guessed.
   in `src/main/ipc-routes.ts` (source: ADR 0001, ADR 0004)
 - `src/main/sources.ts` owns the providers; `atomic-file.ts` and
   `secure-store.ts` do all main-process writes and encryption (source: ADR 0004)
+- `src-tauri/` Tauri app in Rust, `src/tauri/` its page's bridge (source: ADR 0008 A-21)
 - `tests/*.test.mjs` node:test suites importing `.ts` directly
 - `scripts/` release prep and Electron UI verifiers; `marketing/` website
 - `docs/research/` market research; `docs/product/` product decisions
@@ -52,8 +53,7 @@ facts go under Unknowns instead of being guessed.
   `microsoft-*.json`, encrypted feeds and files (source: src/main/*.ts)
 - Logs: `logs/main.log` + `main.log.1`, JSON lines, redacted
   (source: src/main/logger.ts)
-- Renderer localStorage keys `dayweave.*.v1`, e.g. `dayweave.entries.v1`
-  (source: grep `dayweave\.` in src/renderer)
+- Renderer localStorage keys `dayweave.*.v1` (source: grep `dayweave\.` in src/renderer)
 
 ## Unknowns
 - Whether the CI check job passes on GitHub runners (not yet run remotely).

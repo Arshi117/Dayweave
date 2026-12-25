@@ -1,0 +1,65 @@
+import type { Point, Rect } from '../shared/panel-place'
+import { ShellAsk, ShellEvent } from '../shared/shell-ipc'
+import type { Look as Drawn, Curve } from '../shared/stage'
+import type { TaskbarPart } from '../shared/taskbar-text'
+import type { Look, Press } from '../shared/view'
+
+// The messages to and from Rust, with their types. Real pixels, except where it says otherwise.
+
+export interface Screen extends Rect {
+  /** Without the taskbar. */
+  scale: number
+  primary: boolean
+}
+export interface Around {
+  screens: Screen[]
+  systemDark: boolean
+  taskbarDark: boolean
+  glass: boolean
+  /** The middle of the tray icon. */
+  icon: Point | null
+}
+/** Order of the pieces everywhere: the sheet, then the panel. */
+export interface Piece extends Rect {
+  radius: number
+  /** Whether it takes the mouse. A piece on its way out does not. */
+  hit: boolean
+}
+interface Asks {
+  start: { value: null; answer: Around }
+  /** Where the window and its pieces are; `show` opens it. Pieces are placed in the window. */
+  stand: { value: { window: Rect; show: boolean; pieces: (Piece | null)[] }; answer: null }
+  /** Glass plays the same motion as the page, from `at` on the system's clock (ADR 0008 A-17). */
+  play: {
+    value: {
+      at: number
+      ms: number
+      curve: Curve
+      /** `middle`: what it grows out of, in the piece. */
+      pieces: ({ from: Drawn; to: Drawn; middle: Point } | null)[]
+    }
+    answer: null
+  }
+  /** The closing motion is over. */
+  rest: { value: null; answer: null }
+  status: { value: { icon: number[]; size: number; tip: string; text: boolean }; answer: null }
+  /** Where the text goes, for the list of parts with this number; `null` hides it. */
+  text: { value: { list: number; place: Rect | null }; answer: null }
+  look: { value: Look; answer: null }
+  quitMenu: { value: null; answer: null }
+}
+interface Events {
+  press: { press: Press; icon: Point | null }
+  around: Around
+  taskbar: { list: number; parts: TaskbarPart[]; screen: Rect; scale: number }
+}
+interface Tauri {
+  core: { invoke: (command: string, args: object) => Promise<unknown> }
+  event: { listen: (name: string, listener: (event: { payload: unknown }) => void) => Promise<unknown> }
+}
+const tauri = () => (window as unknown as { __TAURI__: Tauri }).__TAURI__
+
+export const ask = <K extends keyof Asks>(what: K, value: Asks[K]['value']) =>
+  tauri().core.invoke('page', { channel: ShellAsk[what], value }) as Promise<Asks[K]['answer']>
+export const hear = <K extends keyof Events>(what: K, listener: (value: Events[K]) => void) =>
+  void tauri().event.listen(ShellEvent[what], event => listener(event.payload as Events[K]))

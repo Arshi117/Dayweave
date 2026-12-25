@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use windows::{
     core::{h, implement, Interface, Result, GUID, HSTRING, PCWSTR},
-    Foundation::{IPropertyValue, PropertyValue},
+    Foundation::{IPropertyValue, PropertyValue, TimeSpan},
     Graphics::Effects::{
         IGraphicsEffect, IGraphicsEffectSource, IGraphicsEffectSource_Impl, IGraphicsEffect_Impl,
     },
@@ -26,13 +26,16 @@ use windows::{
         },
     },
     UI::Composition::{
-        CompositionEffectSourceParameter, CompositionRoundedRectangleGeometry, Compositor,
-        ContainerVisual, Desktop::DesktopWindowTarget, SpriteVisual,
+        AnimationDelayBehavior, CompositionEffectSourceParameter, CompositionRoundedRectangleGeometry, Compositor,
+        ContainerVisual, Desktop::DesktopWindowTarget, KeyFrameAnimation, SpriteVisual,
     },
 };
 use windows_numerics::{Vector2, Vector3};
 
-use crate::shell::pieces::Piece;
+use crate::shell::{
+    layer::{Act, Layer, Look, Tempo},
+    pieces::Piece,
+};
 
 /// The mocks' `backdrop-filter: blur(30px) saturate(1.6)`.
 const BLUR: f32 = 30.0;
@@ -85,6 +88,8 @@ impl IGraphicsEffectD2D1Interop_Impl for Effect_Impl {
 }
 
 struct Pane {
+    /// Stands where the piece is; what is in it moves.
+    place: ContainerVisual,
     visual: SpriteVisual,
     shape: CompositionRoundedRectangleGeometry,
 }
@@ -95,7 +100,7 @@ pub struct Glass {
     // Kept alive: the glass is gone when these are dropped.
     _root: ContainerVisual,
     _target: DesktopWindowTarget,
-    _compositor: Compositor,
+    compositor: Compositor,
     _queue: Option<DispatcherQueueController>,
 }
 
@@ -159,23 +164,67 @@ impl Glass {
             visual.SetBrush(&brush)?;
             let shape = compositor.CreateRoundedRectangleGeometry()?;
             visual.SetClip(&compositor.CreateGeometricClipWithGeometry(&shape)?)?;
-            visual.SetIsVisible(false)?;
-            root.Children()?.InsertAtTop(&visual)?;
-            panes.push(Pane { visual, shape });
+            visual.SetOpacity(0.0)?;
+            let place = compositor.CreateContainerVisual()?;
+            place.SetIsVisible(false)?;
+            place.Children()?.InsertAtTop(&visual)?;
+            root.Children()?.InsertAtTop(&place)?;
+            panes.push(Pane { place, visual, shape });
         }
-        Ok(Glass { panes, _root: root, _target: target, _compositor: compositor, _queue: queue })
+        Ok(Glass { panes, _root: root, _target: target, compositor, _queue: queue })
     }
+}
 
-    /// Puts a pane at this place in the window, or hides it.
-    pub fn set(&self, index: usize, piece: Option<Piece>) -> Result<()> {
-        let Pane { visual, shape } = &self.panes[index];
+impl Layer for Glass {
+    fn put(&self, index: usize, piece: Option<Piece>) -> Result<()> {
+        let Pane { place, visual, shape } = &self.panes[index];
         if let Some(Piece { x, y, width, height, radius }) = piece {
             let size = Vector2 { X: width, Y: height };
-            visual.SetOffset(Vector3 { X: x, Y: y, Z: 0.0 })?;
+            place.SetOffset(Vector3 { X: x, Y: y, Z: 0.0 })?;
             visual.SetSize(size)?;
             shape.SetSize(size)?;
             shape.SetCornerRadius(Vector2 { X: radius, Y: radius })?;
         }
-        visual.SetIsVisible(piece.is_some())
+        place.SetIsVisible(piece.is_some())
+    }
+
+    fn play(&self, index: usize, Act { from, to, middle }: Act, tempo: Tempo) -> Result<()> {
+        let visual = &self.panes[index].visual;
+        visual.SetCenterPoint(Vector3 { X: middle.x, Y: middle.y, Z: 0.0 })?;
+        let scale = |look: Look| Vector3 { X: look.scale, Y: look.scale, Z: 1.0 };
+        let shift = |look: Look| Vector3 { X: look.x, Y: 0.0, Z: 0.0 };
+        if tempo.ms == 0 {
+            for name in [h!("Opacity"), h!("Scale"), h!("Offset")] {
+                visual.StopAnimation(name)?;
+            }
+            visual.SetOpacity(to.opacity)?;
+            visual.SetScale(scale(to))?;
+            return visual.SetOffset(shift(to));
+        }
+        let c = &self.compositor;
+        let [x1, y1, x2, y2] = tempo.curve;
+        let curve =
+            c.CreateCubicBezierEasingFunction(Vector2 { X: x1, Y: y1 }, Vector2 { X: x2, Y: y2 })?;
+        let start = |name: &HSTRING, animation: KeyFrameAnimation| -> Result<()> {
+            let time = |ms: u32| TimeSpan { Duration: i64::from(ms) * 10_000 };
+            animation.SetDuration(time(tempo.ms))?;
+            animation.SetDelayTime(time(tempo.delay))?;
+            animation.SetDelayBehavior(AnimationDelayBehavior::SetInitialValueBeforeDelay)?;
+            visual.StartAnimation(name, &animation)
+        };
+        let opacity = c.CreateScalarKeyFrameAnimation()?;
+        opacity.InsertKeyFrame(0.0, from.opacity)?;
+        opacity.InsertKeyFrameWithEasingFunction(1.0, to.opacity, &curve)?;
+        start(h!("Opacity"), opacity.cast()?)?;
+        for (name, a, b) in [
+            (h!("Scale"), scale(from), scale(to)),
+            (h!("Offset"), shift(from), shift(to)),
+        ] {
+            let way = c.CreateVector3KeyFrameAnimation()?;
+            way.InsertKeyFrame(0.0, a)?;
+            way.InsertKeyFrameWithEasingFunction(1.0, b, &curve)?;
+            start(name, way.cast()?)?;
+        }
+        Ok(())
     }
 }

@@ -14,5 +14,11 @@
     "strict": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["electron.vite.config.ts", "vite.ui-preview.config.ts", "src/**/*.ts", "src/**/*.tsx"]
+  "include": [
+    "electron.vite.config.ts",
+    "vite.ui-preview.config.ts",
+    "vite.tauri.config.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
 }

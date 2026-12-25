@@ -5,6 +5,8 @@ import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
+const NO_TAURI = 'Only src/tauri/ calls Tauri; ask through src/shared/bridge.ts.'
+
 export default tseslint.config(
   {
     ignores: [
@@ -18,7 +20,8 @@ export default tseslint.config(
       '.claude/**',
       'prototype/**',
       'src-tauri/target/**',
-      'src-tauri/gen/**'
+      'src-tauri/gen/**',
+      'src-tauri/page/**'
     ]
   },
   js.configs.recommended,
@@ -37,13 +40,26 @@ export default tseslint.config(
     }
   },
   {
-    files: ['src/renderer/**/*.{ts,tsx}', 'marketing/**/*.js', 'src-tauri/trial/**/*.js'],
+    files: ['src/renderer/**/*.{ts,tsx}', 'src/tauri/**/*.ts', 'marketing/**/*.js'],
     languageOptions: { globals: { ...globals.browser } }
   },
   {
     files: ['src/renderer/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error' }
+  },
+  {
+    // ADR 0008 A-21: the page and the rules know the app only through src/shared/bridge.ts.
+    files: ['src/renderer/**/*.{ts,tsx}', 'src/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ group: ['@tauri-apps/*', '**/tauri/*'], message: NO_TAURI }] }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression > Literal[value=/^@tauri-apps|\\u002ftauri\\u002f/]', message: NO_TAURI },
+        { selector: 'Identifier[name=/^__TAURI/]', message: NO_TAURI },
+        { selector: 'MemberExpression > Literal[value=/^__TAURI/]', message: NO_TAURI }
+      ]
+    }
   },
   {
     // AGENTS.md: the main process logs only through the redacting logger.

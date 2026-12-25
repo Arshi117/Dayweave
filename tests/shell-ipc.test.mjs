@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { ESLint } from 'eslint'
+import { ShellAsk, ShellEvent } from '../src/shared/shell-ipc.ts'
+
+// The Tauri app's messages are declared once, in src/shared/shell-ipc.ts; Rust's names are made
+// from that file. This keeps both sides on it, and the page away from Tauri (ADR 0008 A-21).
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const constant = name => name.replace(/[A-Z]/g, letter => '_' + letter).toUpperCase()
+const page = read('src/tauri/rust.ts') + read('src/tauri/shell.ts'),
+  asked = read('src-tauri/src/ipc.rs'),
+  rust = ['ipc.rs', 'shell/mod.rs', 'shell/win/taskbar.rs'].map(file => read('src-tauri/src/' + file)).join('\n')
+
+test('message names are unique and written nowhere else', () => {
+  const names = [...Object.values(ShellAsk), ...Object.values(ShellEvent)]
+  assert.equal(new Set(names).size, names.length)
+  for (const name of names) assert.match(name, /^shell:[a-z-]+$/)
+  for (const text of [page, rust]) assert.deepEqual(text.match(/['"]shell:[a-z-]+['"]/g) ?? [], [])
+})
+test('every message has one place in Rust and one kind of caller in the page', () => {
+  for (const name of Object.keys(ShellAsk)) {
+    assert.equal(asked.split(`ask::${constant(name)} =>`).length - 1, 1, 'Rust answers ' + name)
+    assert.match(page, new RegExp(`ask\\('${name}'`), 'the page asks ' + name)
+  }
+  for (const name of Object.keys(ShellEvent)) {
+    assert.ok(rust.includes('event::' + constant(name)), 'Rust sends ' + name)
+    assert.ok(page.includes(`hear('${name}'`), 'the page hears ' + name)
+  }
+})
+test('Rust has one command, which checks its sender first, and only the panel may call it', () => {
+  assert.equal(rust.match(/#\[tauri::command/g).length, 1)
+  assert.match(
+    asked,
+    /pub fn page\([^)]*\)[^{]*\{\s*if !window\.url\(\)\.is_ok_and\(\|url\| trusted\(window\.label\(\), &url\)\)/
+  )
+  const { windows, permissions } = JSON.parse(read('src-tauri/capabilities/page.json'))
+  assert.deepEqual(windows, ['main'])
+  assert.deepEqual(permissions, ['allow-page', 'core:event:allow-listen', 'core:event:allow-unlisten'])
+})
+
+test('the lint rule stops Tauri in the page and in the rules, and only there', async () => {
+  const eslint = new ESLint({ cwd: new URL('..', import.meta.url).pathname.replace(/^\/(?=[A-Z]:)/i, '') })
+  const faults = async (filePath, code) =>
+    (await eslint.lintText(code, { filePath }))[0].messages.filter(({ ruleId }) => ruleId.startsWith('no-restricted'))
+      .length
+  const ways = [
+    "import { invoke } from '@tauri-apps/api/core'\ninvoke('page')\n",
+    "void import('@tauri-apps/api/core')\n",
+    "import { ask } from '../../tauri/rust'\nvoid ask('rest', null)\n",
+    "void window.__TAURI__.core.invoke('page')\n",
+    "void globalThis['__TAURI_INTERNALS__']\n"
+  ]
+  for (const file of ['src/renderer/src/App.tsx', 'src/renderer/src/ui/Week.tsx', 'src/shared/now.ts'])
+    for (const code of ways) assert.equal(await faults(file, code), 1, file + ': ' + code)
+  for (const code of ways) assert.equal(await faults('src/tauri/shell.ts', code), 0, code)
+  assert.equal(
+    await faults('src/renderer/src/App.tsx', "import { nowText } from '../../shared/now'\nnowText(null!, 0)\n"),
+    0
+  )
+})

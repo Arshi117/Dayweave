@@ -10,6 +10,7 @@
     "dev:desktop": "node scripts/dev-launcher.cjs",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
+    "build:tauri": "vite build --config vite.tauri.config.ts && node scripts/cargo.mjs build --release",
     "preview:ui": "vite --config vite.ui-preview.config.ts",
     "typecheck": "tsc --noEmit",
     "check": "npm run check:docs && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",

@@ -18,12 +18,18 @@ must stay green; a check that cannot pass yet is listed below, not added.
 
 ## Outside `npm run check`, and why
 
+Every check here that shows windows, takes the focus or moves the mouse gets in the way of whoever works at
+this computer. Ask the owner first, say how long it takes, and run them together.
+
 | Check | Command | Why not in the gate | Run it when |
 | --- | --- | --- | --- |
 | Calendar imports UI | `npm run test:imports-ui` | Opens real Electron windows | Changing connections, imports or source names |
 | Renderer CSP | `npm run test:csp-ui` | Opens a real Electron window | Changing `src/shared/csp.ts`, the Vite config or loading remote content |
 | Windows of the app | `npm run test:windows-ui` | Shows the real panel and week for some seconds | Changing `src/main/panel-window.ts`, `src/shared/screen.ts`, `panel-place.ts`, dragging or keys |
 | Taskbar text | `npm run test:taskbar-ui` | Windows 11 only; stands in the real taskbar and shows a full-screen window for a moment | Changing `taskbar-text.ts`, `taskbar-reader.ts` or `src/shared/taskbar-text.ts` |
+| Tauri, Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
+| Tauri, at rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
+| Tauri, window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 | Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
 
 ## Not yet in the gate
@@ -33,6 +39,10 @@ must stay green; a check that cannot pass yet is listed below, not added.
 | `@typescript-eslint/no-explicit-any` | Google and Microsoft JSON is parsed through `any` in 7 places | Those parsers get typed readers in `src/shared/` |
 | `react-hooks/exhaustive-deps` | Many effects intentionally run once (`[]`) and would need review one by one | A renderer task touches those effects anyway |
 | Type-aware lint rules | Slower; no finding yet that needs them | A bug class shows up that they would catch |
+
+`check_shell` is `src-tauri/target/debug/examples/check_shell.exe`, built with
+`node scripts/cargo.mjs build --example check_shell`; `<app>` is `src-tauri/target/release/dayweave.exe`, built with
+`npm run build:tauri`.
 
 Report every check you did not run, with the reason. Electron verifiers use
 throwaway profiles in the temp folder; they never touch the installed app's data.

@@ -1,0 +1,26 @@
+DW-031 part 2, 2026-12-25. Windows 11 (26300), 2560 x 1440 at 150 %, 165 Hz, Intel UHD.
+Not a quiet computer: an animated wallpaper and a playing video, graphics chip at 67 % before the app.
+
+REST, release build, closed, taskbar text off, limit 1 % of one core
+  no debugging port, times since start 5 s to 87 s:  0.20 %  0.30 %  0.00 %  0.31 %
+  with the checker's debugging port open, 60 s:      0.96 % (0.91 % of it one process of the engine)
+  text on: NOT MEASURED. After 40 minutes (F-6): running.
+
+SOLID, debug build, DAYWEAVE_SOLID=1
+  pass sheet: colour [249, 245, 243], then [249, 245, 243], bars 0
+  pass panel: colour [248, 244, 242], then [248, 244, 242], bars 0
+
+MOTION, page and glass apart, ms, limit 17, worst picture of each run
+  release, glass 5 ms before the page:   opening 30 in the middle, 55 at most; closing 23 and 46; glass ahead 12.7 and 15.1
+  release, the same again:               opening 32 and 48; closing 14 and 37
+  debug, page prepared, glass by offset (before the page +, after it -):
+    +5   opening 34 and 68   closing  9 and 31   glass ahead  21.8 and   5.6
+    -5   opening 18 and 31   closing 15 and 41   glass ahead  -6.5 and   3.0
+    -12  opening 18 and 30   closing 14 and 21   glass ahead   0.3 and  -7.8
+    -20  opening 25 and 46   closing 20 and 38   glass ahead -12.0 and -15.6
+  Chosen: 6 ms after the page. NOT MEASURED AGAIN with it, nor in the release build. MISS so far.
+  Motion begins 150 to 200 ms after the key; the cause is not looked into yet.
+  A press on the way: turns after 52 to 103 ms in 24 of 24, then closed (two outliers of 126 and 194 in one more run).
+  Reduced motion: 0 pictures between closed and open in 8 of 9 runs, 5 pictures in one.
+
+NOT RUN with the real page (they take the screen): clicks, glass, corners, gap, starts, taskbar text.

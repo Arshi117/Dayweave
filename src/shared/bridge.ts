@@ -7,10 +7,12 @@ import type { Press, Status, Surroundings, View } from './view'
 
 type Listen<T> = (listener: (value: T) => void) => () => void
 
-/** `window.focusControls`: everything the page can ask of the main process. */
+/** `window.focusControls`: everything the page can ask of the app around it, Electron or Tauri. */
 export interface FocusControls {
   /** The browser preview: one window, made-up data. */
   preview?: boolean
+  /** The sheet stands beside the panel in the same window (ADR 0008 A-16), not in one of its own. */
+  oneWindow?: boolean
   setView: (view: View) => void
   setStatus: (status: Status) => void
   /** The main process follows the pointer itself from `start` to `end`. */

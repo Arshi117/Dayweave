@@ -8,7 +8,9 @@ publish = false
 tauri-build = "2"
 
 [dependencies]
-tauri = { version = "2", features = ["custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
 windows-core = "0.62"
 windows-numerics = "0.3"
 
@@ -22,11 +24,16 @@ features = [
   "UI_Composition_Desktop",
   "Win32_Graphics_Direct2D",
   "Win32_Graphics_Dwm",
+  "Win32_Security",
+  "Win32_System_Com",
   "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
   "Win32_System_Threading",
   "Win32_System_WinRT",
   "Win32_System_WinRT_Composition",
   "Win32_System_WinRT_Graphics_Direct2D",
+  "Win32_UI_Accessibility",
+  "Win32_UI_HiDpi",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ]
@@ -34,7 +41,14 @@ features = [
 # Only for examples/check_shell.rs, which looks at the screen and clicks.
 [dev-dependencies.windows]
 version = "0.62"
-features = ["Win32_Graphics_Gdi", "Win32_UI_HiDpi"]
+features = [
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_EnhancedStorage",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Variant",
+  "Win32_UI_Shell_PropertiesSystem",
+]
 
 [profile.release]
 opt-level = "s"

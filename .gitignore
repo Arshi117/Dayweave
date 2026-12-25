@@ -28,3 +28,5 @@ release/
 # Rust build output
 /src-tauri/target/
 /src-tauri/gen/
+/src-tauri/page/
+/src-tauri/permissions/

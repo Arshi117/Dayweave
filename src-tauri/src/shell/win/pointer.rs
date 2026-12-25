@@ -63,7 +63,6 @@ impl Pointer {
     }
 
     /// The window is closed.
-    #[allow(dead_code)] // used from step 2 of the task, when the panel can close
     pub fn rest(&self) {
         self.send(None);
     }

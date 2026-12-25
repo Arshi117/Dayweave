@@ -31,7 +31,7 @@ import { Panel, type Finished } from './ui/Panel'
 import { SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
-import { calm, useChildWindow, useNow, useSize, useTips } from './ui/windows'
+import { calm, useChildWindow, useLeaving, useNow, useSize, useTips } from './ui/windows'
 
 const HINT = 'icon'
 const LIT_MS = 1600
@@ -99,8 +99,7 @@ export function App() {
   const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
   const sheetWindow = useChildWindow('sheet'),
     textWindow = useChildWindow('text')
-  // The browser preview has one window: the sheet stands beside the panel in it.
-  const sheetRoot = api.preview ? panelRoot : sheetWindow
+  const sheetRoot = api.oneWindow ? panelRoot : sheetWindow
   useEffect(() => setPanelRoot(root.current), [])
   useTips(panelRoot)
   useTips(sheetWindow)
@@ -169,7 +168,8 @@ export function App() {
     for (const element of [panelRoot, sheetWindow, textWindow]) {
       const page = element?.ownerDocument.documentElement
       page?.classList.toggle('solid', !glass)
-      page?.classList.toggle('windowed', !api.preview)
+      page?.classList.toggle('windowed', !api.oneWindow)
+      page?.classList.toggle('clear', Boolean(api.oneWindow) && !api.preview)
       page?.classList.toggle('win32', platform === 'win32')
     }
   }, [api, glass, panelRoot, sheetWindow, textWindow])
@@ -258,7 +258,7 @@ export function App() {
   }, [api, platform, sheetWindow])
   // A press on another program or the desktop closes what is open over the week.
   useEffect(() => {
-    const view = sheetWindow?.ownerDocument.defaultView
+    const view = sheetRoot?.ownerDocument.defaultView
     if (!view) return
     const left = () =>
       setTimeout(() => {
@@ -270,7 +270,7 @@ export function App() {
       view.removeEventListener('blur', left)
       window.removeEventListener('blur', left)
     }
-  }, [sheetWindow])
+  }, [sheetRoot])
 
   // ---- own events ----
   const { own, saveOwn } = planner
@@ -523,6 +523,9 @@ export function App() {
     </Sized>
   ) : null
 
+  const leaving = useLeaving(sheetContent && { kind: sheetKind, content: sheetContent }, Boolean(api.oneWindow))
+  const beside = sheetContent ? { kind: sheetKind, content: sheetContent } : leaving
+
   return (
     <div
       ref={root}
@@ -570,13 +573,13 @@ export function App() {
         onDragTask={dragTask}
         onMove={movePanel}
       />
-      {panelRoot && !(api.preview && sheetContent) && chip(window)}
+      {panelRoot && !(api.oneWindow && sheetContent) && chip(window)}
       {sheetRoot &&
-        sheetContent &&
+        beside &&
         createPortal(
-          <div className={'beside' + (calm() ? '' : ' slides')} key={sheetKind}>
-            {sheetContent}
-            {chip(sheetRoot.ownerDocument.defaultView!)}
+          <div className={'beside' + (calm() ? '' : ' slides')} key={beside.kind} inert={!sheetContent}>
+            {beside.content}
+            {sheetContent && chip(sheetRoot.ownerDocument.defaultView!)}
           </div>,
           sheetRoot
         )}
