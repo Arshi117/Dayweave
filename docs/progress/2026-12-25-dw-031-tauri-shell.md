@@ -84,7 +84,8 @@ A real mouse, tried by the owner on 2026-12-25: "都对，开始第二部分".
   runs. Its cause is not known. The owner accepts it for now (2026-12-25: "先接受"); the rule stays "never".
 - F-6 did not come back in 40 minutes with the text off and the panel never opened. Longer use is not measured.
 - The Electron checks that show windows were not run, though the page they share has changed: `test:windows-ui`,
-  `test:taskbar-ui`, `test:csp-ui`, `test:imports-ui`. They take the screen as well.
+  `test:taskbar-ui`, `test:csp-ui`, `test:imports-ui`. The owner decided against them (2026-12-25: "不跑，我们后面又不用electron了"),
+  so a fault in the Electron app's windows would not be noticed. Its build and the shared tests pass.
 
 ## Seen, not fixed (out of scope)
 

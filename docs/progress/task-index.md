@@ -36,4 +36,4 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-028 | 2026-12-24 | Try real glass and taskbar text before building (ADR 0006 step 4) | dw-028-glass-and-taskbar-text | 2026-12-24-dw-028-glass-and-taskbar-text.md | done, pushed on the DW-030 branch, not merged |
 | DW-029 | 2026-12-24 | Build the approved design (ADR 0006 step 4) | dw-029-build-the-design | 2026-12-24-dw-029-build-the-design.md | done, pushed on the DW-030 branch, not merged |
 | DW-030 | 2026-12-24 | Architecture that draws the design exactly | dw-030-exact-design-architecture | 2026-12-24-dw-030-exact-design-architecture.md | done, pushed on the DW-030 branch, not merged |
-| DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | built; one miss accepted for now, Electron UI checks open |
+| DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | built; one miss accepted for now, not merged |
