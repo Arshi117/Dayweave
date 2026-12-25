@@ -81,7 +81,7 @@ A real mouse, tried by the owner on 2026-12-25: "都对，开始第二部分".
 ## Open
 
 - The one look with the text on an icon: mended once (24 px kept free beside the icons), then seen again once in three
-  runs. Its cause is not known.
+  runs. Its cause is not known. The owner accepts it for now (2026-12-25: "先接受"); the rule stays "never".
 - F-6 did not come back in 40 minutes with the text off and the panel never opened. Longer use is not measured.
 - The Electron checks that show windows were not run, though the page they share has changed: `test:windows-ui`,
   `test:taskbar-ui`, `test:csp-ui`, `test:imports-ui`. They take the screen as well.

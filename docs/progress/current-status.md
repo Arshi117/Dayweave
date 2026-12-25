@@ -25,7 +25,8 @@ Updated: 2026-12-25 (DW-031)
   and 26 (GitHub's runners); on Windows both are exact, on a Mac only Electron.
   F-6: the app is busy at rest.
 - DW-031 (step 1 of ADR 0008, the Tauri shell with made-up data) is built on branch `dw-031-tauri-shell`, on
-  top of DW-030, not pushed. All criteria pass but one: the taskbar text lay on an icon in 1 of 710 looks. It waits for the owner.
+  top of DW-030, not pushed. All criteria pass but one: the taskbar text lay on an icon in 1 of 710 looks. The owner
+  accepts that for now. Before a merge: the four Electron checks that show windows.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
