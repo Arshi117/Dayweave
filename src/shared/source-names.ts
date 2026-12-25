@@ -6,8 +6,8 @@ export type SourceNames = Record<string, string>
 export const SOURCE_ID_PATTERN = /^(google|microsoft|legacy|ticktick|link-[0-9a-f-]{36})$/i
 
 export function sourceNameError(value: string): string {
-  if (!value.trim()) return '请填写来源名称。'
-  if (value.trim().length > SOURCE_NAME_LIMIT) return `来源名称最多 ${SOURCE_NAME_LIMIT} 个字符。`
+  if (!value.trim()) return '写个名称'
+  if (value.trim().length > SOURCE_NAME_LIMIT) return `名称最多 ${SOURCE_NAME_LIMIT} 个字`
   return ''
 }
 

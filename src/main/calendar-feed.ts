@@ -135,8 +135,7 @@ export async function parseSubscription(
         }
       }
     }
-    if (invalidDates)
-      warnings.push('有 ' + invalidDates + ' 条安排的日期无效，未放入时间表；原文仍保留在完整源文件中。')
+    if (invalidDates) warnings.push('有 ' + invalidDates + ' 项日程的日期认不了，没有显示')
     return [...output.values()].sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))
   } catch (error) {
     if (error instanceof CalendarImportError) throw error

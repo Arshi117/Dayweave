@@ -120,8 +120,6 @@ test('preview, cancel, commit, dedup, restart, replacement and removal keep inde
     assert.equal(replaced.sources.length, 2)
     assert.equal(replaced.addedId, id)
     assert.equal(replaced.sources[0].snapshot.events.find(event => event.title === '调整后数学').id, originalId)
-    const source = await restarted.readSource(id)
-    assert.ok(source.text.includes('调整后数学'))
     await restarted.remove(id)
     assert.equal(restarted.state().sources.length, 1)
     assert.equal(restarted.state().sources[0].snapshot.events[0].title, '大学英语')
@@ -295,7 +293,7 @@ test('adding links routes PDF to preview without persistence, subscribes ICS onc
       assert.equal(rejected.sources.length, 1)
       assert.equal(rejected.sources[0].id, added.addedId)
     }
-    assert.match((await links.add('https://school.example/page.pdf')).error, /教务网页|登录页面/)
+    assert.match((await links.add('https://school.example/page.pdf')).error, /这是网页/)
   } finally {
     delete globalThis.__dayweaveTestFetch
     links.stop()

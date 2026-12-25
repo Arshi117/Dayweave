@@ -4,7 +4,6 @@ import { MicrosoftTodoConnection } from './microsoft-todo'
 import { CalendarLinks } from './calendar-links'
 import { IpcEvent, type IpcEventChannel } from '../shared/ipc'
 import type { CalendarLinkResult } from '../shared/import-links'
-import type { CalendarSource } from '../shared/focus'
 
 /** Sends a provider's new state to the renderer. */
 export type PublishState = (channel: IpcEventChannel, state: unknown) => void
@@ -43,14 +42,6 @@ export class Sources {
     this.ticktick.stop()
     this.microsoft.stop()
     this.links.stop()
-  }
-  /** `legacy` and `ticktick` name the two original subscriptions; any other id is a link. */
-  readSource(id: string): Promise<CalendarSource> {
-    return id === 'legacy'
-      ? this.feed.readSource()
-      : id === 'ticktick'
-        ? this.ticktick.readSource()
-        : this.links.readSource(id)
   }
   async addLink(value: string): Promise<CalendarLinkResult> {
     // Existing addresses stay in their old encrypted files and are refreshed in place.

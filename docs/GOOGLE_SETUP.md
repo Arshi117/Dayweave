@@ -20,12 +20,11 @@ The downloaded file must have an `installed` object with a `client_id` ending in
 
 ## 2. Connect in Dayweave
 
-1. Open the floating strip's controls, then Settings.
-2. In the Google Calendar section, import the desktop application JSON using the file picker.
-3. Click Connect Google account. Dayweave opens the system browser.
-4. The user signs in and grants the requested read-only permissions. Dayweave never asks for or receives the Google account password.
-5. Return to Dayweave, select the calendars to display, including the school course calendar, then synchronize the selection.
-6. Open the weekly timetable. Imported events are read-only. Clicking one shows its available title, location, description, and a button to open the original Google Calendar event.
+1. Supply the downloaded JSON when building: set `DAYWEAVE_GOOGLE_CLIENT_FILE` to its path and run `node scripts/prepare-release.cjs`, which writes the ignored `build/desktop-clients.json` (see `RELEASING.md`).
+2. Open 日历设置 and press Google 日历. The system browser opens.
+3. The user signs in and grants the requested read-only permissions. Dayweave never asks for or receives the Google account password.
+4. Back in Dayweave, press the calendars to show, including the school course calendar.
+5. Open the week. Imported events are read-only. Pressing one shows its time, place and notes.
 
 The browser flow uses PKCE, a random state value, and an ephemeral listener bound only to `127.0.0.1`. The browser callback page contains no authorization code or token. Client configuration and authorization tokens are encrypted with Windows secure storage in the Electron user-data directory. Tokens and private feed addresses are never returned to the renderer or written into logs. Calendar details are cached locally as ordinary app data.
 
@@ -34,7 +33,7 @@ The browser flow uses PKCE, a random state value, and an ephemeral listener boun
 - Only calendar-list and event read permissions are requested. Dayweave does not create, modify, or delete remote events.
 - The selected Google calendars are displayed alongside independent TickTick and non-Google calendar feeds. A previous Google-hosted iCalendar address remains a fallback after disconnecting the Google account; it is not overlaid as a duplicate Busy calendar. Microsoft To Do tasks can also be shown in the pending-task list; see `IMPORTS_SETUP.md`.
 - Event paging, recurring instances, selected calendars, and viewed-week ranges are handled through Google Calendar API. Local entries remain editable and independent.
-- Up to 20 calendars and 5000 timed events are supported. All-day events are not displayed as time blocks in this version.
+- Up to 20 calendars and 5000 timed events are supported. All-day events stand in a row above the hours.
 - Authorization does not override Google event privacy, calendar access roles, or school policies. A calendar with only free/busy access cannot supply event names. A school administrator may also block the app from being authorized.
 - If Google reports that access is blocked or the app requires verification, follow Google's normal approval process; Dayweave does not bypass browser or account safety screens. External production distribution can require Google verification for the requested scopes.
 - Testing-mode authorizations can expire and require reconnecting. The app retains the last downloaded schedule when a refresh fails and displays an authorization or connection message.

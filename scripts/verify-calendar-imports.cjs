@@ -1,15 +1,11 @@
-// Run with Electron after `npm run build`. Uses an isolated temporary profile.
+// 日历设置 in the built app: links, files, a PDF timetable, accounts, names, switches, removal,
+// and that nothing is saved before 导入. The network is a made-up school; nothing real is asked.
+// DAYWEAVE_TEST_PDF=<file> also reads a real timetable (12 classes, 1 without a time).
 const { app, session } = require('electron')
-const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs')
-const { tmpdir } = require('node:os')
-const { join, resolve } = require('node:path')
+const { readFileSync } = require('node:fs')
 const assert = require('node:assert/strict')
-const directory = mkdtempSync(join(tmpdir(), 'dayweave-ui-'))
-app.commandLine.appendSwitch('user-data-dir', directory)
-const timeout = setTimeout(() => {
-  console.error('UI smoke timed out')
-  app.exit(1)
-}, 45000)
+const { runCheck } = require('./app-check.cjs')
+
 function pdfFixture() {
   const stream =
     'BT /F1 18 Tf 40 720 Td (UNIVERSITY TIMETABLE) Tj 0 -36 Td /F1 12 Tf (Monday - Mathematics - 08:05 to 09:40 - Weeks 1 to 16 odd) Tj ET'
@@ -21,14 +17,13 @@ function pdfFixture() {
     `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`
   ]
   let text = '%PDF-1.4\n'
-  const offsets = [0]
+  const offsets = []
   for (let i = 0; i < objects.length; i++) {
     offsets.push(Buffer.byteLength(text))
     text += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`
   }
   const xref = Buffer.byteLength(text)
   text += `xref\n0 6\n0000000000 65535 f \n${offsets
-    .slice(1)
     .map(offset => String(offset).padStart(10, '0') + ' 00000 n ')
     .join('\n')}\ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
   return Buffer.from(text).toString('base64')
@@ -38,469 +33,255 @@ const calendarFixture =
 const requests = new Map()
 app.whenReady().then(() =>
   session.defaultSession.protocol.handle('https', request => {
-    const url = new URL(request.url)
-    if (url.hostname === 'calendar.ticktick.com')
-      return new Response(calendarFixture, { headers: { 'content-type': 'text/calendar' } })
+    const url = new URL(request.url),
+      reply = (body, type, more = {}) => new Response(body, { headers: { 'content-type': type, ...more } })
+    if (url.hostname === 'calendar.ticktick.com') return reply(calendarFixture, 'text/calendar')
     if (url.hostname !== 'school.dayweave.test') return new Response(null, { status: 404 })
     requests.set(url.pathname, (requests.get(url.pathname) || 0) + 1)
-    if (url.pathname === '/calendar')
-      return new Response(calendarFixture, { headers: { 'content-type': 'application/octet-stream' } })
-    if (url.pathname === '/unsupported')
-      return new Response('{"type":"unsupported"}', { headers: { 'content-type': 'application/json' } })
+    if (url.pathname === '/calendar') return reply(calendarFixture, 'application/octet-stream')
+    if (url.pathname === '/unsupported') return reply('{"type":"unsupported"}', 'application/json')
     if (url.pathname === '/missing') return new Response(null, { status: 404 })
     if (url.pathname === '/forbidden') return new Response(null, { status: 403 })
     if (url.pathname === '/download')
-      return new Response(Buffer.from(pdfFixture(), 'base64'), {
-        headers: {
-          'content-type': 'application/octet-stream',
-          'content-disposition': 'attachment; filename="campus.pdf"'
-        }
+      return reply(Buffer.from(pdfFixture(), 'base64'), 'application/octet-stream', {
+        'content-disposition': 'attachment; filename="campus.pdf"'
       })
-    return new Response('<!DOCTYPE html><html><body>School login</body></html>', {
-      headers: { 'content-type': 'text/html' }
-    })
+    return reply('<!DOCTYPE html><html><body>School login</body></html>', 'text/html')
   })
 )
-app.on('browser-window-created', (_, win) => {
-  // Exercise DOM/IPC in an isolated profile without covering the user's app or
-  // receiving their clicks while this desktop regression test is running.
-  win.setFocusable(false)
-  win.setIgnoreMouseEvents(true)
-  win.setOpacity(0)
-  const wc = win.webContents
-  wc.once('did-finish-load', async () => {
-    const evaluate = code => wc.executeJavaScript(code, true)
-    const wait = async predicate => {
-      const until = Date.now() + 12000
-      while (Date.now() < until) {
-        if (await evaluate(predicate)) return
-        await new Promise(resolve => setTimeout(resolve, 100))
-      }
-      throw new Error('Timed out: ' + predicate + '\n' + (await evaluate('document.body.innerText')))
+
+const account = {
+  configured: true,
+  connected: false,
+  authorizing: false,
+  refreshing: false,
+  reconnectRequired: false,
+  lastSynced: null,
+  error: ''
+}
+const googleOff = { ...account, calendars: [], events: [] }
+const googleOn = {
+  ...googleOff,
+  connected: true,
+  lastSynced: Date.now(),
+  calendars: [
+    { id: 'main', name: '课程日历', selected: true, primary: true, accessRole: 'reader' },
+    { id: 'busy', name: '同学共享', selected: false, primary: false, accessRole: 'freeBusyReader' }
+  ]
+}
+
+runCheck(
+  'calendar-imports',
+  async ({ page, sheet, run, until, shot, press }) => {
+    const see = code => sheet.webContents.executeJavaScript(code, true)
+    const text = () => see('document.querySelector(".week:not([hidden] *)")?.innerText ?? ""')
+    const saw = words => until(words, async () => (await text()).includes(words))
+    const saved = () => run('window.focusControls.getCalendarLinks()')
+    const click = name =>
+      see(
+        `(() => { const found = [...document.querySelectorAll('button')].find(button => !button.closest('[hidden]') && (button.getAttribute('aria-label') === ${JSON.stringify(name)} || button.textContent.trim() === ${JSON.stringify(name)})); found?.click(); return Boolean(found) })()`
+      ).then(found => assert.ok(found, 'a button ' + name))
+    const type = (selector, value, index = 0) =>
+      see(
+        `(() => { const input = document.querySelectorAll(${JSON.stringify(selector)})[${index}]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)}); input.dispatchEvent(new Event('input', { bubbles: true })) })()`
+      )
+    const choose = (name, mime, base64) =>
+      see(
+        `(() => { const input = document.querySelector('input[type=file]'), transfer = new DataTransfer(); transfer.items.add(new File([Uint8Array.from(atob(${JSON.stringify(base64)}), value => value.charCodeAt(0))], ${JSON.stringify(name)}, { type: ${JSON.stringify(mime)} })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })) })()`
+      )
+    const link = '[aria-label="日历链接"]'
+    const add = async value => {
+      await type(link, value)
+      await see(`document.querySelector('.paste').requestSubmit()`)
     }
-    const click = text =>
-      evaluate(
-        `Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === ${JSON.stringify(text)})?.click()`
+    const refused = async (value, reason) => {
+      await add(value)
+      await until('refused: ' + reason, () =>
+        see(`document.querySelector('.paste + .err')?.textContent.includes(${JSON.stringify(reason)}) ?? false`)
       )
-    const select = (name, type, base64) =>
-      evaluate(
-        `(() => { const input = document.querySelector('input[type=file]'); const transfer = new DataTransfer(); transfer.items.add(new File([Uint8Array.from(atob(${JSON.stringify(base64)}), value => value.charCodeAt(0))], ${JSON.stringify(name)}, {type:${JSON.stringify(type)}})); input.files = transfer.files; input.dispatchEvent(new Event('change', {bubbles:true})); })()`
-      )
-    // DW-006: connections are one list; "+" holds file import and account
-    // connections, setup opens one sheet with a single close, rows expand in place.
-    const openAdd = async label => {
-      await evaluate('document.querySelector("button[aria-label=更多添加方式]").click()')
-      await wait('Boolean(document.querySelector("#connection-add-menu"))')
-      await click(label)
     }
-    const closeSheet = async () => {
-      assert.equal(await evaluate('document.querySelectorAll(".connection-sheet-close").length'), 1)
-      assert.equal(
-        await evaluate(
-          'Array.from(document.querySelectorAll("button")).some(button => button.textContent.includes("返回"))'
-        ),
-        false
-      )
-      await evaluate('document.querySelector(".connection-sheet-close").click()')
-      await wait('Boolean(document.querySelector("#import-address"))')
+    const openSources = async () => {
+      if (!(await see('Boolean(document.querySelector(".conn"))')))
+        await run(`document.querySelector('[aria-label="日历设置"]').click()`)
+      await until('日历设置', () => see(`Boolean(document.querySelector('.conn'))`))
     }
-    const rowCount = 'document.querySelectorAll(".unified-source-list > .unified-source-row").length'
-    const findRow = name =>
-      `Array.from(document.querySelectorAll('.unified-source-row')).find(row => row.querySelector('.unified-source-toggle strong')?.textContent === ${JSON.stringify(name)})`
-    const openRow = async name => {
-      await wait(`Boolean(${findRow(name)})`)
-      await evaluate(
-        `(() => { const toggle = ${findRow(name)}.querySelector('.unified-source-toggle'); if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click() })()`
+    // The file picker belongs to the system: the check hands over the file itself.
+    await see(
+      `HTMLInputElement.prototype.click = function () { if (this.type !== 'file') HTMLElement.prototype.click.call(this) }; 0`
+    )
+    await openSources()
+
+    // Links that never leave this computer.
+    for (const [value, reason] of [
+      ['不是链接', '链接不完整'],
+      ['school.example/calendar.ics', '链接不完整'],
+      ['http://school.example/calendar.ics', '只支持 https'],
+      ['https://user:secret@school.example/', '带着密码']
+    ])
+      await refused(value, reason)
+    assert.equal(requests.size, 0)
+    assert.equal(
+      await see(`document.querySelector(${JSON.stringify(link)}).type`),
+      'password',
+      'a pasted link shows as dots'
+    )
+    await type(link, '')
+
+    // A calendar file: looked at first, then imported.
+    await choose('smoke.ics', 'text/calendar', Buffer.from(calendarFixture).toString('base64'))
+    await saw('项日程')
+    assert.equal((await saved()).sources.length, 0, 'nothing is saved before 导入')
+    await click('导入')
+    await until('the file is a source', async () => (await saved()).sources.length === 1)
+    const file = (await saved()).sources[0]
+    assert.equal(file.kind, 'file')
+
+    // The same source gets a new file: a PDF timetable, checked by hand.
+    await see(`document.querySelector('[aria-label^="换成新文件"]').click()`)
+    await choose('school.pdf', 'application/pdf', pdfFixture())
+    await until('the PDF is drawn', () =>
+      see(
+        `(() => { const canvas = document.querySelector('.paper canvas'); if (!canvas?.width) return false; const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); let dark = 0; for (let i = 0; i < data.length; i += 4) if (data[i + 3] && data[i] < 100) dark++; return dark > 100 })()`
       )
-      await wait(`${findRow(name)}?.classList.contains('is-open')`)
+    )
+    await until('a row to fill in', () => see(`document.querySelectorAll('.cells').length === 1`))
+    await click('看学期安排')
+    assert.ok(
+      await see(`Boolean(document.querySelector('.pdf .main[aria-disabled=true]')?.dataset.tip)`),
+      'says what is missing'
+    )
+    await type('[aria-label="第 1 周的周一"]', '2026-09-07')
+    for (const [index, value] of ['PDF Math', '一', '1-16单', '08:05', '09:40', 'A203'].entries())
+      await type('.cells input', value, index)
+    await until('nothing is missing', () => see(`Boolean(document.querySelector('.pdf .main[aria-disabled=false]'))`))
+    await shot(sheet, 'pdf-check')
+    await click('看学期安排')
+    await saw('新文件有 8 项日程')
+    await click('换掉')
+    await until('replaced in place', async () => {
+      const { sources } = await saved()
+      return sources.length === 1 && sources[0].id === file.id && sources[0].snapshot.sourceEventCount === 8
+    })
+
+    // Links that are asked for.
+    for (const [path, reason] of [
+      ['/timetable.pdf', '这是网页'],
+      ['/unsupported', '不是日历'],
+      ['/missing', '已经失效'],
+      ['/forbidden', '没有权限']
+    ])
+      await refused('https://school.dayweave.test' + path, reason)
+    assert.equal((await saved()).sources.length, 1)
+    await add('https://school.dayweave.test/calendar')
+    await until('the link is a source', async () => (await saved()).sources.length === 2)
+    assert.equal(requests.get('/calendar'), 1, 'asked for once')
+    // A link to a PDF opens the check; its private part is shown nowhere and nothing is saved.
+    await add('https://school.dayweave.test/download?token=private')
+    await until('the PDF of the link', () => see(`Boolean(document.querySelector('.pdf .cells'))`))
+    assert.ok(!(await see('document.documentElement.outerHTML')).includes('token=private'))
+    await click('取消')
+    await until('back', () => see(`!document.querySelector('.pdf')`))
+    assert.equal((await saved()).sources.length, 2)
+
+    // Accounts.
+    page.send('focus:google-state', { ...googleOff, configured: false })
+    page.send('focus:microsoft-state', { ...account, configured: false, lists: [], tasks: [] })
+    await until('both not set up', () => see(`document.querySelectorAll('.ways .row:not([disabled])').length === 3`))
+    await click('Google 日历')
+    await saw('这个版本连不了 Google')
+    page.send('focus:google-state', googleOn)
+    await until('its calendars', () => see(`document.querySelectorAll('[data-source=google] .cal5').length === 2`))
+    assert.deepEqual(
+      await see(
+        `[...document.querySelectorAll('[data-source=google] .cal5')].map(item => [item.ariaPressed, item.disabled])`
+      ),
+      [
+        ['true', false],
+        ['false', true]
+      ],
+      'a busy-only calendar cannot be chosen'
+    )
+    page.send('focus:google-state', { ...googleOn, reconnectRequired: true })
+    await saw('重新登录')
+    page.send('focus:google-state', { ...googleOn, error: '没有网络，先显示上次的内容' })
+    await saw('先显示上次的内容')
+    await until('a red dot on the button', () => run(`Boolean(document.querySelector('.foot [data-dot]'))`))
+    page.send('focus:google-state', googleOn)
+    await until('no dot any more', () => run(`!document.querySelector('.foot [data-dot]')`))
+
+    // Names: Esc keeps the old one, an empty one is refused, F2 and Enter work.
+    await add('https://calendar.ticktick.com/ical/fixture.ics')
+    await until('TickTick', async () => (await saved()).sources.length === 3)
+    const tick = (await saved()).sources.find(source => source.provider === 'ticktick').id
+    const row = `document.querySelector('[data-source="${tick}"]')`
+    const field = `[data-source="${tick}"] input`
+    const key = (selector, name) =>
+      see(
+        `document.querySelector(${JSON.stringify(selector)}).dispatchEvent(new KeyboardEvent('keydown', { key: '${name}', bubbles: true }))`
+      )
+    await until('its row', () => see(`Boolean(${row})`))
+    const rename = async (value, end) => {
+      await key(`[data-source="${tick}"] .sw`, 'F2')
+      await until('the name field', () => see(`Boolean(document.querySelector(${JSON.stringify(field)}))`))
+      await type(field, value)
+      await key(field, end)
     }
-    const renameRow = async name => {
-      await openRow(name)
-      await evaluate(
-        `${findRow(name)}.querySelector('.unified-source-toggle').dispatchEvent(new MouseEvent('dblclick', {bubbles:true}))`
-      )
-      await wait('Boolean(document.querySelector("#source-name-edit"))')
-    }
-    const openName = 'document.querySelector(".unified-source-row.is-open .unified-source-toggle strong")?.textContent'
-    const setInput = (selector, value) =>
-      evaluate(
-        `(() => { const input = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)}); input.dispatchEvent(new Event('input', {bubbles:true})); input.dispatchEvent(new Event('change', {bubbles:true})); })()`
-      )
-    try {
-      await wait('Boolean(window.focusControls && document.querySelector(".focus-pill"))')
-      wc.send('focus:open-settings')
-      await wait('Boolean(document.querySelector("#import-address"))')
-      assert.equal(await evaluate('Boolean(document.querySelector("button[aria-label=返回当前安排]"))'), false)
-      await setInput('#import-address', '不是链接')
-      assert.equal(await evaluate('Boolean(document.querySelector("#import-link-feedback[role=alert]"))'), false)
-      assert.equal(await evaluate('document.querySelector(".unified-import-input button").disabled'), false)
-      await click('添加')
-      await wait(
-        'Boolean(document.querySelector("#import-link-feedback[role=alert]")?.textContent.includes("格式不正确"))'
-      )
-      assert.equal(await evaluate('document.querySelector("#import-address").getAttribute("aria-invalid")'), 'true')
-      assert.equal(requests.size, 0)
-      assert.ok(
-        await evaluate(
-          `(() => { const input = document.querySelector('#import-address').getBoundingClientRect(), feedback = document.querySelector('#import-link-feedback').getBoundingClientRect(); return feedback.top >= input.bottom && feedback.top - input.bottom < 24; })()`
-        )
-      )
-      writeFileSync(join(directory, 'link-invalid.png'), (await wc.capturePage()).toPNG())
-      await setInput('#import-address', 'school.example/calendar.ics')
-      assert.equal(await evaluate('Boolean(document.querySelector("#import-link-feedback[role=alert]"))'), false)
-      await evaluate(
-        'document.querySelector("#import-address").dispatchEvent(new FocusEvent("focusout", {bubbles:true, relatedTarget:document.body}))'
-      )
-      await wait(
-        'Boolean(document.querySelector("#import-link-feedback[role=alert]")?.textContent.includes("链接不完整"))'
-      )
-      await setInput('#import-address', 'http://school.example/calendar.ics')
-      await click('添加')
-      await wait(
-        'Boolean(document.querySelector("#import-link-feedback[role=alert]")?.textContent.includes("不支持 HTTP"))'
-      )
-      assert.equal(requests.size, 0)
-      await setInput('#import-address', '')
-      await openAdd('导入文件（.ics / PDF）')
-      await select('smoke.ics', 'text/calendar', Buffer.from(calendarFixture).toString('base64'))
-      await wait('Boolean(document.querySelector(".calendar-file-preview"))')
-      await click('确认导入')
-      await wait('Boolean(document.querySelector(".unified-source-detail"))')
-      assert.equal(await evaluate('Boolean(document.querySelector(".calendar-source-view"))'), false)
-      let state = await evaluate('window.focusControls.getCalendarLinks()')
-      assert.equal(state.sources.length, 1)
-      assert.equal(state.sources[0].kind, 'file')
-      const original = state.sources[0].id
-      await click('替换文件')
-      await select('school.pdf', 'application/pdf', pdfFixture())
-      await wait(
-        'Boolean(document.querySelector("canvas[width]")) && Boolean(document.querySelector(".pdf-timetable input[type=date]")) && !document.body.innerText.includes("正在打开 PDF")'
-      )
-      await wait('Boolean(document.querySelector(".pdf-reference pre")?.textContent.includes("UNIVERSITY TIMETABLE"))')
-      assert.ok(
-        await evaluate(
-          `(() => { const canvas = document.querySelector('.pdf-reference canvas'); const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let dark = 0; for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 0 && pixels[i] < 100) dark++; return dark > 100; })()`
-        ),
-        'PDF canvas must contain rendered text'
-      )
-      writeFileSync(join(directory, 'pdf-reference.png'), (await wc.capturePage()).toPNG())
-      await setInput('.pdf-timetable input[type=date]', '2026-09-07')
-      await setInput('.timetable-course input[placeholder="例如 高等数学"]', 'PDF Math')
-      await setInput('.timetable-course input[placeholder="1-16 或 1-16单"]', '1-16单')
-      await setInput('.timetable-course input[type=time]', '08:05')
-      // Both time inputs are the last child of their label: address the second explicitly.
-      await evaluate(
-        `(() => { const input = document.querySelectorAll('.timetable-course input[type=time]')[1]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '09:40'); input.dispatchEvent(new Event('input', {bubbles:true})); })()`
-      )
-      await click('预览学期日程')
-      await wait('Boolean(document.querySelector(".calendar-file-preview"))')
-      assert.ok((await evaluate('document.querySelector(".calendar-file-preview").innerText')).includes('8 条事件'))
-      await click('确认替换')
-      await wait('Boolean(document.querySelector(".unified-source-detail"))')
-      state = await evaluate('window.focusControls.getCalendarLinks()')
-      assert.equal(state.sources.length, 1)
-      assert.equal(state.sources[0].id, original)
-      assert.equal(state.sources[0].snapshot.sourceEventCount, 8)
-      assert.ok(
-        (await evaluate(`window.focusControls.getCalendarSource(${JSON.stringify(original)})`)).text.includes(
-          'PDF Math'
-        )
-      )
-      const screenshot = await wc.capturePage()
-      writeFileSync(join(directory, 'file-source.png'), screenshot.toPNG())
-      await setInput('#import-address', 'https://school.dayweave.test/timetable.pdf')
-      await click('添加')
-      await wait('Boolean(document.querySelector(".google-connection-error")?.textContent.includes("教务网页"))')
-      assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 1)
-      for (const [path, reason] of [
-        ['/unsupported', '暂不支持这个链接的内容'],
-        ['/missing', '链接不存在或已失效'],
-        ['/forbidden', '链接需要登录或没有访问权限']
-      ]) {
-        await setInput('#import-address', 'https://school.dayweave.test' + path)
-        assert.equal(await evaluate('Boolean(document.querySelector("#import-link-feedback[role=alert]"))'), false)
-        await click('添加')
-        await wait(
-          `Boolean(document.querySelector('#import-link-feedback[role=alert]')?.textContent.includes(${JSON.stringify(reason)}))`
-        )
-        assert.equal(await evaluate('document.querySelector("#import-address").getAttribute("aria-invalid")'), null)
-        assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 1)
-        if (path === '/unsupported')
-          writeFileSync(join(directory, 'link-unsupported.png'), (await wc.capturePage()).toPNG())
-      }
-      await setInput('#import-address', 'https://school.dayweave.test/calendar')
-      await click('添加')
-      await wait('Boolean(document.querySelector(".unified-import-success")?.textContent.includes("来源已添加"))')
-      assert.equal(requests.get('/calendar'), 1)
-      state = await evaluate('window.focusControls.getCalendarLinks()')
-      assert.equal(state.sources.length, 2)
-      assert.equal(state.sources.find(source => source.id !== original).kind, 'feed')
-      await setInput('#import-address', 'https://school.dayweave.test/download?token=private')
-      await click('添加')
-      await wait('Boolean(document.querySelector(".pdf-reference pre")?.textContent.includes("UNIVERSITY TIMETABLE"))')
-      assert.ok((await evaluate('document.body.innerText')).includes('campus.pdf'))
-      assert.ok(!(await evaluate('document.body.innerText')).includes('token=private'))
-      assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 2)
-      writeFileSync(join(directory, 'pdf-link-preview.png'), (await wc.capturePage()).toPNG())
-      await closeSheet()
-      assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 2)
-      await openAdd('连接 Google 日历')
-      const googleFixture = {
-        configured: true,
-        connected: false,
-        authorizing: false,
-        refreshing: false,
-        reconnectRequired: false,
-        calendars: [],
-        events: [],
-        lastSynced: null,
-        error: ''
-      }
-      wc.send('focus:google-state', googleFixture)
-      await wait(
-        'Boolean(Array.from(document.querySelectorAll(".google-connection button")).find(button => button.textContent.trim() === "连接 Google 账号" && !button.disabled))'
-      )
-      wc.send('focus:google-state', { ...googleFixture, configured: false })
-      await wait(
-        'Boolean(document.querySelector(".google-connection [role=alert]")?.textContent.includes("请更新应用"))'
-      )
-      assert.equal(await evaluate('document.querySelector(".google-connection .google-connect-button").disabled'), true)
-      assert.equal(await evaluate('Boolean(document.querySelector(".google-connection .google-setup-help"))'), false)
-      wc.send('focus:google-state', {
-        ...googleFixture,
-        connected: true,
-        calendars: [{ id: 'test-calendar', name: '课程日历', selected: true, primary: true, accessRole: 'reader' }]
-      })
-      await wait('Boolean(document.querySelector(".google-calendar-list input:checked"))')
+    const named = name => until(name, () => see(`${row}.querySelector('b')?.textContent === ${JSON.stringify(name)}`))
+    await rename('不要的名称', 'Escape')
+    await named('TickTick')
+    await rename('   ', 'Enter')
+    await saw('写个名称')
+    await type(field, '  工作安排 ')
+    await key(field, 'Enter')
+    await named('工作安排')
+    assert.ok(!(await text()).includes('写个名称'), 'the message goes with the mistake')
+    await run(`window.focusControls.refreshCalendarLink('${tick}').then(() => true)`)
+    await named('工作安排')
+
+    // The switch hides a source and is kept.
+    const hidden = () => run(`JSON.parse(localStorage.getItem('dayweave.calendar.hidden-sources.v1') ?? '[]')`)
+    await see(`${row}.querySelector('.sw').click()`)
+    await until('hidden', async () => (await hidden()).includes(tick))
+    await see(`${row}.querySelector('.sw').click()`)
+    await until('shown', async () => !(await hidden()).includes(tick))
+    await shot(sheet, 'sources-full')
+
+    if (process.env.DAYWEAVE_TEST_PDF) {
+      await choose('university.pdf', 'application/pdf', readFileSync(process.env.DAYWEAVE_TEST_PDF).toString('base64'))
+      await until('12 classes', () => see(`document.querySelectorAll('.cells').length === 12`))
       assert.equal(
-        await evaluate(
-          'Boolean(document.querySelector(".google-connection-count, .google-connection-note, .google-connection .google-secondary"))'
-        ),
-        false
+        await see(`document.querySelector('[aria-label="第 1 周的周一"]').value`),
+        '',
+        'the date is never guessed'
       )
-      writeFileSync(join(directory, 'google-clean.png'), (await wc.capturePage()).toPNG())
-      await closeSheet()
-      await openAdd('连接 Microsoft To Do')
-      const microsoftFixture = {
-        configured: true,
-        connected: false,
-        authorizing: false,
-        refreshing: false,
-        reconnectRequired: false,
-        lists: [],
-        tasks: [],
-        lastSynced: null,
-        error: ''
-      }
-      wc.send('focus:microsoft-state', microsoftFixture)
-      await wait(
-        'Boolean(Array.from(document.querySelectorAll(".task-connection button")).find(button => button.textContent.trim() === "连接 Microsoft To Do" && !button.disabled))'
-      )
-      wc.send('focus:microsoft-state', { ...microsoftFixture, configured: false })
-      await wait('Boolean(document.querySelector(".task-connection [role=alert]")?.textContent.includes("请更新应用"))')
-      assert.equal(
-        await evaluate('Boolean(document.querySelector("#microsoft-client-id, .task-connection .google-setup-help"))'),
-        false
-      )
-      await closeSheet()
-      // A saved Google availability feed is still manageable while OAuth is
-      // connected. Count it in the same list that the user opens from home.
-      const savedFeed = await evaluate('window.focusControls.getSubscription()')
-      wc.send('focus:subscription', {
-        configured: true,
-        sourceLabel: 'calendar.google.com',
-        calendarName: 'Availability fixture',
-        events: [],
-        tasks: [],
-        lastSynced: Date.now(),
-        refreshing: false,
-        error: '',
-        sourceEventCount: 1,
-        sourceBusyCount: 1
-      })
-      await wait(rowCount + ' === 4')
-      assert.equal(
-        await evaluate(
-          'Boolean(document.querySelector(".unified-source-list")?.textContent.includes("Availability fixture（备用）"))'
-        ),
-        true
-      )
-      await openRow('Availability fixture（备用）')
-      assert.equal(await evaluate('document.querySelectorAll(".unified-source-detail").length'), 1)
-      assert.equal(
-        await evaluate('document.querySelector(".unified-source-detail").innerText.includes("来源只提供忙闲信息")'),
-        false
-      )
-      const managedSources = await evaluate(rowCount)
-      assert.ok(
-        (await evaluate('document.querySelector(".unified-import-summary").textContent')).includes(
-          `已连接 ${managedSources} 个来源`
-        )
-      )
-      wc.send('focus:google-state', googleFixture)
-      await wait('Boolean(document.querySelector(".unified-import-summary")?.textContent.includes("已连接 3 个来源"))')
-      await wait(rowCount + ' === 3')
-      assert.equal(
-        await evaluate('document.querySelector(".unified-source-list").textContent.includes("（备用）")'),
-        false
-      )
-      wc.send('focus:subscription', savedFeed)
-      if (process.env.DAYWEAVE_TEST_PDF) {
-        await openAdd('导入文件（.ics / PDF）')
-        await select(
-          'university.pdf',
-          'application/pdf',
-          readFileSync(process.env.DAYWEAVE_TEST_PDF).toString('base64')
-        )
-        await wait('document.querySelector(".pdf-recognition-result")?.dataset.recognizedCount === "12"')
-        await wait(
-          '!Array.from(document.querySelectorAll("button")).find(button => button.textContent.trim() === "预览学期日程")?.disabled'
-        )
-        assert.equal(await evaluate('document.querySelector(".pdf-timetable input[type=date]").value'), '')
-        assert.equal(await evaluate('document.querySelectorAll(".timetable-course").length'), 12)
-        assert.equal(await evaluate('document.querySelectorAll(".timetable-unscheduled input:checked").length'), 1)
-        assert.equal(
-          await evaluate(
-            'Array.from(document.querySelectorAll(".timetable-course input[type=time]")).filter(input => !input.value).length'
-          ),
-          0
-        )
-        await click('预览学期日程')
-        await wait(
-          'Boolean(document.querySelector(".pdf-timetable .google-connection-error")?.textContent.includes("请填写"))'
-        )
-        // Test fixture date only; production must leave this for the user.
-        await setInput('.pdf-timetable input[type=date]', '2026-09-07')
-        await click('预览学期日程')
-        await wait('Boolean(document.querySelector(".calendar-file-preview"))')
-        const report = await evaluate('document.querySelector(".calendar-file-preview").innerText')
-        assert.ok(report.includes('164 条事件、1 条待办'))
-        assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 2)
-        writeFileSync(join(directory, 'recognized-sample.png'), (await wc.capturePage()).toPNG())
-        console.log(
-          'Actual sample: 3-page CJK timetable, 12 slots, 164 occurrences, 1 untimed course; no default teaching date or auto-save.'
-        )
-      }
-      // Source names are local preferences: remote refreshes and renderer reloads
-      // must preserve them without changing provider identities or selections.
-      wc.send('focus:open-settings')
-      await evaluate('document.querySelector(".connection-sheet-close")?.click()')
-      await wait('Boolean(document.querySelector("#import-address"))')
-      await setInput('#import-address', 'https://calendar.ticktick.com/ical/fixture.ics')
-      assert.equal(await evaluate('document.querySelector("#import-source-name").value'), 'TickTick')
-      await setInput('#import-source-name', '   ')
-      await click('添加')
-      await wait('Boolean(document.querySelector("#import-link-feedback")?.textContent.includes("请填写来源名称"))')
-      assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 2)
-      await setInput('#import-source-name', '  项目待办  ')
-      writeFileSync(join(directory, 'source-name-import.png'), (await wc.capturePage()).toPNG())
-      await click('添加')
-      await wait('Boolean(document.querySelector(".unified-import-success"))')
-      state = await evaluate('window.focusControls.getCalendarLinks()')
-      const ticks = state.sources.find(source => source.provider === 'ticktick')
-      assert.ok(ticks)
-      await openRow('项目待办')
-      await renameRow('项目待办')
-      await setInput('#source-name-edit', '取消的名称')
+      assert.equal(await see(`document.querySelectorAll('.unt [aria-checked=true]').length`), 1)
+      await type('[aria-label="第 1 周的周一"]', '2026-09-07')
+      await click('看学期安排')
+      await saw('164 项日程')
+      await saw('1 条待办')
       await click('取消')
-      await wait(openName + ' === "项目待办"')
-      await renameRow('项目待办')
-      await setInput('#source-name-edit', '   ')
-      assert.equal(await evaluate('document.querySelector(".source-name-editor button[type=submit]").disabled'), true)
-      await setInput('#source-name-edit', '工作安排')
-      await click('保存')
-      await wait(openName + ' === "工作安排"')
-      assert.equal(
-        await evaluate(
-          'Array.from(document.querySelectorAll(".unified-source-detail button")).some(button => /刷新|现在更新|重试/.test(button.textContent))'
-        ),
-        false
-      )
-      // Sync is automatic: refresh through the bridge and keep the custom name.
-      await evaluate(`window.focusControls.refreshCalendarLink(${JSON.stringify(ticks.id)}).then(() => true)`)
-      await wait(openName + ' === "工作安排"')
-      // D3: the per-source switch persists under its own key and filters the schedule.
-      const visibility = `document.querySelector('#source-detail-${ticks.id} .source-switch')`
-      assert.equal(await evaluate(visibility + '.getAttribute("aria-checked")'), 'true')
-      await evaluate(visibility + '.click()')
-      await wait(visibility + '.getAttribute("aria-checked") === "false"')
-      assert.deepEqual(JSON.parse(await evaluate('localStorage.getItem("dayweave.calendar.hidden-sources.v1")')), [
-        ticks.id
-      ])
-      await evaluate(visibility + '.click()')
-      await wait(visibility + '.getAttribute("aria-checked") === "true"')
-      assert.deepEqual(JSON.parse(await evaluate('localStorage.getItem("dayweave.calendar.hidden-sources.v1")')), [])
-      const connectedGoogle = {
-        ...googleFixture,
-        connected: true,
-        calendars: [{ id: 'test-calendar', name: '课程日历', selected: true, primary: true, accessRole: 'reader' }]
-      }
-      wc.send('focus:google-state', connectedGoogle)
-      await renameRow('Google 日历')
-      await setInput('#source-name-edit', '私人日历')
-      writeFileSync(join(directory, 'source-name-google-edit.png'), (await wc.capturePage()).toPNG())
-      await click('保存')
-      await wait(openName + ' === "私人日历"')
-      await evaluate('document.querySelector("#source-detail-google .source-link").click()')
-      await wait('document.querySelector("#connection-sheet-title")?.textContent === "私人日历"')
-      assert.equal(await evaluate('document.querySelector(".google-calendar-list input").checked'), true)
-      assert.equal(
-        await evaluate('document.querySelector(".google-calendar-list span").textContent.includes("课程日历")'),
-        true
-      )
-      writeFileSync(join(directory, 'source-name-google.png'), (await wc.capturePage()).toPNG())
-      await closeSheet()
-      // DW-005: sync status lives in the header's "更多" popover.
-      await evaluate('document.querySelector("button[aria-label=更多]").click()')
-      await wait('Boolean(document.querySelector("button[aria-label=同步状态]"))')
-      await evaluate('document.querySelector("button[aria-label=同步状态]").click()')
-      assert.ok((await evaluate('document.querySelector(".sync-status-panel").textContent')).includes('私人日历'))
-      assert.ok((await evaluate('document.querySelector(".sync-status-panel").textContent')).includes('工作安排'))
-      wc.reload()
-      await wait('Boolean(window.focusControls && document.querySelector(".focus-pill"))')
-      wc.send('focus:open-settings')
-      await wait('Boolean(document.querySelector(".unified-import-summary")?.textContent.includes("已连接 3 个来源"))')
-      await wait('Boolean(document.querySelector(".unified-source-list")?.textContent.includes("工作安排"))')
-      wc.send('focus:google-state', connectedGoogle)
-      await wait('Boolean(document.querySelector(".unified-source-list")?.textContent.includes("私人日历"))')
-      await openRow('私人日历')
-      await wait('Boolean(document.querySelector("#source-detail-google"))')
-      await openRow('工作安排')
-      await click('移除')
-      await wait('!document.querySelector(".unified-source-list").textContent.includes("工作安排")')
-      assert.equal((await evaluate('window.focusControls.getCalendarLinks()')).sources.length, 2)
-      console.log(
-        JSON.stringify({
-          passed: true,
-          directory,
-          checks: [
-            'ICS UI preview + commit',
-            'PDF worker + rendered canvas',
-            'PDF semester preview + replacement',
-            'real safeStorage persistence',
-            'HTML link export guidance',
-            'extensionless calendar link subscribes with one fetch',
-            'extensionless PDF link opens preview without persistence',
-            'backup source count matches management list',
-            'busy-only source detail stays minimal',
-            'TickTick default and custom import name',
-            'rename, cancel and blank validation',
-            'refresh and reload preserve source names',
-            'Google rename preserves calendar selections',
-            'sync status uses custom source names',
-            'one list with in-place rows and a single sheet close',
-            'per-source calendar visibility persists'
-          ],
-          sources: 2
-        })
-      )
-      clearTimeout(timeout)
-      app.exit(0)
-    } catch (error) {
-      console.error(error)
-      clearTimeout(timeout)
-      app.exit(1)
     }
-  })
-})
-require(resolve(__dirname, '../out/main/index.js'))
+
+    // Removal asks first, and 留着 keeps it.
+    await click('移除 工作安排')
+    await saw('也会消失')
+    await click('留着')
+    assert.equal((await saved()).sources.length, 3)
+    await click('移除 工作安排')
+    await click('移除')
+    await until('removed', async () => (await saved()).sources.length === 2)
+    page.send('focus:google-state', googleOff)
+    await until('Google is gone', () => see(`!document.querySelector('[data-source=google]')`))
+    await see(`document.querySelectorAll('[aria-label^="改名"]')[0].click()`)
+    await until('the name field', () => see(`Boolean(document.querySelector('.conh input'))`))
+    await type('.conh input', '我的课表')
+    await key('.conh input', 'Enter')
+    await saw('我的课表')
+
+    // Names are kept on this computer.
+    const names = await run(`localStorage.getItem('dayweave.source-names.v1')`)
+    assert.match(names ?? '', /我的课表/)
+    press('close')
+  },
+  { quiet: true }
+)

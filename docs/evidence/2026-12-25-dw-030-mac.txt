@@ -1,0 +1,105 @@
+DW-030, the panel on a Mac. GitHub's hosted Mac runners (virtual machines, arm64), 2026-12-25, screen at 1x.
+macOS 15.8.3 and 26.7.3, Safari 27.2 on both. Tauri 2.13.1, Electron 45.8.2. Three runs, from a temporary branch, deleted since.
+Glass: NSVisualEffectView under the page, popover, behind the window, always active, cut by maskImage to 18 pt.
+
+Run 1 (macOS 15 only; no runner was free for 26): "reduce transparency" is on by default on these machines, so all
+glass was one solid grey, 234,234,234, in both. Its panel figures, over solid glass: Tauri 4.81 %, Electron 0.00 %.
+Run 2: the setting switched off first (read back: 1 before, 0 after). Run 3: text corrections; Electron hidden and shown.
+
+READINGS OF RUN 2 AND RUN 3
+over 24: share of the panel's pixels more than 24 of 255 off the mock. ripple: how much of the stripes shows through.
+gap off wall: 0 = the gap is the bare picture. Pane 200 x 260.
+Three kinds of Electron readings in run 2 were taken too early or too late and say nothing: moved-1 (not moved yet),
+again-1 (not hidden yet) and again-2 (hidden at that moment). "hide" is run 3, one step at a time, and replaces them.
+control, plain, spaced, rule, best: Playwright's Chromium and WebKit on the same Mac; plain = as it is, spaced = letter
+spacing corrected, rule = and one offset per text style, best = and one offset per single text, the best of 15 places
+in whole device pixels (the circle of +15 moves with its text). None of this was run in the Tauri app.
+
+== macos-15
+tauri panel over 24: 5.01% mean 12.02 | outside 0.00%
+   glass-1 wall red glass [214, 141, 141] ripple 9 gap off wall 0 corner 18.25
+   glass-2 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   glass-3 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   glass-4 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   glass-5 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   nofocus-1 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   nofocus-2 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   moved-1 wall red glass [215, 141, 141] ripple 3 gap off wall 0
+   moved-2 wall blue glass [142, 155, 216] ripple 4 gap off wall 0
+   again-1 wall red glass [215, 141, 141] ripple 3 gap off wall 0
+   again-2 wall red glass [215, 141, 141] ripple 3 gap off wall 0
+electron panel over 24: 0.00% mean 7.96 | outside 0.00%
+   glass-1 wall blue glass [142, 155, 214] ripple 10 gap off wall 0 corner 18.25
+   glass-2 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   glass-3 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   glass-4 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   glass-5 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   nofocus-1 wall red glass [214, 141, 141] ripple 9 gap off wall 0
+   nofocus-2 wall blue glass [142, 155, 214] ripple 10 gap off wall 0
+   moved-1 wall blue glass [142, 154, 211] ripple 20 gap off wall 190
+   moved-2 wall red glass [215, 141, 141] ripple 3 gap off wall 0
+   again-1 wall blue glass [142, 155, 216] ripple 4 gap off wall 0
+   again-2 wall blue glass [24, 40, 118] ripple 209 gap off wall 0
+  hide before wall red [214, 141, 141] ripple 9
+  hide hidden wall blue [25, 41, 123] ripple 209
+  hide again-1 wall red [214, 141, 141] ripple 9
+  hide again-2 wall blue [142, 155, 214] ripple 10
+  hide moved wall blue [142, 155, 216] ripple 4
+1x {'control': 0, 'plain': 6.163, 'spaced': 5.399, 'rule': 1.795, 'best': 1.681}
+2x {'control': 0, 'plain': 4.827, 'spaced': 3.708, 'rule': 0.889, 'best': 0.828}
+engines 161.0.8219.4 27.2
+tauri footprint sum MB 50 processes 5
+electron footprint sum MB 87 processes 4
+== macos-26
+tauri panel over 24: 4.97% mean 12.04 | outside 0.00%
+   glass-1 wall red glass [214, 142, 142] ripple 10 gap off wall 0 corner 18.25
+   glass-2 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   glass-3 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   glass-4 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   glass-5 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   nofocus-1 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   nofocus-2 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   moved-1 wall red glass [216, 142, 142] ripple 4 gap off wall 0
+   moved-2 wall blue glass [142, 155, 216] ripple 4 gap off wall 0
+   again-1 wall red glass [216, 142, 142] ripple 4 gap off wall 0
+   again-2 wall blue glass [142, 155, 216] ripple 4 gap off wall 0
+electron panel over 24: 0.00% mean 7.99 | outside 0.00%
+   glass-1 wall blue glass [142, 155, 215] ripple 11 gap off wall 0 corner 18.25
+   glass-2 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   glass-3 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   glass-4 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   glass-5 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   nofocus-1 wall red glass [214, 142, 142] ripple 10 gap off wall 0
+   nofocus-2 wall blue glass [142, 155, 215] ripple 11 gap off wall 0
+   moved-1 wall blue glass [142, 154, 212] ripple 20 gap off wall 190
+   moved-2 wall red glass [216, 142, 142] ripple 4 gap off wall 0
+   again-1 wall blue glass [142, 155, 216] ripple 4 gap off wall 0
+   again-2 wall red glass [117, 24, 24] ripple 209 gap off wall 0
+  hide before wall red [214, 142, 142] ripple 10
+  hide hidden wall blue [25, 41, 123] ripple 209
+  hide again-1 wall blue [142, 155, 215] ripple 11
+  hide again-2 wall red [214, 142, 142] ripple 10
+  hide moved wall blue [142, 155, 216] ripple 4
+1x {'control': 0, 'plain': 6.135, 'spaced': 5.371, 'rule': 1.776, 'best': 1.662}
+2x {'control': 0, 'plain': 4.809, 'spaced': 3.691, 'rule': 0.893, 'best': 0.832}
+engines 161.0.8219.4 27.2
+tauri footprint sum MB 44 processes 3
+electron footprint sum MB 84 processes 4
+
+Footprint sums: on macOS 15 two of Tauri's 5 processes (13 MB) belong to the picture window behind; on 26 all 3 are its own.
+Size on disk, not zipped: Tauri program 11 MB, Electron folder 259 to 274 MB.
+
+CORRECTIONS THAT WEBKIT WOULD NEED (fitted to this one panel)
+macos-15 1x: spacing px {'17px 600 han': 0.0007, '13px 500 num': 0.0018, '13px 400 han': 0.2611, '12px 400 han': 0.2578}
+            offsets px {'17px 600 han': [0, 0], '13px 500 num': [0, -1], '13px 400 han': [0, -1], '12px 400 han': [0, 0]}
+macos-15 2x: spacing px {'17px 600 han': 0.0007, '13px 500 num': 0.0018, '13px 400 han': 0.2611, '12px 400 han': 0.2578}
+            offsets px {'17px 600 han': [0.5, 0], '13px 500 num': [0, -0.5], '13px 400 han': [0, -0.5], '12px 400 han': [0, 0]}
+macos-26 1x: spacing px {'17px 600 han': 0.0007, '13px 500 num': 0.0018, '13px 400 han': 0.2611, '12px 400 han': 0.2578}
+            offsets px {'17px 600 han': [0, 0], '13px 500 num': [0, -1], '13px 400 han': [0, -1], '12px 400 han': [0, 0]}
+macos-26 2x: spacing px {'17px 600 han': 0.0007, '13px 500 num': 0.0018, '13px 400 han': 0.2611, '12px 400 han': 0.2578}
+            offsets px {'17px 600 han': [0.5, 0], '13px 500 num': [0, -0.5], '13px 400 han': [0, -0.5], '12px 400 han': [0, 0]}
+
+TEXT WIDTHS, PingFang SC, 12 Han letters, Chromium / WebKit
+13 px weight 400: 159.125 / 156.000   weight 500: 159.125 / 159.125
+12 px weight 400: 147.031 / 144.000   weight 500: 147.031 / 147.031
+Widest single text (cut off with dots): 5.47 px apart; it shows one letter more in WebKit.

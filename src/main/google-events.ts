@@ -10,7 +10,6 @@ export interface GoogleEventItem {
   summary?: unknown
   description?: unknown
   location?: unknown
-  htmlLink?: unknown
   start?: { dateTime?: unknown }
   end?: { dateTime?: unknown }
 }
@@ -33,8 +32,7 @@ export function mergeEvent(events: Map<string, FocusEvent>, event: FocusEvent) {
     events.set(event.id, {
       ...event,
       description: event.description || previous.description,
-      location: event.location || previous.location,
-      webUrl: event.webUrl || previous.webUrl
+      location: event.location || previous.location
     })
 }
 
@@ -89,7 +87,6 @@ export function mapGoogleEvent(item: GoogleEventItem, calendar: GoogleCalendarIt
     calendarId: calendar.id,
     calendarName: calendar.name,
     description: plainText(item.description),
-    location: text(item.location, 2000),
-    webUrl: text(item.htmlLink, 4096)
+    location: text(item.location, 2000)
   }
 }

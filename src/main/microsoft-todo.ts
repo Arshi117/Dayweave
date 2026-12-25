@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { microsoftDueDate } from './microsoft-date'
+import { connectionMessage, whileLastShows } from './calendar-errors'
 import { applicationClients } from './application-clients'
 import { log } from './logger'
 import { writeFileAtomic } from './atomic-file'
@@ -17,24 +18,23 @@ const validId = (id: unknown): id is string =>
 const text = (value: unknown, max = 300) => (typeof value === 'string' ? value.slice(0, max) : '')
 function errorMessage(error: unknown) {
   if (error instanceof GoogleConnectionError) {
-    if (error.reason === 'cancelled') return '已取消微软账号连接。'
-    if (error.reason === 'timeout') return '等待微软授权超时，请重新连接。'
-    if (error.reason === 'storage') return '无法保存微软连接，请检查本机存储。'
+    if (error.reason === 'cancelled') return '已取消'
+    if (error.reason === 'timeout') return '等得太久了，请重新登录'
+    if (error.reason === 'storage') return '没存上，请再试一次'
     if (error.reason === 'client' || error.reason === 'invalid_client' || error.reason === 'unauthorized_client')
-      return '微软应用配置无效，请由开发者检查桌面应用注册和账号类型。'
-    if (error.reason === 'access_denied') return '未获得微软账号授权；组织账号可能需要管理员允许。'
-    if (error.reason === 'insufficient_scope') return '缺少任务只读权限，请重新连接微软账号。'
-    if (error.reason === 'invalid_grant' || error.status === 401) return '微软授权已失效，请重新连接。'
-    if (error.reason === 'limit') return '超出读取上限：最多 20 个清单、5000 条未完成任务。'
-    if (error.status === 403) return '微软拒绝读取任务，请检查账号权限或组织限制。'
-    if (error.status === 400)
-      return 'Microsoft To Do 拒绝了读取请求（HTTP 400）。请刷新后重试；若仍失败，请反馈此提示。'
-    if (error.status === 404) return '微软未找到对应的待办清单，请刷新清单后重试。'
-    if (error.status === 429) return '微软暂时限制请求频率，请稍后重试。'
-    if (error.status >= 500) return '微软待办服务暂时不可用（HTTP ' + error.status + '），请稍后刷新。'
-    if (error.reason === 'response') return '无法识别微软返回的待办数据，请刷新后重试。'
+      return '这个版本连不了微软账号，请更新应用'
+    if (error.reason === 'access_denied') return '没有登录成功。学校账号可能需要管理员允许'
+    if (error.reason === 'insufficient_scope') return '登录时请允许读取任务，再登录一次'
+    if (error.reason === 'invalid_grant' || error.status === 401) return '要重新登录'
+    if (error.reason === 'limit') return '待办太多：最多 20 个清单、5000 项'
+    if (error.status === 403) return '没有权限读取，请检查账号'
+    if (error.status === 400) return '微软没有接受这次读取（400），请再试一次'
+    if (error.status === 404) return '这个清单已经不在了，请去掉它'
+    if (error.status === 429) return '读得太频繁，过一会儿再试'
+    if (error.status >= 500) return '服务器没有回应'
+    if (error.reason === 'response') return '微软给的内容读不懂，请再试一次'
   }
-  return '无法连接 Microsoft To Do，请检查网络后重试。'
+  return connectionMessage(error)
 }
 export class MicrosoftTodoConnection {
   private snapshot: MicrosoftTodoState = { ...EMPTY_MICROSOFT, lists: [], tasks: [] }
@@ -136,21 +136,6 @@ export class MicrosoftTodoConnection {
     this.timer = setInterval(() => {
       if (this.tokens && !this.snapshot.reconnectRequired) void this.refresh()
     }, 5 * 60_000)
-  }
-  async configure(clientId: string) {
-    if (this.snapshot.connected || this.snapshot.authorizing) return this.snapshot
-    try {
-      if (!validId(clientId)) throw new GoogleConnectionError('client')
-      const revision = ++this.revision
-      await this.write(this.config, { clientId }, revision)
-      if (revision !== this.revision) return this.snapshot
-      this.clientId = clientId
-      this.snapshot = { ...this.snapshot, configured: true, error: '' }
-    } catch (error) {
-      this.snapshot = { ...this.snapshot, error: errorMessage(error) }
-    }
-    this.publish()
-    return this.snapshot
   }
   async connect() {
     if (!this.clientId || this.authorization) return this.snapshot
@@ -355,7 +340,7 @@ export class MicrosoftTodoConnection {
         this.snapshot = {
           ...this.snapshot,
           refreshing: false,
-          error: errorMessage(error),
+          error: whileLastShows(errorMessage(error), Boolean(this.snapshot.lastSynced)),
           reconnectRequired:
             error instanceof GoogleConnectionError && (error.status === 401 || error.reason === 'invalid_grant')
         }
@@ -390,7 +375,7 @@ export class MicrosoftTodoConnection {
       await this.write(this.token, {}, revision)
       await this.write(this.cache, {}, revision)
     } catch {
-      if (revision === this.revision) this.snapshot = { ...this.snapshot, error: '保存断开状态失败，请重试。' }
+      if (revision === this.revision) this.snapshot = { ...this.snapshot, error: '没存上，请再试一次' }
     }
     // Microsoft offers no app-scoped token revocation endpoint; remote consent remains in account settings.
     if (revision === this.revision) this.publish()

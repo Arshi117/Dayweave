@@ -5,7 +5,7 @@ import { calendarMetadata, parseSubscription } from './calendar-feed'
 import { calendarSourceCounts } from './calendar-source'
 import { parseCalendarTasks } from './task-feed'
 import { CalendarImportError, calendarErrorMessage } from './calendar-errors'
-import type { CalendarRange, CalendarSource, SubscriptionSnapshot } from '../shared/focus'
+import type { CalendarRange, SubscriptionSnapshot } from '../shared/focus'
 import type { CalendarFilePreview } from '../shared/calendar-files'
 import { writeFileAtomic } from './atomic-file'
 import { canEncrypt, decryptText, encryptText } from './secure-store'
@@ -83,12 +83,11 @@ export async function previewCalendarFile(
 }
 export function fileImportError(error: unknown): string {
   if (error instanceof CalendarImportError) {
-    if (error.code === 'format' || error.code === 'html')
-      return '文件中没有可读取的日历事件或待办，请选择学校导出的 ICS 文件。'
-    if (error.code === 'parse') return '文件中的日期或重复规则无法解析，请检查学校导出的 ICS 文件。'
+    if (error.code === 'format' || error.code === 'html') return '这不是日历文件。请选 .ics 或 PDF 课表'
+    if (error.code === 'parse') return '文件内容读不懂，请重新导出一次'
     return calendarErrorMessage(error, false)
   }
-  return '文件未能保存，请检查本机存储后重试。'
+  return '没存上，请再试一次'
 }
 
 export class CalendarFileSource {
@@ -128,7 +127,7 @@ export class CalendarFileSource {
       await this.refresh()
       this.snapshot.lastSynced = Number.isFinite(stored.importedAt) ? stored.importedAt : null
     } catch {
-      this.snapshot = { ...empty(), error: '本地日历文件无法读取，请重新导入或移除此来源。' }
+      this.snapshot = { ...empty(), error: '文件读不出来了，请换成新文件' }
     }
     this.changed()
   }
@@ -160,13 +159,6 @@ export class CalendarFileSource {
   async setRange(range: CalendarRange) {
     this.range = { ...range }
     return this.refresh()
-  }
-  async readSource(): Promise<CalendarSource> {
-    return {
-      text: this.text,
-      downloadedAt: this.snapshot.lastSynced || 0,
-      error: this.text ? '' : '请重新导入此来源。'
-    }
   }
   async remove() {
     await writeFileAtomic(this.file, '{}')

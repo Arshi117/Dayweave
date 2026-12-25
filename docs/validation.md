@@ -22,10 +22,9 @@ must stay green; a check that cannot pass yet is listed below, not added.
 | --- | --- | --- | --- |
 | Calendar imports UI | `npm run test:imports-ui` | Opens real Electron windows | Changing connections, imports or source names |
 | Renderer CSP | `npm run test:csp-ui` | Opens a real Electron window | Changing `src/shared/csp.ts`, the Vite config or loading remote content |
-| Calendar drawer UI | `npm run test:calendar-ui` | Opens a real Electron window | Changing the card, the calendar drawer or resize edges |
-| Taskbar dock | `electron scripts/verify-bottom-dock.cjs` after `npm run build` | Windows only; moves a real window across the taskbar | Changing docking, placement or panel switching |
-| Dock recovery | `electron scripts/verify-dock-visibility.cjs` after `npm run build` | Windows only; depends on free taskbar space and z-order on the machine | Changing dock visibility recovery |
-| Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
+| Windows of the app | `npm run test:windows-ui` | Shows the real panel and week for some seconds | Changing `src/main/panel-window.ts`, `src/shared/screen.ts`, `panel-place.ts`, dragging or keys |
+| Taskbar text | `npm run test:taskbar-ui` | Windows 11 only; stands in the real taskbar and shows a full-screen window for a moment | Changing `taskbar-text.ts`, `taskbar-reader.ts` or `src/shared/taskbar-text.ts` |
+| Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
 
 ## Not yet in the gate
 
@@ -37,6 +36,7 @@ must stay green; a check that cannot pass yet is listed below, not added.
 
 Report every check you did not run, with the reason. Electron verifiers use
 throwaway profiles in the temp folder; they never touch the installed app's data.
+`DAYWEAVE_SHOTS=<folder>` keeps pictures of what they saw.
 
 ## Evidence
 

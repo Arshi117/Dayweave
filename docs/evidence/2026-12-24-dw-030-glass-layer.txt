@@ -1,0 +1,53 @@
+DW-030: a composition layer of our own under an Electron 38.8.6 page.
+Windows 11 build 26300, 150 %, 165 Hz. Two panes of 200 x 260, 10 apart, corners 18, blur 30, saturation 1.6.
+shift = how far the colour moves when the picture changes; stripes = contrast left of the hard stripes (0-255).
+
+FIRST RUN (stripes hidden in every state, but the glass held an old picture until the focus changed)
+shown      | other has focus   | pane1: shift 0 FLAT    | pane2: shift 0 FLAT    | bare: shift 100 stripes 90
+focused    | other has focus   | pane1: shift 0 FLAT    | pane2: shift 0 FLAT    | (the focus had not arrived: fault of the script)
+focus gone | other has focus   | pane1: shift 158 GLASS | pane2: shift 157 GLASS
+
+LAST RUN
+shown            | other has focus   | pane1: shift 158 stripes 5 GLASS | pane2: shift 157 stripes 5 GLASS | bare: shift 100 stripes 90
+focused          | in focus          | pane1: shift 158 stripes 5 GLASS | pane2: shift 157 stripes 5 GLASS
+focus gone       | picture has focus | pane1: shift 158 stripes 5 GLASS | pane2: shift 157 stripes 5 GLASS
+moved            | picture has focus | pane1: shift 156 stripes 1 GLASS | pane2: shift 156 stripes 1 GLASS
+other size       | picture has focus | pane1: shift 158 stripes 5 GLASS | pane2: shift 157 stripes 5 GLASS
+hidden and shown | picture has focus | pane1: shift 158 stripes 5 GLASS | pane2: shift 157 stripes 5 GLASS
+gap mean 224,32,32; bare picture mean 224,32,32
+corner: best circle through 36 rows 26.75 screen px (want 27), edge 1 px in
+
+CONTROL (no layer): CLEAR in every state, stripes 90
+
+NEW WINDOW, SHOWN WITHOUT FOCUS, 12 times: follows the picture in 100 % of looks, each time
+
+MOTION, 200 ms, even speed, 24 openings per line; glass ahead of the page's edge in ms
+start  0 ms: min -20, 5% -17, middle -10, 95%  -3, max  0
+start -5 ms: min -13, 5% -13, middle  -3, 95%   3, max  7
+start -5 ms: min -13, 5% -13, middle  -7, 95%   7, max 13
+start -5 ms: min -17, 5% -13, middle  -7, 95%   3, max 10
+start -8 ms: min -13, 5% -10, middle   0, 95%   7, max 10
+start  5 ms: min -23, 5% -23, middle -17, 95%  -7, max -3
+start 10 ms: min -30, 5% -27, middle -20, 95% -10, max -7
+
+CLICKS (which window is under the point)
+plain:              on glass ours,   in the gap ours,   outside ours
+clicks let through: on glass behind, in the gap behind, outside behind; still GLASS
+
+LATER THE SAME DAY: OTHER TECHNOLOGY, AND THE APP AT REST (a look, no contract)
+
+Avalonia 12.2.2, empty window 200 x 260 with its own glass, corner set to 27 screen px, same stripes:
+  colour behind it red -> 120,24,24 (stripes 3); blue -> 24,40,120 (stripes 4): live glass
+  corner: best circle 26.25 screen px; one process, private 87 MB, working set 115 MB
+
+Today's app (development build, text setting unknown), running since 20:14, private memory in MB:
+  main 91, gpu 96, network 15, page 47 = 249
+  main process: 16.8 % of a core over 15 s at 20:57; one thread 24.4 % over 8 s soon after, 278 s in all
+  busy thread: ThreadPoolSingleThreadCOMSTASharedForegroundBlocking4 (Chromium's name)
+Same app, fresh profile, % of a core every 4 s: panel open 21.0 8.6 9.4; text switched 9.0 1.9; closed 2.3 2.7 9.4
+  JavaScript of the main process in a profile: 0.2 %
+
+Bare Electron 38.8.6 window, main process, % of a core every 4 s:
+  plain 0.0 0.0 0.0 0.4 0.0 0.0 | on top 0.0 0.0 0.0 0.4 0.0 0.0 | acrylic 0.4 0.0 0.0 0.4 0.0 0.0 | clear 0.0 0.0 0.0 0.8 0.8 0.0
+With one feature each (six programs at once; first and last value disturbed by starting and ending):
+  app id, tray icon, tray place, shortcut, encryption, theme: 0.0 to 0.5 in between. None is the cause by itself.

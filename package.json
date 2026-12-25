@@ -23,7 +23,8 @@
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
     "test:imports-ui": "npm run build && electron scripts/verify-calendar-imports.cjs",
     "test:csp-ui": "npm run build && electron scripts/verify-renderer-csp.cjs",
-    "test:calendar-ui": "npm run build && electron scripts/verify-calendar-drawer.cjs",
+    "test:windows-ui": "npm run build && electron scripts/verify-windows.cjs",
+    "test:taskbar-ui": "npm run build && electron scripts/verify-taskbar-text.cjs",
     "dist:mac": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --mac zip --arm64 --x64 --publish never"
   },
   "devDependencies": {
@@ -38,7 +39,6 @@
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "5.2.0",
     "globals": "15.15.0",
-    "lucide-react": "^0.468.0",
     "node-ical": "^0.27.3",
     "pdfjs-dist": "^6.5.438",
     "prettier": "3.10.3",

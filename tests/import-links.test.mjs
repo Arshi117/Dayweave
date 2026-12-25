@@ -13,17 +13,17 @@ test('address validation distinguishes typos, incomplete links and unsupported s
     assert.ok(identifyImportLink(value))
   }
   for (const [value, reason] of [
-    ['', /请先粘贴/],
-    ['不是链接', /格式不正确/],
-    ['https://', /格式不正确/],
-    ['https:school.example', /格式不正确/],
+    ['', /先粘贴/],
+    ['不是链接', /不完整/],
+    ['https://', /不完整/],
+    ['https:school.example', /不完整/],
     ['school.example/calendar.ics', /链接不完整/],
-    ['https://school.example/a https://school.example/b', /空格或换行/],
-    ['http://school.example/', /不支持 HTTP/],
-    ['ftp://school.example/calendar.ics', /不支持这种链接/],
-    ['file:///private/calendar.ics', /不支持这种链接/],
-    ['https://user:secret@school.example/', /账号或密码/],
-    ['https://school.example/' + 'a'.repeat(8192), /链接过长/]
+    ['https://school.example/a https://school.example/b', /有空格/],
+    ['http://school.example/', /只支持 https/],
+    ['ftp://school.example/calendar.ics', /只支持 https/],
+    ['file:///private/calendar.ics', /只支持 https/],
+    ['https://user:secret@school.example/', /带着密码/],
+    ['https://school.example/' + 'a'.repeat(8192), /太长/]
   ]) {
     const error = importLinkInputError(value)
     assert.match(error, reason)
@@ -40,13 +40,14 @@ test('valid account links remain separate from feed content detection', () => {
 })
 test('feedback separates unsupported content, missing links, permissions and network failures', () => {
   const feedback = (code, detail) => calendarErrorMessage(new CalendarImportError(code, detail), false)
-  assert.match(feedback('html'), /网页链接.*当前不支持/)
-  assert.match(feedback('format'), /暂不支持.*内容/)
-  assert.match(feedback('http', '404'), /不存在或已失效/)
-  assert.match(feedback('http', '403'), /需要登录或没有访问权限/)
-  assert.match(calendarErrorMessage({ code: 'ENOTFOUND' }, false), /检查网址是否拼写正确/)
-  assert.match(calendarErrorMessage({ code: 'ERR_CERT_DATE_INVALID' }, false), /无法安全连接/)
-  assert.match(calendarErrorMessage(new Error('https://school.example/private-token'), false), /检查网络/)
+  assert.match(feedback('html'), /这是网页/)
+  assert.match(feedback('format'), /不是日历/)
+  assert.match(feedback('http', '404'), /已经失效/)
+  assert.match(feedback('http', '403'), /没有权限/)
+  assert.match(calendarErrorMessage({ code: 'ENOTFOUND' }, false), /找不到这个网站/)
+  assert.match(calendarErrorMessage({ code: 'ERR_CERT_DATE_INVALID' }, false), /不安全/)
+  assert.match(calendarErrorMessage(new Error('https://school.example/private-token'), false), /^没读出来$/)
+  assert.equal(calendarErrorMessage(new Error('net::ERR_INTERNET_DISCONNECTED'), false), '没有网络')
   assert.ok(!calendarErrorMessage(new Error('https://school.example/private-token'), false).includes('private-token'))
-  assert.match(calendarErrorMessage(new Error(), true), /读取超时/)
+  assert.match(calendarErrorMessage(new Error(), true), /没有回应/)
 })

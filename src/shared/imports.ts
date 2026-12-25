@@ -4,13 +4,6 @@ import type { CalendarLinkSource } from './import-links'
 import { calendarLinkName, type SourceNames } from './source-names'
 
 export type TaskProvider = 'ticktick' | 'microsoft-todo' | 'ical'
-export function taskProviderName(task: ImportedTask): string {
-  return task.provider === 'ticktick'
-    ? 'TickTick'
-    : task.provider === 'microsoft-todo'
-      ? 'Microsoft To Do'
-      : task.listName || '日历订阅'
-}
 export interface ImportedTask {
   id: string
   title: string

@@ -11,7 +11,6 @@ export interface FocusEvent {
   calendarName?: string
   description?: string
   location?: string
-  webUrl?: string
   provider?: 'google' | 'ical' | 'ticktick' | 'microsoft-todo'
 }
 export interface FocusSession {
@@ -55,12 +54,6 @@ export function validCalendarRange(value: unknown): value is CalendarRange {
     range.to > range.from &&
     range.to - range.from <= 8 * 86_400_000
   )
-}
-export interface CalendarSource {
-  text: string
-  downloadedAt: number
-  error: string
-  redacted?: boolean
 }
 interface LocalEntry {
   id: string
@@ -108,58 +101,4 @@ export function localFocusEvents(entries: unknown): FocusEvent[] {
       }
     ]
   })
-}
-
-export function focusView(
-  events: FocusEvent[],
-  session: FocusSession | null,
-  completed: Record<string, number>,
-  now: number
-) {
-  const available = events.filter(
-    event =>
-      !event.allDay &&
-      event.end > event.start &&
-      Number.isFinite(event.start) &&
-      Number.isFinite(event.end) &&
-      !completed[event.id]
-  )
-  // A saved selection only holds an event while its time interval is active.
-  // Explicit extensions move that boundary; missing completion clicks never do.
-  const endOf = (event: FocusEvent) =>
-    Math.max(event.end, session?.eventId === event.id ? (session.extendedUntil ?? 0) : 0)
-  const active = available
-    .filter(event => event.start <= now && endOf(event) > now)
-    .sort((a, b) => endOf(a) - endOf(b) || a.start - b.start || a.id.localeCompare(b.id))
-  const selected = session ? active.find(event => event.id === session.eventId) : undefined
-  const current = selected ?? active[0] ?? null
-  const end = current ? endOf(current) : 0
-  const concurrent = active.filter(event => event.id !== current?.id)
-  // An event that has already started is concurrent, never the next arrangement.
-  const next =
-    available
-      .filter(event => event.id !== current?.id && event.start > now)
-      .sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id))[0] ?? null
-  const conflicts = current
-    ? available.filter(event => event.id !== current.id && endOf(event) > now && event.start < end)
-    : []
-  return {
-    current,
-    concurrent,
-    next,
-    end,
-    conflicts,
-    progress: current ? Math.max(0, Math.min(1, (now - current.start) / (end - current.start))) : 0
-  }
-}
-
-export function extendFocus(current: FocusEvent, end: number, now: number): FocusSession {
-  return { eventId: current.id, extendedUntil: Math.max(end, now) + 15 * 60_000 }
-}
-
-// Length of the card's edge light on a 100-unit perimeter (SVG pathLength=100).
-// Elapsed share of the current session, clamped; a non-number shows nothing.
-export function edgeLightLength(progress: number) {
-  if (!Number.isFinite(progress)) return 0
-  return Math.round(Math.max(0, Math.min(1, progress)) * 10000) / 100
 }

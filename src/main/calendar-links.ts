@@ -96,9 +96,9 @@ export class CalendarLinks {
     this.publish()
   }
   async add(value: string): Promise<CalendarLinkResult> {
-    if (this.busy || this.stopped) return { ...this.state(), error: '正在处理来源，请稍后重试。' }
+    if (this.busy || this.stopped) return { ...this.state(), error: '上一个还没读完，请等一下' }
     const link = identifyImportLink(value)
-    if (!link || link.mode !== 'feed') return { ...this.state(), error: '这不是可直接读取的日历订阅链接。' }
+    if (!link || link.mode !== 'feed') return { ...this.state(), error: '这是网页，不是日历链接' }
     const found = [...this.links].find(([, item]) => item.feed.matches(value))
     this.busy = true
     const controller = new AbortController()
@@ -110,23 +110,23 @@ export class CalendarLinks {
     this.adding = feed
     try {
       const resource = await downloadCalendarResource(subscriptionURL(value), controller.signal, true)
-      if (this.stopped) return { ...this.state(), error: '应用正在退出，请重新打开后重试。' }
+      if (this.stopped) return { ...this.state(), error: '没存上，请再试一次' }
       if (resource.kind === 'pdf')
         return { ...this.state(), error: '', pdf: { name: resource.name, base64: resource.base64 } }
       if (found) {
         const snapshot = await (found[1].feed as CalendarSubscription).refresh(value, false, resource.text)
         return { ...this.state(), addedId: found[0], error: snapshot.error }
       }
-      if (this.links.size >= 10) return { ...this.state(), error: '最多添加 10 个来源，请先在管理中移除不用的来源。' }
+      if (this.links.size >= 10) return { ...this.state(), error: '最多 10 个，先移除不用的' }
       if (this.range) await feed.setRange(this.range)
       const snapshot = await feed.refresh(value, false, resource.text)
       if (snapshot.error || !snapshot.configured) {
         feed.stop()
-        return { ...this.state(), error: snapshot.error || '未能读取日历。' }
+        return { ...this.state(), error: snapshot.error || '日历没读出来，请再试一次' }
       }
       if (this.stopped) {
         feed.stop()
-        return { ...this.state(), error: '应用正在退出，请重新打开后重试。' }
+        return { ...this.state(), error: '没存上，请再试一次' }
       }
       try {
         await this.persist(this.registry().concat({ id, provider, kind: 'feed' }))
@@ -160,27 +160,26 @@ export class CalendarLinks {
       warnings: [],
       error
     })
-    if (this.busy || this.stopped) return failed('正在处理来源，请稍后重试。')
+    if (this.busy || this.stopped) return failed('上一个还没读完，请等一下')
     this.cancelFile()
     const revision = this.draftRevision
-    if (!validCalendarFile(name, text) || typeof text !== 'string') return failed('请选择不超过 8 MB 的 ICS 文件。')
+    if (!validCalendarFile(name, text) || typeof text !== 'string') return failed('这不是日历文件，或超过 8 MB')
     if (
       replaceId !== undefined &&
       (typeof replaceId !== 'string' || !(this.links.get(replaceId)?.feed instanceof CalendarFileSource))
     )
-      return failed('只能替换本地文件来源，请重新选择来源。')
+      return failed('只有文件能换成新文件')
     const existing = [...this.links].find(
       ([, item]) => item.feed instanceof CalendarFileSource && item.feed.matchesText(text)
     )
-    if (existing && existing[0] !== replaceId)
-      return { ...failed('这份文件已导入，可在来源管理中查看或替换。'), existingId: existing[0] }
-    if (!replaceId && this.links.size >= 10) return failed('最多添加 10 个来源，请先移除不用的来源。')
+    if (existing && existing[0] !== replaceId) return { ...failed('这份文件已经导入过'), existingId: existing[0] }
+    if (!replaceId && this.links.size >= 10) return failed('最多 10 个，先移除不用的')
     this.busy = true
     try {
       const id = typeof replaceId === 'string' ? replaceId : 'link-' + randomUUID()
       const preview = await previewCalendarFile(text, name, id),
         token = randomUUID()
-      if (revision !== this.draftRevision || this.stopped) return failed('文件预览已取消。')
+      if (revision !== this.draftRevision || this.stopped) return failed('已取消')
       this.draft = { token, name, text, id, replaceId: typeof replaceId === 'string' ? replaceId : undefined }
       return { ...preview, token }
     } catch (error) {
@@ -196,10 +195,10 @@ export class CalendarLinks {
   async commitFile(token: unknown): Promise<CalendarLinkResult> {
     const draft = this.draft
     if (this.busy || this.stopped || !draft || token !== draft.token)
-      return { ...this.state(), error: '文件预览已失效，请重新选择文件。' }
+      return { ...this.state(), error: '等得太久了，请重新选择文件' }
     const existing = draft.replaceId ? this.links.get(draft.replaceId)?.feed : undefined
     if (draft.replaceId && !(existing instanceof CalendarFileSource))
-      return { ...this.state(), error: '原来源已移除，请重新导入。' }
+      return { ...this.state(), error: '原来的文件已经移除，请重新导入' }
     this.busy = true
     const feed =
       existing instanceof CalendarFileSource
@@ -241,7 +240,7 @@ export class CalendarLinks {
     return this.state()
   }
   async remove(id: string) {
-    if (this.busy || this.stopped) return { ...this.state(), error: '正在处理来源，请稍后重试。' }
+    if (this.busy || this.stopped) return { ...this.state(), error: '上一个还没读完，请等一下' }
     const item = this.links.get(id)
     if (!item) return this.state()
     this.busy = true
@@ -253,7 +252,7 @@ export class CalendarLinks {
       this.error = ''
     } catch (error) {
       log.warn('links.remove-failed', { error })
-      this.error = '移除来源未保存，请重试。'
+      this.error = '没有移除成功，请再试一次'
     } finally {
       this.busy = false
       this.publish()
@@ -268,9 +267,6 @@ export class CalendarLinks {
         .concat(this.adding ? [this.adding.setRange(range)] : [])
     )
     return this.state()
-  }
-  async readSource(id: string) {
-    return this.links.get(id)?.feed.readSource() ?? { text: '', downloadedAt: 0, error: '该日程来源不存在。' }
   }
   stop() {
     this.stopped = true

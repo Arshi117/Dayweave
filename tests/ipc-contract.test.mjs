@@ -7,7 +7,7 @@ import { IpcEvent, IpcInvoke, IpcSend } from '../src/shared/ipc.ts'
 // fails silently at runtime. This gate keeps both sides on the shared contract.
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 // Main-process files that register channels or emit events.
-const mainFiles = ['src/main/ipc-routes.ts', 'src/main/focus-window.ts', 'src/main/sources.ts']
+const mainFiles = ['src/main/ipc-routes.ts', 'src/main/panel-window.ts', 'src/main/sources.ts']
 const main = mainFiles.map(read).join('\n')
 const preload = read('src/preload/index.ts')
 

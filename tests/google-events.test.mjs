@@ -40,7 +40,7 @@ test('an untitled event reads as busy and a named copy replaces it', () => {
   assert.equal(events.get(busy.id).title, '评审')
   mergeEvent(events, { ...busy, location: '' })
   assert.equal(events.get(busy.id).title, '评审', 'a later busy copy never hides the name')
-  mergeEvent(events, { ...busy, title: '评审', location: '', webUrl: 'https://x' })
+  mergeEvent(events, { ...busy, title: '评审', location: '' })
   assert.equal(events.get(busy.id).location, '3F', 'details survive a copy without them')
 })
 

@@ -26,7 +26,6 @@ const hooks = registerHooks({
         stop() { calls.push(this.kind + '.stop') }
         matches(value) { return Boolean(this.address) && value === this.address }
         async refresh() { calls.push(this.kind + '.refresh'); return { error: this.kind + ' error' } }
-        async readSource(id) { calls.push(this.kind + '.readSource' + (id ? ':' + id : '')); return { text: this.kind, downloadedAt: 0, error: '' } }
         state() { return { sources: [], error: '' } }
         async add(value) { calls.push('links.add:' + value); return { sources: [], error: '', addedId: 'link-new' } }
       }
@@ -70,15 +69,6 @@ test('load and stop reach every provider', async () => {
     'ticktick.load',
     'ticktick.stop'
   ])
-})
-
-test('source text is read from the legacy feed, TickTick or the named link', async () => {
-  calls.length = 0
-  const sources = new Sources('/profile', () => {})
-  assert.equal((await sources.readSource('legacy')).text, 'feed')
-  assert.equal((await sources.readSource('ticktick')).text, 'ticktick')
-  assert.equal((await sources.readSource('link-1')).text, 'links')
-  assert.deepEqual(calls, ['feed.readSource', 'ticktick.readSource', 'links.readSource:link-1'])
 })
 
 test('adding an address already held by an original subscription refreshes it in place', async () => {

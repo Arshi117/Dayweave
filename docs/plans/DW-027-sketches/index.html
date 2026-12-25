@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayweave 设计方向</title>
+<!-- DW-027: four design directions. Self-contained picture of the interface,
+     not part of the app build. All courses, tasks and places are made up. -->
+<link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+<header class="bar">
+  <strong>Dayweave 设计方向</strong>
+  <nav aria-label="方向">
+    <a href="#d0">现在的问题</a><a href="#d1">1 色块</a><a href="#d2">2 荧光笔</a><a href="#d3">3 日轨</a><a href="#d4">4 玻璃</a>
+  </nav>
+  <label class="clock"><span>拖动时间</span><input id="time" type="range" min="450" max="1320" step="1" value="642"><output id="timeText">10:42</output></label>
+  <button id="mode" type="button">深色</button>
+</header>
+<main id="page"></main>
+<script src="sketch.js"></script>
+</body>
+</html>

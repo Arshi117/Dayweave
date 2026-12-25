@@ -66,8 +66,7 @@ export async function parseCalendarTasks(
     if (event.type === 'VEVENT' && (!(event.start instanceof Date) || !Number.isFinite(event.start.getTime()))) continue
     if (event.type === 'VTODO') {
       // Recurring VTODO expansion is intentionally not inferred from due dates.
-      if (event.rrule && !warnings.includes('重复待办目前只显示来源给出的当前一项；完整重复规则保留在源文件中。'))
-        warnings.push('重复待办目前只显示来源给出的当前一项；完整重复规则保留在源文件中。')
+      if (event.rrule && !warnings.includes('重复的待办只显示当前这一项')) warnings.push('重复的待办只显示当前这一项')
       add(event.uid, event.summary, event.description, event.due, Boolean(event.due && !event.due.dateOnly))
     } else if (event.datetype === 'date') {
       if (provider !== 'ticktick') continue

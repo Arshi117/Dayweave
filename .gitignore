@@ -23,4 +23,4 @@ release/
 .idea/
 
 # Throwaway experiments (prototype skill); only conclusions go to docs/architecture/prototype/
-prototype/
+/prototype/

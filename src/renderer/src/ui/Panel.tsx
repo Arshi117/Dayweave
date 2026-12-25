@@ -1,0 +1,415 @@
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import type { FocusEvent } from '../../../shared/focus'
+import type { ImportedTask } from '../../../shared/imports'
+import { clockAt, minuteOf } from '../../../shared/days'
+import { dueLabel, startDay, type Later, type Plan, type Running } from '../../../shared/now'
+import { timesLabel } from '../../../shared/week'
+import { Ctl, G, Go, Hands, Mark, Title, type Colour } from './glyphs'
+import { useGlide, useSize } from './windows'
+
+export interface Finished {
+  kind: 'event' | 'task'
+  id: string
+  title: string
+  colour: Colour
+}
+export interface PanelProps {
+  open: boolean
+  page: 'now' | 'done'
+  plan: Plan
+  now: number
+  finished: Finished[]
+  /** `first`: nothing connected and nothing made; `reading`: the first answer is not there yet. */
+  empty: 'no' | 'first' | 'reading' | 'nothing'
+  sheet: 'week' | 'sources' | 'hint' | null
+  words: boolean
+  dark: boolean
+  problem: boolean
+  busy: boolean
+  /** The task whose completion could not be stored. */
+  failed: string
+  maxHeight: number
+  onSize: (height: number) => void
+  onWeek: () => void
+  onSources: () => void
+  onWords: () => void
+  onLook: () => void
+  onTuck: () => void
+  onPage: (page: 'now' | 'done') => void
+  onNew: () => void
+  onPick: (id: string | null) => void
+  onSchedule: (task: ImportedTask) => void
+  onDone: (item: Pick<Finished, 'kind' | 'id'>, done: boolean) => void
+  onExtend: (item: Running | null, id: string) => void
+  onDragTask: (event: PointerEvent<HTMLElement>, task: ImportedTask) => void
+  onMove: (event: PointerEvent<HTMLElement>) => void
+}
+
+const colourOf = (event: FocusEvent): Colour => (event.source === 'local' ? 'own' : 'school')
+const Lead = ({
+  colour,
+  glyph,
+  ring,
+  children,
+  ...rest
+}: {
+  colour: Colour
+  glyph: ReactNode
+  ring?: number
+  children: string
+} & Record<string, unknown>) => (
+  <div className="lead" {...rest}>
+    <Mark colour={colour} ring={ring}>
+      {glyph}
+    </Mark>
+    <h4>
+      <Title>{children}</Title>
+    </h4>
+  </div>
+)
+const Where = ({ text, children }: { text: ReactNode; children?: ReactNode }) => (
+  <div className="where">
+    <span>{text}</span>
+    {children}
+  </div>
+)
+
+function Now({
+  item,
+  failed,
+  onDone,
+  onExtend
+}: { item: Running; failed: boolean } & Pick<PanelProps, 'onDone' | 'onExtend'>) {
+  const { event, end, extended, progress } = item,
+    colour = colourOf(event),
+    percent = Math.round(progress * 100)
+  return (
+    <div className="nowb" data-glide={'now:' + event.id}>
+      <Lead colour={colour} glyph={<Hands minute={minuteOf(event.start)} />} ring={progress}>
+        {event.title}
+      </Lead>
+      <div className={'run ' + colour}>
+        <b>{clockAt(event.start)}</b>
+        <i className="prog" role="img" aria-label={`已经过去 ${percent}%`}>
+          <i style={{ width: progress * 100 + '%' }} />
+          {extended && <u style={{ left: ((event.end - event.start) / (end - event.start)) * 100 + '%' }} />}
+        </i>
+        <b>{clockAt(end)}</b>
+      </div>
+      <Where text={failed ? <span className="late">没存上，请再试一次</span> : event.location || ''}>
+        {extended && (
+          <Ctl name="改回原来的时间" onClick={() => onExtend(null, event.id)}>
+            {G.back}
+          </Ctl>
+        )}
+        <Ctl name="完成" onClick={() => onDone({ kind: 'event', id: event.id }, true)}>
+          {G.check}
+        </Ctl>
+        <Ctl name="延长 15 分钟" text onClick={() => onExtend(item, event.id)}>
+          +15
+        </Ctl>
+      </Where>
+    </div>
+  )
+}
+
+function Row({ item, open, onOpen }: { item: Later; open: boolean; onOpen: () => void }) {
+  const { event, overlap } = item
+  return (
+    <button
+      type="button"
+      className={'row' + (open ? ' openr' : '')}
+      data-glide={'later:' + event.id}
+      aria-expanded={open}
+      onClick={onOpen}
+    >
+      <Mark colour={colourOf(event)}>
+        <Hands minute={minuteOf(event.start)} />
+      </Mark>
+      <b>
+        {event.title}
+        {open && (
+          <small className="under">
+            {timesLabel(event.start, event.end)}
+            {event.location && (
+              <>
+                <br />
+                {event.location}
+              </>
+            )}
+          </small>
+        )}
+      </b>
+      <span className={'t' + (overlap ? ' late' : '')}>
+        {clockAt(event.start)}
+        {overlap > 0 && <small>重叠 {overlap} 分钟</small>}
+      </span>
+    </button>
+  )
+}
+
+function Job({
+  task,
+  now,
+  failed,
+  onDone,
+  onPick,
+  onSchedule,
+  onDrag
+}: {
+  task: ImportedTask
+  now: number
+  failed: boolean
+  onDone: () => void
+  onPick: () => void
+  onSchedule: () => void
+  onDrag: (event: PointerEvent<HTMLElement>) => void
+}) {
+  const { text, clock, late } = dueLabel(task, now),
+    due = [text, clock].filter(Boolean).join(' ')
+  const key = (event: KeyboardEvent) => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+    event.preventDefault()
+    if (event.key === ' ') onDone()
+    else onPick()
+  }
+  return (
+    <div
+      className="row job"
+      data-glide={'task:' + task.id}
+      tabIndex={0}
+      role="group"
+      aria-label={[task.title, due].filter(Boolean).join('，')}
+      onKeyDown={key}
+      onClick={event => !(event.target as Element).closest('button') && onPick()}
+      onPointerDown={event => !event.button && !(event.target as Element).closest('button') && onDrag(event)}
+    >
+      <Ctl
+        className={'mk todo' + (failed ? ' failed' : '')}
+        name={(failed ? '没存上，再试一次 ' : '完成 ') + task.title}
+        tip={failed ? '没存上，再试一次' : '完成'}
+        onClick={onDone}
+      >
+        {failed ? G.again : G.todo}
+      </Ctl>
+      <b className="ell">{task.title}</b>
+      <span className={'t due' + (late ? ' late' : '')}>{due}</span>
+      <Ctl className="sched" name={`给 ${task.title} 排时间`} tip="排时间" data-keep="" onClick={onSchedule}>
+        {G.sched}
+      </Ctl>
+    </div>
+  )
+}
+
+export function Panel(props: PanelProps) {
+  const { plan, now, onDone, onPick, onExtend } = props
+  const ref = useRef<HTMLElement>(null)
+  const [near, setNear] = useState(false)
+  const [openRow, setOpenRow] = useState('')
+  useSize(ref, (_, height) => props.onSize(height))
+  useGlide(ref, props.open)
+
+  const top: ReactNode[] = plan.running.map(item => (
+    <Now key={item.event.id} item={item} failed={props.failed === item.event.id} onDone={onDone} onExtend={onExtend} />
+  ))
+  if (plan.lead?.kind === 'task') {
+    const { task, picked } = plan.lead,
+      { text, clock } = dueLabel(task, now)
+    const unpick = picked
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': '收回 ' + task.title,
+          onClick: () => onPick(null),
+          onKeyDown: (event: KeyboardEvent) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            onPick(null)
+          }
+        }
+      : {}
+    top.push(
+      <div className={'nowb' + (picked ? ' picked' : '')} key={task.id} data-glide={'task:' + task.id}>
+        <Lead colour="todo" glyph={G.todo} {...unpick}>
+          {task.title}
+        </Lead>
+        <Where
+          text={
+            <>
+              {text} {clock && <b>{clock}</b>}
+            </>
+          }
+        >
+          <Ctl
+            name={props.failed === task.id ? '没存上，再试一次' : '完成'}
+            className={props.failed === task.id ? 'failed' : ''}
+            onClick={() => onDone({ kind: 'task', id: task.id }, true)}
+          >
+            {props.failed === task.id ? G.again : G.check}
+          </Ctl>
+        </Where>
+      </div>
+    )
+  } else if (plan.lead) {
+    const { event } = plan.lead
+    top.push(
+      <div className="nowb" key={event.id} data-glide={'later:' + event.id}>
+        <Lead colour={colourOf(event)} glyph={<Hands minute={minuteOf(event.start)} />}>
+          {event.title}
+        </Lead>
+        <Where
+          text={
+            <>
+              {startDay(event.start, now)} <b>{clockAt(event.start)}</b> 起
+              {event.location && (
+                <>
+                  <br />
+                  {event.location}
+                </>
+              )}
+            </>
+          }
+        />
+      </div>
+    )
+  }
+
+  const lists = (
+    <>
+      {plan.later.length > 0 && (
+        <div className="list">
+          {plan.later.map(item => (
+            <Row
+              key={item.event.id}
+              item={item}
+              open={openRow === item.event.id}
+              onOpen={() => setOpenRow(openRow === item.event.id ? '' : item.event.id)}
+            />
+          ))}
+        </div>
+      )}
+      {(plan.tasks.length > 0 || props.finished.length > 0) && (
+        <div className="list">
+          {plan.tasks.map(task => (
+            <Job
+              key={task.id}
+              task={task}
+              now={now}
+              failed={props.failed === task.id}
+              onDone={() => onDone({ kind: 'task', id: task.id }, true)}
+              onPick={() => onPick(task.id)}
+              onSchedule={() => props.onSchedule(task)}
+              onDrag={event => props.onDragTask(event, task)}
+            />
+          ))}
+          {props.finished.length > 0 && (
+            <button type="button" className="row fin" data-glide="fin" onClick={() => props.onPage('done')}>
+              <Mark colour="">{G.check}</Mark>
+              <b>已完成</b>
+              <span className="t due">{props.finished.length}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  )
+  const hasLists = plan.later.length + plan.tasks.length + props.finished.length > 0
+
+  const content =
+    props.page === 'done' ? (
+      <>
+        <div className="shead">
+          <Ctl name="回到详情" onClick={() => props.onPage('now')}>
+            {G.l}
+          </Ctl>
+          <h4>已完成</h4>
+        </div>
+        <div className="scroll">
+          <div className="list">
+            {props.finished.map(item => (
+              <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
+                <Mark colour={item.colour}>{G.check}</Mark>
+                <b className="ell">{item.title}</b>
+                <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
+                  {G.back}
+                </Ctl>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>
+    ) : (
+      <>
+        {top}
+        {!top.length && props.empty === 'first' && (
+          <div className="list first">
+            <button type="button" className="row" onClick={props.onSources}>
+              <Mark colour="school">{G.link}</Mark>
+              <b>连接日历</b>
+              <Go />
+            </button>
+            <button type="button" className="row" data-keep="" onClick={props.onNew}>
+              <Mark colour="own">{G.pen}</Mark>
+              <b>新建日程</b>
+              <Go />
+            </button>
+          </div>
+        )}
+        {!top.length && props.empty === 'reading' && (
+          <Lead colour="" glyph={G.cal}>
+            正在读取
+          </Lead>
+        )}
+        {!top.length && props.empty === 'nothing' && (
+          <div className="none" role="img" aria-label="没有安排" data-tip="没有安排">
+            <Mark colour="">{G.free}</Mark>
+          </div>
+        )}
+        {hasLists && <div className="scroll">{lists}</div>}
+        <div className="foot" data-glide="foot">
+          <Ctl name="周历" aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
+            {G.cal}
+          </Ctl>
+          <Ctl
+            name={props.problem ? '日历设置，有日历没更新' : props.busy ? '日历设置，正在读取' : '日历设置'}
+            aria-pressed={props.sheet === 'sources'}
+            data-dot={props.problem ? '' : undefined}
+            data-busy={props.busy && !props.problem ? '' : undefined}
+            onClick={props.onSources}
+          >
+            {G.set}
+          </Ctl>
+          <Ctl name="显示文字" aria-pressed={props.words} onClick={props.onWords}>
+            {G.words}
+          </Ctl>
+          <Ctl name="浅色和深色" onClick={props.onLook}>
+            {props.dark ? G.moon : G.sun}
+          </Ctl>
+        </div>
+      </>
+    )
+
+  return (
+    <section
+      ref={ref}
+      className={'panel' + (near ? ' near' : '')}
+      aria-label="现在的安排"
+      tabIndex={-1}
+      style={{ maxHeight: props.maxHeight }}
+      onPointerMove={event => {
+        const at = !event.buttons && event.clientY - event.currentTarget.getBoundingClientRect().top < 40
+        if (at !== near) setNear(at)
+      }}
+      onPointerLeave={() => setNear(false)}
+      onPointerDown={event => {
+        if (!event.button && !(event.target as Element).closest('button, input, .job, .scroll, [role=button]'))
+          props.onMove(event)
+      }}
+    >
+      {content}
+      <Ctl className="tuck" name="收起" onClick={props.onTuck}>
+        {G.tuck}
+      </Ctl>
+    </section>
+  )
+}
