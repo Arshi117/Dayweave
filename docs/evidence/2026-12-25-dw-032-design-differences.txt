@@ -9,6 +9,11 @@ check_shell text), S-06 (the Mac waits).
 
 At rest, same day: check_shell rest <app>, text off, 60 s: 0.31 % of one core (limit 1). ALL PASS
 
+The preview engine, 2026-12-26: Edge Beta 160.0.4443.35.
+Mocks against app: the same 322 differences, line for line. 73 and 66 s.
+The app on 160 against the app on 159: 416 readings, 23016 things, 0 differ.
+check_shell rest, text off, 60 s: on 160 0.70 % and 0.70 %, on 159 0.62 % with an empty data folder (limit 1). ALL PASS
+
 Planted faults in a copy of the built page, one each: letter spacing 0.4, colour of a time, padding 17, corner 16
 instead of 18, corner 9 instead of 10, title 19 instead of 20, hover background, face 11 % instead of 10 %, bar 8
 instead of 7, popup 300 ms instead of 220, line 1.75 instead of 1.8, ring 2.4 instead of 2.5, hours at 80 %, 1 px to

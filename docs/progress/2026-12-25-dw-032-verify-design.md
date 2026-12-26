@@ -30,6 +30,10 @@ and the check at rest, also on the preview engine. Done when every difference is
 [The whole list](../evidence/2026-12-25-dw-032-design-differences.txt): **322 differences** in 83 of 104 pictures. At
 rest the app takes 0.31 % of one core (limit 1).
 
+On the preview engine (Edge Beta 160.0.4443.35, installed with the owner's yes on 2026-12-26) the list is the same line for
+line, and the app itself looks the same as on 159: 23,016 things read, none differs. At rest it takes 0.70 % there; the
+present engine took 0.31 to 0.62 %. That is within the limit, and too few runs to say that the new engine takes more.
+
 ## What the differences are
 
 Many lines have one cause. The main ones:
@@ -67,12 +71,12 @@ These need a word of the owner in step 5, not only code:
 
 - The dragged name is off because `will-change: transform` on `.beside` moves what is placed by the window (`app.css`).
   It came with the Tauri page in DW-031. Not mended here.
+- Mocks and app are drawn by one engine, so a change that hits both alike would not be listed. `--keep` and `--against`
+  compare the app with itself on two engines.
 - An engine without a window sometimes draws only once a second. The check does not wait for pictures it does not need.
 
 ## Not checked
 
-- **The preview engine**: none is installed. It needs an install on this computer, so the owner decides. The check can
-  already take one: `node scripts/verify-design.mjs --engine beta` (or `dev`, `canary`, a path).
 - Glass and motion on the screen (`check_shell glass`, `motion`) take the screen. Not run again: they passed the same day in
   DW-031 and no app code has changed since.
 - The Mac, other scales than 1.5, high contrast.

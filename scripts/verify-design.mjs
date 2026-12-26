@@ -2,6 +2,9 @@
 // engine itself and without a window. Prints every difference and fails if there is one that the
 // owner did not approve (scripts/design/approved.json).
 //   node scripts/verify-design.mjs [--engine stable|beta|dev|canary|<msedge.exe>] [--only S-02.01,S-03,working] [--report file.md] [--page folder]
+//   [--keep readings.json] [--against readings.json]
+// Mocks and app are drawn by one engine, so what a new engine changes in both alike is no difference
+// here. For that, keep the app's readings on one engine and compare them on the other.
 // It reads the page that is built: `npm run verify:design` builds it first.
 // The glass and the motion on the real screen are the other half: src-tauri/examples/check_shell.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -45,7 +48,10 @@ const mocksAt = join(root, 'docs/plans/DW-027-mocks'),
 const server = await serve({ '/held/app/': pageAt, '/app/': pageAt, '/mocks/': mocksAt })
 const browsers = await Promise.all(Array.from({ length: ENGINES }, () => launch(engine)))
 const failures = [],
-  found = []
+  found = [],
+  /** The app as it was read: `picture, look, part` → reading. */
+  readings = {},
+  before = option('against') ? JSON.parse(readFileSync(option('against'), 'utf8')) : null
 let table,
   mock,
   compared = 0
@@ -259,6 +265,12 @@ async function look(name, browser) {
         const app = await page.do(measure, { root: part, apart: state.apart ?? [], page: state.page ?? null })
         if (!app) throw new Error('the app has no ' + part)
         stand[part] = app.rect
+        const key = [name, look, part].join(', ')
+        readings[key] = app
+        if (before && !before[key]) failures.push(`${key} is not in ${option('against')}`)
+        else if (before)
+          for (const item of compare(before[key], app))
+            found.push({ state: name, part: 'since the readings, ' + part, look, ...item })
         for (const item of compare(wanted[look][part], app)) found.push({ state: name, part, look, ...item })
       }
       beside(name, look, wanted[look], stand)
@@ -413,6 +425,7 @@ function report() {
     }
   }
   const text = lines.join('\n').trim()
+  if (option('keep')) writeFileSync(option('keep'), JSON.stringify(readings))
   if (option('report')) writeFileSync(option('report'), text + '\n')
   else console.log(text)
   for (const [reason, names] of Object.entries(Object.groupBy(Object.keys(table), name => table[name].reason ?? '')))
