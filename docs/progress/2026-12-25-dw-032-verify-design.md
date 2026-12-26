@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-25
 task: DW-032
 scope: A check that compares the app's page with the final mocks and lists every difference
@@ -15,6 +15,7 @@ Branch: `dw-032-verify-design`, on top of DW-031 · local, not pushed
 
 Owner, 2026-12-25: "开始第 2 步" of [ADR 0008](../architecture/0008-the-design-decides-the-technology.md): `verify-design`
 and the check at rest, also on the preview engine. Done when every difference is listed. Mending them is step 5.
+Accepted by the owner on 2026-12-26: "验收，开始第 3 步".
 
 ## Done
 

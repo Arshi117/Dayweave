@@ -478,12 +478,16 @@ dependencies = [
 name = "dayweave"
 version = "0.0.1"
 dependencies = [
+ "base64 0.23.1",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
+ "url",
  "windows",
  "windows-core",
+ "windows-future",
  "windows-numerics",
 ]
 

@@ -4,6 +4,7 @@
 
 mod ipc;
 mod shell;
+mod sources;
 
 use shell::win::{around, reader};
 
