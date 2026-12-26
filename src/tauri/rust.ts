@@ -29,6 +29,8 @@ export interface Piece extends Rect {
 interface Asks {
   /** `kept`: what `keep` was last told, if anything. */
   start: { value: null; answer: Around & { kept?: unknown } }
+  /** What the Electron app's page and window kept, if that app was here. */
+  old: { value: null; answer: { values: Record<string, string>; panel: unknown; strip: unknown } | null }
   /** Where the window and its pieces are; `show` opens it. Pieces are placed in the window. */
   stand: { value: { window: Rect; show: boolean; pieces: (Piece | null)[] }; answer: null }
   /** Glass plays the same motion as the page, from `at` on the system's clock (ADR 0008 A-17). */

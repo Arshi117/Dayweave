@@ -31,7 +31,8 @@ this computer. Ask the owner first, say how long it takes, and run them together
 | App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Fails until step 5 of ADR 0008 is done | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
 | Same, on the next engine | `node scripts/verify-design.mjs --keep r.json`, then `--engine beta --against r.json` | Two minutes; needs Edge Beta on the computer; shows nothing. The second run also says what the new engine changes in the app itself | Before each release and about once a month |
 | Tauri, at rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
-| Tauri, sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; uses the Tauri app's own profile and removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
+| Tauri, sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
+| Tauri, carry-over | `check_shell carry <app> <a copy of the Electron folder>` | Half a minute; opens nothing; prints names and numbers only | Changing `src-tauri/src/old/` or `carry-over.ts` |
 | Tauri, window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 | Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
 
@@ -45,7 +46,7 @@ this computer. Ask the owner first, say how long it takes, and run them together
 
 `check_shell` is `src-tauri/target/debug/examples/check_shell.exe`, built with
 `node scripts/cargo.mjs build --example check_shell`; `<app>` is `src-tauri/target/release/dayweave.exe`, built with
-`npm run build:tauri`.
+`npm run build:tauri`. It starts the app with a folder of its own (`src-tauri/target/check`), never the user's.
 
 For `check_shell rest` on the next engine, set for that one command `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` to the
 folder with the version number in `Edge Beta\Application` and `WEBVIEW2_USER_DATA_FOLDER` to an empty folder.

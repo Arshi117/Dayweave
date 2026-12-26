@@ -70,6 +70,8 @@ pub struct Google {
     world: Arc<World>,
     account: Account,
     state: Mutex<State>,
+    /// What was chosen in the old app, until the account is connected again.
+    chosen: Mutex<Vec<Calendar>>,
     viewed: Mutex<Option<Range>>,
     channel: &'static str,
 }
@@ -101,7 +103,7 @@ fn can_read(role: &str) -> bool {
 impl Google {
     pub fn new(world: Arc<World>, client: Option<Client>, channel: &'static str) -> Google {
         let account = Account::new(world.clone(), &SERVICE, client);
-        Google { world, account, state: Mutex::default(), viewed: Mutex::default(), channel }
+        Google { world, account, state: Mutex::default(), chosen: Mutex::default(), viewed: Mutex::default(), channel }
     }
     pub fn state(&self) -> State {
         lock(&self.state).clone()
@@ -116,7 +118,11 @@ impl Google {
         let (known, connected) = (self.account.known(), self.account.connected());
         let mut state = lock(&self.state);
         (state.configured, state.connected) = (known, connected);
-        if let (true, Some(cache)) = (connected, self.world.store.read(CACHE)) {
+        let cache = self.world.store.read(CACHE);
+        if let (false, Some(cache)) = (connected, &cache) {
+            *lock(&self.chosen) = read_list(&cache["calendars"], 1000, |_: &Calendar| true);
+        }
+        if let (true, Some(cache)) = (connected, cache) {
             state.calendars = read_list(&cache["calendars"], 1000, |_: &Calendar| true);
             state.events = read_list(&cache["events"], MOST, |event: &Event| event.good() && event.calendar_id.is_some());
             state.range = serde_json::from_value(cache["range"].clone()).ok().filter(Range::good);
@@ -143,7 +149,8 @@ impl Google {
         let done = self.account.sign_in(&turn).and_then(|()| {
             self.account.if_mine(&turn, || {
                 // Another account may have signed in; nothing of the last one stays.
-                self.replace(State { configured: true, connected: true, ..Default::default() })
+                let calendars = std::mem::take(&mut *lock(&self.chosen));
+                self.replace(State { configured: true, connected: true, calendars, ..Default::default() })
             })
         });
         match done {
@@ -389,6 +396,7 @@ impl Google {
         let (token, cleared) = self.account.forget(|| {
             let mut state = lock(&self.state);
             *state = State { configured: state.configured, ..Default::default() };
+            lock(&self.chosen).clear();
             self.world.store.clear(CACHE)
         });
         let done = cleared.map_err(Trouble::from).and_then(|()| match &token {

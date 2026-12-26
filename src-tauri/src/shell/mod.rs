@@ -12,6 +12,7 @@ use pieces::Piece;
 use serde::Serialize;
 use std::{
     cell::RefCell,
+    path::PathBuf,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::{
@@ -57,9 +58,10 @@ pub fn say(line: std::fmt::Arguments) {
 }
 
 // ---- start ----
-pub fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+/// `folder`: where the engine keeps the page's storage, if not in the app's own place.
+pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    let window = panel_window(&handle)?;
+    let window = panel_window(&handle, folder)?;
     let shell = Shell {
         under: Under::default(),
         fault: false,
@@ -85,10 +87,12 @@ pub fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn panel_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+fn panel_window(app: &AppHandle, folder: Option<PathBuf>) -> tauri::Result<WebviewWindow> {
     let build = || {
         let children = app.clone();
-        WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
+        let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()));
+        let builder = folder.iter().fold(builder, |builder, folder| builder.data_directory(folder.join("page")));
+        builder
             .title("Dayweave Tauri")
             .decorations(false)
             .transparent(true)

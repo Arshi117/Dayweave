@@ -7,7 +7,7 @@ facts go under Unknowns instead of being guessed.
 
 ## Commands
 - verify everything: `npm run check` — docs check, Prettier, ESLint,
-  typecheck, tests (200 on 2026-12-26), build (source: package.json scripts.check)
+  typecheck, tests (205 on 2026-12-26), build (source: package.json scripts.check)
 - parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`
   (source: package.json)
 - claim a task ID: `npm run task-id -- claim --title … --slug …`

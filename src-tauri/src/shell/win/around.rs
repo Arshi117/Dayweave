@@ -34,12 +34,17 @@ thread_local! {
 }
 
 /// `false`: Dayweave runs already and was asked to open.
-pub fn only_one() -> bool {
+/// One with a folder of its own runs beside it and is not asked anything.
+pub fn only_one(apart: bool) -> bool {
     unsafe {
         // Kept until the process ends.
-        let _ = CreateMutexW(None, false, w!("Local\\dayweave.tauri.step1"));
+        let name = if apart { w!("Local\\dayweave.tauri.apart") } else { w!("Local\\dayweave.tauri.step1") };
+        let _ = CreateMutexW(None, false, name);
         if GetLastError() != ERROR_ALREADY_EXISTS {
             return true;
+        }
+        if apart {
+            return false;
         }
         if let Ok(first) = FindWindowW(CLASS, None) {
             let _ = AllowSetForegroundWindow(ASFW_ANY);

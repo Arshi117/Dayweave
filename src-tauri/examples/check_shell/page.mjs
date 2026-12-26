@@ -71,6 +71,23 @@ const commands = {
   sources: () => run(`focusControls.getCalendarLinks().then(${tell})`),
   link: url => run(`focusControls.addCalendarLink(${JSON.stringify(url)}).then(${tell})`),
   remove: id => run(`focusControls.removeCalendarLink(${JSON.stringify(id)}).then(${tell})`),
+  // What came from the old app, against what lies there now. Names of texts and numbers only.
+  carried: () =>
+    run(`(async () => {
+      const mark = 'mark ' + (localStorage.getItem('dayweave.carried-over.v1') !== null)
+      const old = await __TAURI__.core.invoke('page', { channel: 'shell:old', value: null })
+      if (!old) return 'no old app | ' + mark
+      const count = text => { try { const value = JSON.parse(text); return Object(value) === value ? Object.keys(value).length : 1 } catch { return 'unreadable' } }
+      const texts = Object.entries(old.values).map(([key, text]) => {
+        const now = localStorage.getItem(key)
+        return key + ' ' + count(text) + (now === text ? ' same' : now === null ? ' NOT HERE' : ' now ' + count(now))
+      })
+      const { sources } = await focusControls.getCalendarLinks()
+      const all = [...sources.map(({ snapshot }) => snapshot), await focusControls.getSubscription(), await focusControls.getTickTick()]
+      const links = all.filter(({ configured }) => configured)
+      return [...texts, 'links ' + sources.length + ' connected ' + links.length + ' with ' + links.reduce((sum, { events, tasks }) => sum + events.length + (tasks?.length ?? 0), 0) + ' items',
+        mark].join(' | ')
+    })()`),
   accounts: () =>
     run(`Promise.all([focusControls.getGoogle(), focusControls.getMicrosoft()]).then(all =>
       JSON.stringify(all.map(({ configured, connected }) => ({ configured, connected }))))`),

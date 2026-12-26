@@ -59,6 +59,8 @@ pub struct Microsoft {
     world: Arc<World>,
     account: Account,
     state: Mutex<State>,
+    /// What was chosen in the old app, until the account is connected again.
+    chosen: Mutex<Vec<List>>,
     channel: &'static str,
 }
 
@@ -86,7 +88,7 @@ fn words(trouble: Trouble) -> &'static str {
 impl Microsoft {
     pub fn new(world: Arc<World>, client: Option<Client>, channel: &'static str) -> Microsoft {
         let account = Account::new(world.clone(), &SERVICE, client);
-        Microsoft { world, account, state: Mutex::default(), channel }
+        Microsoft { world, account, state: Mutex::default(), chosen: Mutex::default(), channel }
     }
     pub fn state(&self) -> State {
         lock(&self.state).clone()
@@ -101,7 +103,11 @@ impl Microsoft {
         let (known, connected) = (self.account.known(), self.account.connected());
         let mut state = lock(&self.state);
         (state.configured, state.connected) = (known, connected);
-        if let (true, Some(cache)) = (connected, self.world.store.read(CACHE)) {
+        let cache = self.world.store.read(CACHE);
+        if let (false, Some(cache)) = (connected, &cache) {
+            *lock(&self.chosen) = read_list(&cache["lists"], 1000, |_: &List| true);
+        }
+        if let (true, Some(cache)) = (connected, cache) {
             state.lists = read_list(&cache["lists"], 1000, |_: &List| true);
             state.tasks = read_list(&cache["tasks"], MOST, |task: &Task| task.provider == PROVIDER);
             state.last_synced = cache["lastSynced"].as_i64();
@@ -127,7 +133,8 @@ impl Microsoft {
         let done = self.account.sign_in(&turn).and_then(|()| {
             self.account.if_mine(&turn, || {
                 // Another account may have signed in; nothing of the last one stays.
-                self.replace(State { configured: true, connected: true, ..Default::default() })
+                let lists = std::mem::take(&mut *lock(&self.chosen));
+                self.replace(State { configured: true, connected: true, lists, ..Default::default() })
             })
         });
         if let Err(trouble) = done {
@@ -293,6 +300,7 @@ impl Microsoft {
         let (_, cleared) = self.account.forget(|| {
             let mut state = lock(&self.state);
             *state = State { configured: state.configured, ..Default::default() };
+            lock(&self.chosen).clear();
             self.world.store.clear(CACHE)
         });
         if cleared.is_err() {

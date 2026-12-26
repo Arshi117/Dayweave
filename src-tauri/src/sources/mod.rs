@@ -35,8 +35,10 @@ mod words;
 mod zone;
 
 #[cfg(test)]
-pub use store::fake::Folder;
-pub use store::{Store, Windows as WindowsVault};
+pub use store::fake::{Folder, Vault as FakeVault};
+pub use links::good_id;
+pub use store::{Secret, Store, Vault, Windows as WindowsVault};
+pub use words::Fault;
 pub use zone::iso;
 
 use calendar::Provider;
@@ -49,7 +51,6 @@ use std::{
     thread,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use store::Secret;
 use url::Url;
 use zone::{Moment, Zone};
 

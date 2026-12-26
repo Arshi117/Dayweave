@@ -5,6 +5,7 @@
 /** Page → Rust. */
 export const ShellAsk = {
   start: 'shell:start',
+  old: 'shell:old',
   stand: 'shell:stand',
   play: 'shell:play',
   rest: 'shell:rest',

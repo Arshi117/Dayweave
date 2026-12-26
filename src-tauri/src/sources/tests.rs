@@ -762,6 +762,31 @@ fn signing_in_counts_only_with_the_apps_own_word_and_reads_the_account() {
         assert!(!["access-1", "refresh-1", "good/1", "app-word"].iter().any(|secret| told.contains(secret)));
     }
 }
+/// ADR 0008, step 4: `old` puts such a file there.
+#[test]
+fn what_was_chosen_in_the_old_app_counts_once_the_account_is_connected() {
+    for (kind, list) in [(&GOOGLE, "calendars"), (&MICROSOFT, "lists")] {
+        let (bench, state) = kind.connected();
+        let mut chosen = state[list].clone();
+        chosen[1]["selected"] = json!(false);
+        let mut fresh = Bench::new();
+        let store = Store::new(fresh.folder.0.clone(), Box::new(Vault::default()));
+        store.write(kind.cache, &json!({ list: chosen })).unwrap();
+        fresh.restart();
+        // Nothing of it is shown before.
+        assert_eq!(fresh.state(kind.state)[list], json!([]));
+        kind.now(&fresh, vec![("课程", Ok(vec!["数学"])), ("社团", Ok(vec!["排练"])), ("新的", Ok(vec!["新"]))]);
+        let (to, page) = mpsc::channel();
+        *fresh.browser.lock().unwrap() = Some(to);
+        thread::scope(|scope| {
+            let connecting = scope.spawn(|| fresh.state(kind.connect));
+            let page = page.recv_timeout(Duration::from_secs(5)).unwrap();
+            knock(&field(&page, "redirect_uri"), &format!("state={}&code=good", field(&page, "state")));
+            assert_eq!(titles(&connecting.join().unwrap()), sorted(&["数学", "新"]));
+        });
+        drop(bench);
+    }
+}
 #[test]
 fn a_sign_in_that_is_cancelled_or_refused_leaves_the_last_connection() {
     for kind in KINDS {

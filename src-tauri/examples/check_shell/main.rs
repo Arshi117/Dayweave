@@ -2,6 +2,8 @@
 //!   check_shell clicks | glass | motion | starts | solid | text   [path of the app]
 //!   check_shell rest <app> [text] [minutes to wait first]
 //!   check_shell sources <app> [an https calendar link]
+//!   check_shell carry <app> <a copy of the Electron app's folder>
+//! The app gets a folder of its own (target/check), never the user's.
 //!   check_shell jumps <app> [ms between move and press], and control: the same without the app
 //! A striped window of its own stands behind the app, so no click reaches another program.
 //! `clicks`, `glass`, `jumps` and `control` move the mouse for up to a minute. Exit code 1 when something is not as it should be.
@@ -217,6 +219,9 @@ fn lines_of(output: impl std::io::Read + Send + 'static, mut hear: impl FnMut(St
     thread::spawn(move || BufReader::new(output).lines().map_while(Result::ok).for_each(&mut hear));
 }
 
+fn folder() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("check")
+}
 impl App {
     /// Starts the app and opens the panel.
     fn start(path: &str, seconds: u64, more: &[(&str, &str)]) -> App {
@@ -232,6 +237,7 @@ impl App {
         let port = "9337";
         let mut process = Command::new(path)
             .env("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", format!("--remote-debugging-port={port}"))
+            .env("DAYWEAVE_PROFILE", folder())
             .envs(more.iter().copied())
             .stdout(Stdio::piped())
             .spawn()
@@ -986,7 +992,7 @@ fn rest(path: &str, words: bool, minutes: u64) -> bool {
         sleep(6000);
     }
     sleep(1500);
-    let mut process = Command::new(path).stdout(Stdio::piped()).spawn().unwrap();
+    let mut process = Command::new(path).env("DAYWEAVE_PROFILE", folder()).stdout(Stdio::piped()).spawn().unwrap();
     let shown = Arc::new(Mutex::new(false));
     let heard = Arc::clone(&shown);
     lines_of(process.stdout.take().unwrap(), move |line| {
@@ -1015,7 +1021,7 @@ fn rest(path: &str, words: bool, minutes: u64) -> bool {
 /// Opens nothing. The real way of a file from the page to the disk and back after a restart, and,
 /// with a link, over the real network. What it adds it also removes.
 fn sources(path: &str, link: Option<&String>) -> bool {
-    let folder = std::path::Path::new(&std::env::var("APPDATA").unwrap()).join("dayweave.tauri.step1");
+    let folder = folder();
     let id = |answer: &str| answer.split("\"addedId\":\"").nth(1).and_then(|rest| rest.split('"').next()).map(str::to_string);
     let mut all = true;
     let mut check = |name: &str, good: bool, seen: &str| {
@@ -1056,6 +1062,34 @@ fn sources(path: &str, link: Option<&String>) -> bool {
     all
 }
 
+/// Opens nothing. Starts with an empty folder: without the old app, then twice with it. All must be there both times.
+fn carry(path: &str, old: &str) -> bool {
+    let own = folder().join(format!("carry-{}", std::process::id()));
+    let more = [("DAYWEAVE_PROFILE", own.to_str().unwrap()), ("DAYWEAVE_OLD_PROFILE", old)];
+    assert!(std::path::Path::new(old).is_dir(), "there is no such old folder");
+    let mut good = true;
+    for (start, more) in [("empty", &more[..1]), ("first", &more[..]), ("second", &more[..])] {
+        let mut app = App::start_closed(path, 60, more);
+        let seen = app.page("carried");
+        println!("{start} start:");
+        for line in seen.trim_start_matches("done ").split(" | ") {
+            println!("  {line}");
+        }
+        println!("  week {}", app.page("kept").trim_start_matches("done "));
+        good &= match start {
+            "empty" => seen.contains("mark false"),
+            _ => seen.contains("mark true") && seen.contains("links ") && !seen.contains("NOT HERE"),
+        };
+        sleep(6000);
+        drop(app);
+        sleep(1500);
+    }
+    println!("{}", std::fs::read_to_string(own.join("logs").join("main.log")).unwrap_or_default());
+    // Private things may be in it, and it was made here a moment ago.
+    let _ = std::fs::remove_dir_all(&own);
+    good && !own.exists()
+}
+
 mod text;
 
 fn main() {
@@ -1070,7 +1104,7 @@ fn main() {
         let size = ((1142.0 * scale).round() as i32, (676.0 * scale).round() as i32);
         let (x, y) = (area.right - size.0, area.bottom - size.1);
         println!("scale {scale}, work area {area:?}, looks at {size:?} from {x},{y}");
-        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "sources" | "text")) {
+        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "sources" | "carry" | "text")) {
             show_behind(RECT { left: x - 60, top: y - 50, right: area.right, bottom: area.bottom });
         }
         let mut home = POINT::default();
@@ -1086,7 +1120,8 @@ fn main() {
             Some("text") => text::text(&path),
             Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)),
             Some("sources") => sources(&path, arguments.get(3)),
-            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | sources | jumps | control [app] [more]"),
+            Some("carry") => carry(&path, arguments.get(3).expect("the old folder")),
+            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | sources | carry | jumps | control [app] [more]"),
         };
         if matches!(arguments.get(1).map(String::as_str), Some("clicks" | "glass" | "jumps" | "control" | "text")) {
             let _ = SetCursorPos(home.x, home.y);

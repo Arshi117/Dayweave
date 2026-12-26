@@ -38,4 +38,5 @@ stays on the user's machine; there is no Dayweave server.
 
 The rules are the same; the means are Rust's. Secrets are sealed with Windows' DPAPI for the signed-in user, and the types
 `Secret` and `Sealed` (`src-tauri/src/sources/store.rs`) keep them out of logs, messages and plain files. The invariants stand
-at the head of `src-tauri/src/sources/mod.rs`. Files of the Electron app are not read yet (ADR 0008 step 4).
+at the head of `src-tauri/src/sources/mod.rs`. What the Electron app kept is
+read once and never changed (DW-034); the rules stand at the head of `src-tauri/src/old/mod.rs`.

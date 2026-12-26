@@ -1,0 +1,75 @@
+DW-034, 2026-12-26, Windows 11, WebView2 159. All profiles are made up.
+
+== node scripts/cargo.mjs test
+test result: ok. 105 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.15s
+
+== the reader against Chromium (six profiles written by Electron, prototype/dw-034, not in the repository)
+27, 33, 30, 31, 28 and 30 keys: the same as Chromium reads
+
+== npm run verify:design (fails until step 5; the same 322 as in DW-032)
+322 differences (4484 places, 83 of 104 pictures), 0 accepted; engine 159.0.4402.78, WebView2 159.0.4402.78; 76 s
+
+== check_shell carry target/debug/dayweave.exe <made-up folder>   (no window opens)
+empty start:
+  no old app
+  mark false
+  week undefined
+first start:
+  dayweave.all-day.v1 1 same
+  dayweave.calendar.hidden-sources.v1 1 same
+  dayweave.entries.v1 2 same
+  dayweave.focus.completed.v1 1 same
+  dayweave.focus.extended.v1 1 same
+  dayweave.focus.session.v1 1 same
+  dayweave.focus.task.v1 1 same
+  dayweave.hints.seen.v1 1 same
+  dayweave.source-names.v1 1 same
+  dayweave.tasks.completed.v1 2 same
+  dayweave.words.v1 1 same
+  links 2 connected 3 with 2 items
+  mark true
+  week 900
+second start:
+  dayweave.all-day.v1 1 same
+  dayweave.calendar.hidden-sources.v1 1 same
+  dayweave.entries.v1 2 same
+  dayweave.focus.completed.v1 1 same
+  dayweave.focus.extended.v1 1 same
+  dayweave.focus.session.v1 1 same
+  dayweave.focus.task.v1 1 same
+  dayweave.hints.seen.v1 1 now 2
+  dayweave.source-names.v1 1 same
+  dayweave.tasks.completed.v1 2 same
+  dayweave.words.v1 1 same
+  links 2 connected 3 with 2 items
+  mark true
+  week 900
+{"event":"app.start","level":"info","time":"2026-12-26T14:17:43.650Z"}
+{"event":"app.start","level":"info","time":"2026-12-26T14:17:52.563Z"}
+{"event":"old.carried","left":0,"level":"info","links":3,"time":"2026-12-26T14:17:52.568Z"}
+{"event":"link.refresh-failed","level":"warn","provider":"ticktick","time":"2026-12-26T14:17:52.638Z","why":"no-such-host"}
+{"event":"link.refresh-failed","level":"warn","provider":"ical","time":"2026-12-26T14:17:52.638Z","why":"no-such-host"}
+{"event":"app.start","level":"info","time":"2026-12-26T14:18:01.471Z"}
+{"event":"link.refresh-failed","level":"warn","provider":"ical","time":"2026-12-26T14:18:01.552Z","why":"no-such-host"}
+{"event":"link.refresh-failed","level":"warn","provider":"ticktick","time":"2026-12-26T14:18:01.552Z","why":"no-such-host"}
+
+ALL PASS
+
+== check_shell sources target/debug/dayweave.exe   (no window opens)
+PASS the accounts answer
+PASS a file is taken in, and the page is told
+PASS nothing of it can be read on the disk: 562 bytes
+PASS it is there after a restart
+PASS so is the size of the week
+PASS and it can be removed
+ALL PASS
+
+== check_shell rest target/apart/release/dayweave.exe   (no window opens; limit 1 %; every run, in order)
+1.25 %  NOT PASSED  while the tests and the build ran beside it
+0.91 %  passed
+0.68 %  passed      the DW-033 build, running for hours, in the same minute: 0.00 %
+0.44 %  passed      the same: 0.03 %
+2.24 %  NOT PASSED  measured from the third minute on
+0.05 %  passed      the same way once more
+Between the last two, in slices of five seconds over 99 s: 0.30 %, 0 in 9 of 18 slices, the highest 2.05 %. Most of that was
+in the engine's own processes. (DW-033: 0.31 %)

@@ -5,7 +5,7 @@ use super::words::Fault;
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::{fs, path::PathBuf};
+use std::{fs, io::ErrorKind, path::PathBuf};
 use windows::{
     core::PCWSTR,
     Win32::{
@@ -102,7 +102,16 @@ impl Store {
         String::from_utf8(bytes).ok().map(Secret)
     }
     pub fn read(&self, file: &str) -> Option<Value> {
-        serde_json::from_slice(&fs::read(self.folder.join(file)).ok()?).ok()
+        self.look(file).ok().flatten()
+    }
+    /// The same for who writes over it next: a file that is there but not to be read now is an
+    /// error, not a missing one.
+    pub fn look(&self, file: &str) -> Result<Option<Value>, Fault> {
+        match fs::read(self.folder.join(file)) {
+            Ok(body) => Ok(serde_json::from_slice(&body).ok()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(_) => Err(Fault::Storage),
+        }
     }
     pub fn write(&self, file: &str, value: &impl Serialize) -> Result<(), Fault> {
         let (to, draft) = (self.folder.join(file), self.folder.join(format!("{file}.tmp")));

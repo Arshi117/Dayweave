@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-26
 task: DW-033
 scope: Calendar links, files, Google, Microsoft To Do, storage and log of the Tauri app, written in Rust
@@ -16,6 +16,7 @@ Branch: `dw-033-sources-in-rust`, on top of DW-032 · local, not pushed
 Owner, 2026-12-26: "验收，开始第 3 步" of [ADR 0008](../architecture/0008-the-design-decides-the-technology.md): sources and
 storage in Rust, one at a time. Done when each passes the tests carried over from the old one. Not part of it: data of the
 Electron app (step 4), the look (step 5), the installer and the end of Electron (step 6).
+Accepted by the owner on 2026-12-26: "验收，开始第 4 步".
 
 ## Done
 

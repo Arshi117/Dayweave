@@ -26,6 +26,8 @@ use std::{
 };
 
 const MOST: usize = 10;
+/// The old app's links can come on top of ten new ones (`old`); none of them is dropped.
+const LISTED: usize = 30;
 const FILE: &str = "calendar-links.json";
 const BUSY: &str = "上一个还没读完，请等一下";
 const FULL: &str = "最多 10 个，先移除不用的";
@@ -147,7 +149,7 @@ impl Links {
     pub fn load(&self) {
         let file = self.world.store.read(FILE).unwrap_or_default();
         let mut all: Vec<(String, Arc<Link>)> = vec![];
-        for item in file["sources"].as_array().into_iter().flatten().take(MOST) {
+        for item in file["sources"].as_array().into_iter().flatten().take(LISTED) {
             let (id, provider) = (item["id"].as_str().unwrap_or_default(), item["provider"].as_str().unwrap_or_default());
             let known = all.iter().any(|(own, _)| own == id);
             if let (true, false, Some(provider)) = (good_id(id), known, Provider::read(provider)) {

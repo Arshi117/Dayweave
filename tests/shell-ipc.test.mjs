@@ -9,7 +9,7 @@ import { ShellAsk, ShellEvent } from '../src/shared/shell-ipc.ts'
 // from that file. This keeps both sides on it, and the page away from Tauri (ADR 0008 A-21).
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const constant = name => name.replace(/[A-Z]/g, letter => '_' + letter).toUpperCase()
-const page = read('src/tauri/rust.ts') + read('src/tauri/shell.ts'),
+const page = ['rust', 'shell', 'carry-over'].map(file => read(`src/tauri/${file}.ts`)).join(''),
   asked = read('src-tauri/src/ipc.rs'),
   rust = ['ipc.rs', 'shell/mod.rs', 'shell/win/taskbar.rs'].map(file => read('src-tauri/src/' + file)).join('\n')
 

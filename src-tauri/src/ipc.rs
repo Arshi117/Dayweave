@@ -3,6 +3,8 @@
 //! calendars and accounts goes on to `sources/routes.rs`.
 
 use crate::{
+    log::{self, Fact},
+    old::Old,
     shell::{
         self,
         layer::{Act, Look, Tempo},
@@ -13,7 +15,7 @@ use crate::{
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Arc;
-use tauri::{State, Url, WebviewWindow};
+use tauri::{Manager, State, Url, WebviewWindow};
 
 mod names {
     include!(concat!(env!("OUT_DIR"), "/names.rs"));
@@ -219,6 +221,14 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             nothing(value)?;
             let kept = store.read(KEPT).and_then(|saved| Kept::read(saved).ok());
             return serde_json::to_value(Start { around: shell::around(&window), kept }).map_err(|error| error.to_string());
+        }
+        ask::OLD => {
+            nothing(value)?;
+            let Some(old) = window.try_state::<Old>() else { return Ok(Value::Null) };
+            return old.page().map_err(|fault| {
+                log::warn("old.page-failed", &[("why", Fact::Word(fault.name()))]);
+                "not to be read".into()
+            });
         }
         ask::STAND => shell::stand(&window, Stand::read(value)?),
         ask::PLAY => {
