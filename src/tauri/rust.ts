@@ -1,4 +1,5 @@
 import type { Point, Rect } from '../shared/panel-place'
+import { IpcInvoke } from '../shared/ipc'
 import { ShellAsk, ShellEvent } from '../shared/shell-ipc'
 import type { Look as Drawn, Curve } from '../shared/stage'
 import type { TaskbarPart } from '../shared/taskbar-text'
@@ -26,7 +27,8 @@ export interface Piece extends Rect {
   hit: boolean
 }
 interface Asks {
-  start: { value: null; answer: Around }
+  /** `kept`: what `keep` was last told, if anything. */
+  start: { value: null; answer: Around & { kept?: unknown } }
   /** Where the window and its pieces are; `show` opens it. Pieces are placed in the window. */
   stand: { value: { window: Rect; show: boolean; pieces: (Piece | null)[] }; answer: null }
   /** Glass plays the same motion as the page, from `at` on the system's clock (ADR 0008 A-17). */
@@ -46,6 +48,8 @@ interface Asks {
   /** Where the text goes, for the list of parts with this number; `null` hides it. */
   text: { value: { list: number; place: Rect | null }; answer: null }
   look: { value: Look; answer: null }
+  /** `panel-window.v1.json`, as src/shared/panel-place.ts writes and reads it. */
+  keep: { value: unknown; answer: null }
   quitMenu: { value: null; answer: null }
 }
 interface Events {
@@ -63,3 +67,11 @@ export const ask = <K extends keyof Asks>(what: K, value: Asks[K]['value']) =>
   tauri().core.invoke('page', { channel: ShellAsk[what], value }) as Promise<Asks[K]['answer']>
 export const hear = <K extends keyof Events>(what: K, listener: (value: Events[K]) => void) =>
   void tauri().event.listen(ShellEvent[what], event => listener(event.payload as Events[K]))
+
+/** What the page asks of the calendars and accounts; its names are those of the Electron app. */
+export type SourceAsk = Exclude<keyof typeof IpcInvoke, 'surroundings'>
+export const askSource = <T>(what: SourceAsk, value: unknown = null) =>
+  tauri().core.invoke('sources', { channel: IpcInvoke[what], value }) as Promise<T>
+/** Done when Rust knows of the listener: nothing it tells after that is missed. */
+export const hearSource = <T>(channel: string, listener: (value: T) => void) =>
+  tauri().event.listen(channel, event => listener(event.payload as T))

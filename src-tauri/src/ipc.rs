@@ -1,14 +1,19 @@
 //! The page's messages (names: src/shared/shell-ipc.ts). Only the panel's page is heard, and
-//! every argument is checked before anything is done with it (ADR 0001).
+//! every argument is checked before anything is done with it (ADR 0001). What it asks of the
+//! calendars and accounts goes on to `sources/routes.rs`.
 
-use crate::shell::{
-    self,
-    layer::{Act, Look, Tempo},
-    pieces::Piece,
+use crate::{
+    shell::{
+        self,
+        layer::{Act, Look, Tempo},
+        pieces::Piece,
+    },
+    sources::{Sources, Store},
 };
-use serde::{de::DeserializeOwned, Deserialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{Url, WebviewWindow};
+use std::sync::Arc;
+use tauri::{State, Url, WebviewWindow};
 
 mod names {
     include!(concat!(env!("OUT_DIR"), "/names.rs"));
@@ -85,6 +90,27 @@ pub struct Text {
     pub place: Option<Rect>,
 }
 
+/// Where the user dragged the panel, the week's size and the look (`panel-window.v1.json`).
+/// Rust only keeps it; the page knows what it means (src/shared/panel-place.ts).
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Kept {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    y: Option<f64>,
+    week_width: f64,
+    week_height: f64,
+    look: String,
+}
+const KEPT: &str = "panel-window.v1.json";
+#[derive(Serialize)]
+struct Start {
+    #[serde(flatten)]
+    around: shell::Around,
+    kept: Option<Kept>,
+}
+
 /// Places on any desktop Windows can have.
 fn near(value: f64) -> bool {
     value.abs() <= 100_000.0
@@ -148,6 +174,16 @@ impl Checked for Text {
     }
 }
 
+impl Checked for Kept {
+    fn good(&self) -> bool {
+        self.x.is_some() == self.y.is_some()
+            && [self.x, self.y].into_iter().flatten().all(near)
+            && side(self.week_width)
+            && side(self.week_height)
+            && matches!(self.look.as_str(), "system" | "light" | "dark")
+    }
+}
+
 /// The app's own page in the panel's window, and nothing that was loaded into it later.
 fn trusted(label: &str, url: &Url) -> bool {
     label == shell::MAIN && is_own(url)
@@ -156,8 +192,24 @@ pub fn is_own(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost") && url.port().is_none()
 }
 
+/// Can wait for the network, so it never runs on the window's thread.
 #[tauri::command]
-pub fn page(window: WebviewWindow, channel: &str, value: Value) -> Result<Value, String> {
+pub async fn sources(
+    window: WebviewWindow,
+    sources: State<'_, Arc<Sources>>,
+    channel: String,
+    value: Value,
+) -> Result<Value, String> {
+    if !window.url().is_ok_and(|url| trusted(window.label(), &url)) {
+        return Err("not from this sender".into());
+    }
+    let sources = sources.inner().clone();
+    let answer = tauri::async_runtime::spawn_blocking(move || sources.answer(&channel, value));
+    answer.await.map_err(|_| "no answer".to_string())?
+}
+
+#[tauri::command]
+pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value: Value) -> Result<Value, String> {
     if !window.url().is_ok_and(|url| trusted(window.label(), &url)) {
         return Err("not from this sender".into());
     }
@@ -165,7 +217,8 @@ pub fn page(window: WebviewWindow, channel: &str, value: Value) -> Result<Value,
     match channel {
         ask::START => {
             nothing(value)?;
-            return serde_json::to_value(shell::around(&window)).map_err(|error| error.to_string());
+            let kept = store.read(KEPT).and_then(|saved| Kept::read(saved).ok());
+            return serde_json::to_value(Start { around: shell::around(&window), kept }).map_err(|error| error.to_string());
         }
         ask::STAND => shell::stand(&window, Stand::read(value)?),
         ask::PLAY => {
@@ -184,6 +237,7 @@ pub fn page(window: WebviewWindow, channel: &str, value: Value) -> Result<Value,
             Some("dark") => shell::look(&window, Some(tauri::Theme::Dark)),
             _ => return Err("not a valid message".into()),
         },
+        ask::KEEP => store.write(KEPT, &Kept::read(value)?).map_err(|_| "not saved")?,
         ask::QUIT_MENU => {
             nothing(value)?;
             shell::quit_menu(&window)
@@ -277,6 +331,18 @@ mod tests {
         assert!(status(24, 24 * 24, "Dayweave").is_err());
         assert!(status(1000, 4_000_000, "Dayweave").is_err());
         assert!(status(24, 24 * 24 * 4, &"字".repeat(128)).is_err());
+    }
+
+    #[test]
+    fn what_is_kept_is_whole_and_comes_back_the_same() {
+        let kept = json!({ "x": -500.0, "y": 40.5, "weekWidth": 770.0, "weekHeight": 614.0, "look": "dark" });
+        assert_eq!(serde_json::to_value(Kept::read(kept.clone()).unwrap()).unwrap(), kept);
+        assert!(Kept::read(json!({ "weekWidth": 770, "weekHeight": 614, "look": "system" })).is_ok());
+        for (name, bad) in [("x", json!(null)), ("y", json!(1e9)), ("weekWidth", json!(-1)), ("look", json!("blue")), ("more", json!(1))] {
+            let mut value = kept.clone();
+            value[name] = bad;
+            assert!(Kept::read(value).is_err(), "{name}");
+        }
     }
 
     #[test]

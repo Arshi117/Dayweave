@@ -6,8 +6,11 @@ import {
   NEAR_EDGE,
   PANEL_WIDTH,
   placeWindows,
+  readPanelSettings,
   settle,
   WEEK_SIZE,
+  writePanelSettings,
+  type PanelSettings,
   type Point,
   type Rect
 } from '../shared/panel-place'
@@ -77,9 +80,19 @@ export function shellControls(): Pick<
   let view: View = { open: false, opener: 'icon', sheet: null, panelHeight: 0, sheetSize: { width: 0, height: 0 } }
   let status: Status | null = null,
     drawn = ''
-  // Until storage moves here (ADR 0008 step 3) these last as long as the app runs.
+  // These come back at the next start.
   let moved: Point | null = null,
-    week = { ...WEEK_SIZE }
+    week = { ...WEEK_SIZE },
+    look: PanelSettings['look'] = 'system',
+    keeping = 0
+  /** The last of many changes, such as while the week is being sized, is the one that is kept. */
+  function keep() {
+    clearTimeout(keeping)
+    keeping = window.setTimeout(
+      () => void ask('keep', JSON.parse(writePanelSettings({ moved, week, look }))).catch(report),
+      200
+    )
+  }
   /** The panel was dragged back to one of its own places, for as long as it is open. */
   let settledAt: View['opener'] | null = null
   let held: Point | null = null,
@@ -418,6 +431,7 @@ export function shellControls(): Pick<
       moved = ends.moved
       settledAt = ends.opener
       apply()
+      keep()
     },
     nudgePanel(dx, dy) {
       if (!stand || !view.open) return
@@ -426,20 +440,29 @@ export function shellControls(): Pick<
       apply()
       // Kept where it really went, not beyond the edge.
       moved = corner()
+      keep()
     },
     sizeWeek(dx, dy) {
       week = clampWeek({ width: week.width + dx, height: week.height + dy })
       apply()
+      keep()
     },
     flipLook() {
       const dark = matchMedia('(prefers-color-scheme: dark)').matches
-      void ask('look', otherLook(dark, around.systemDark)).catch(report)
+      look = otherLook(dark, around.systemDark)
+      void ask('look', look).catch(report)
+      keep()
     },
     quitMenu() {
       void ask('quitMenu', null).catch(report)
     },
     async getSurroundings() {
-      around = await ask('start', null)
+      const { kept, ...now } = await ask('start', null)
+      around = now
+      if (!started && kept) {
+        ;({ moved, week, look } = readPanelSettings(kept))
+        if (look !== 'system') void ask('look', look).catch(report)
+      }
       started = true
       showStatus()
       if (view.open) apply()

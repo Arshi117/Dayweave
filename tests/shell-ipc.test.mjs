@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { ESLint } from 'eslint'
+import { IpcEvent, IpcInvoke } from '../src/shared/ipc.ts'
 import { ShellAsk, ShellEvent } from '../src/shared/shell-ipc.ts'
 
 // The Tauri app's messages are declared once, in src/shared/shell-ipc.ts; Rust's names are made
@@ -28,15 +29,39 @@ test('every message has one place in Rust and one kind of caller in the page', (
     assert.ok(page.includes(`hear('${name}'`), 'the page hears ' + name)
   }
 })
-test('Rust has one command, which checks its sender first, and only the panel may call it', () => {
-  assert.equal(rust.match(/#\[tauri::command/g).length, 1)
-  assert.match(
-    asked,
-    /pub fn page\([^)]*\)[^{]*\{\s*if !window\.url\(\)\.is_ok_and\(\|url\| trusted\(window\.label\(\), &url\)\)/
-  )
+test('the sources keep the names of src/shared/ipc.ts, each asked, answered, told and heard once', () => {
+  const routes = read('src-tauri/src/sources/routes.rs'),
+    told = read('src-tauri/src/sources/mod.rs'),
+    controls = read('src/tauri/sources.ts')
+  for (const text of [routes, told, controls]) assert.deepEqual(text.match(/['"]focus:[a-z-]+['"]/g) ?? [], [])
+  const { surroundings: _, ...invoke } = IpcInvoke
+  for (const name of Object.keys(invoke)) {
+    assert.equal(routes.split(`invoke::${constant(name)} =>`).length - 1, 1, 'Rust answers ' + name)
+    assert.match(controls, new RegExp(`ask(<\\w+>)?\\('${name}'`), 'the page asks ' + name)
+  }
+  const { surroundings: __, press: ___, ...event } = IpcEvent
+  for (const name of Object.keys(event)) {
+    assert.equal(told.split('event::' + constant(name)).length - 1, 1, 'Rust tells ' + name)
+    assert.equal(controls.split(`heard(IpcEvent.${name})`).length - 1, 1, 'the page hears ' + name)
+  }
+})
+test('Rust has two commands, which check their sender first, and only the panel may call them', () => {
+  const sources = readdirSync(new URL('../src-tauri/src/', import.meta.url), { recursive: true })
+  const all = sources
+    .filter(file => file.endsWith('.rs'))
+    .map(file => read('src-tauri/src/' + file.replace(/\\/g, '/')))
+  assert.equal(all.join('').match(/#\[tauri::command/g).length, 2)
+  for (const command of ['page', 'sources'])
+    assert.match(
+      asked,
+      new RegExp(
+        String.raw`#\[tauri::command\]\s*pub (async )?fn ${command}\([^)]*\)[^{]*\{\s*` +
+          String.raw`if !window\.url\(\)\.is_ok_and\(\|url\| trusted\(window\.label\(\), &url\)\)`
+      )
+    )
   const { windows, permissions } = JSON.parse(read('src-tauri/capabilities/page.json'))
   assert.deepEqual(windows, ['main'])
-  assert.deepEqual(permissions, ['allow-page', 'core:event:allow-listen', 'core:event:allow-unlisten'])
+  assert.deepEqual(permissions, ['allow-page', 'allow-sources', 'core:event:allow-listen', 'core:event:allow-unlisten'])
 })
 
 test('the lint rule stops Tauri in the page and in the rules, and only there', async () => {

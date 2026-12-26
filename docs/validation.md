@@ -31,6 +31,7 @@ this computer. Ask the owner first, say how long it takes, and run them together
 | App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Fails until step 5 of ADR 0008 is done | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
 | Same, on the next engine | `node scripts/verify-design.mjs --keep r.json`, then `--engine beta --against r.json` | Two minutes; needs Edge Beta on the computer; shows nothing. The second run also says what the new engine changes in the app itself | Before each release and about once a month |
 | Tauri, at rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
+| Tauri, sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; uses the Tauri app's own profile and removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
 | Tauri, window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 | Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
 

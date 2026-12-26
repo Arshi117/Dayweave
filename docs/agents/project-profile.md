@@ -7,7 +7,7 @@ facts go under Unknowns instead of being guessed.
 
 ## Commands
 - verify everything: `npm run check` — docs check, Prettier, ESLint,
-  typecheck, tests (178 on 2026-12-24), build (source: package.json scripts.check)
+  typecheck, tests (200 on 2026-12-26), build (source: package.json scripts.check)
 - parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`
   (source: package.json)
 - claim a task ID: `npm run task-id -- claim --title … --slug …`
@@ -41,7 +41,7 @@ facts go under Unknowns instead of being guessed.
   in `src/main/ipc-routes.ts` (source: ADR 0001, ADR 0004)
 - `src/main/sources.ts` owns the providers; `atomic-file.ts` and
   `secure-store.ts` do all main-process writes and encryption (source: ADR 0004)
-- `src-tauri/` Tauri app in Rust, `src/tauri/` its page's bridge (source: ADR 0008 A-21)
+- `src-tauri/` Tauri app in Rust, sources and storage in `src/sources/`; `src/tauri/` its page's bridge (source: ADR 0008 A-21)
 - `tests/*.test.mjs` node:test suites importing `.ts` directly
 - `scripts/` release prep and Electron UI verifiers; `marketing/` website
 - `docs/research/` market research; `docs/product/` product decisions

@@ -49,7 +49,36 @@ const words = on =>
     const button = document.querySelector('[aria-label="显示文字"]')
     if ((button.getAttribute('aria-pressed') === 'true') !== ${on}) button.click()
   })()`)
+// One event tomorrow, as a file or a link holds it.
+const FILE = `(() => {
+  const at = hours => new Date(Date.now() + hours * 3600000).toISOString().replace(/[-:]|\\.\\d+/g, '')
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:check', 'DTSTART:' + at(24), 'DTEND:' + at(25),
+    'SUMMARY:check-1234', 'END:VEVENT', 'END:VCALENDAR'].join('\\r\\n')
+})()`
+const tell = `({ error, addedId, sources }) => JSON.stringify({ error, addedId, sources: sources.map(({ id, snapshot }) =>
+  ({ id, titles: snapshot.events.map(({ title }) => title), synced: snapshot.lastSynced > 0, error: snapshot.error })) })`
 const commands = {
+  // The page's own way to the sources: a file in, what is there, and out again.
+  import: () =>
+    run(`(async () => {
+      let heard = 0
+      focusControls.onCalendarLinks(() => heard++)
+      const { token, error } = await focusControls.previewCalendarFile('check.ics', ${FILE})
+      const done = await focusControls.commitCalendarFile(token)
+      await new Promise(done => setTimeout(done, 200))
+      return (${tell})({ ...done, error: error + done.error + (heard ? '' : 'nothing heard') })
+    })()`),
+  sources: () => run(`focusControls.getCalendarLinks().then(${tell})`),
+  link: url => run(`focusControls.addCalendarLink(${JSON.stringify(url)}).then(${tell})`),
+  remove: id => run(`focusControls.removeCalendarLink(${JSON.stringify(id)}).then(${tell})`),
+  accounts: () =>
+    run(`Promise.all([focusControls.getGoogle(), focusControls.getMicrosoft()]).then(all =>
+      JSON.stringify(all.map(({ configured, connected }) => ({ configured, connected }))))`),
+  week: by => run(`focusControls.sizeWeek(${Number(by)}, 0)`),
+  kept: () =>
+    run(
+      "__TAURI__.core.invoke('page', { channel: 'shell:start', value: null }).then(({ kept }) => String(kept?.weekWidth))"
+    ),
   // The glass alone.
   plain: () => run(style(NOTHING) + ';1'),
   // The left half in magenta, drawn by the page; the right half is glass alone.
@@ -93,7 +122,8 @@ await connect()
 console.log('ready')
 for await (const line of createInterface({ input: process.stdin })) {
   try {
-    const answer = await commands[line.trim()]()
+    const [name, value] = line.trim().split(' ')
+    const answer = await commands[name](value)
     console.log('done ' + (typeof answer === 'string' ? answer : ''))
   } catch (error) {
     console.log('FAILED ' + String(error).split('\n')[0])

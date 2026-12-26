@@ -1,6 +1,7 @@
 //! Checks the real window from outside, on the real screen, with real (scripted) mouse input:
 //!   check_shell clicks | glass | motion | starts | solid | text   [path of the app]
 //!   check_shell rest <app> [text] [minutes to wait first]
+//!   check_shell sources <app> [an https calendar link]
 //!   check_shell jumps <app> [ms between move and press], and control: the same without the app
 //! A striped window of its own stands behind the app, so no click reaches another program.
 //! `clicks`, `glass`, `jumps` and `control` move the mouse for up to a minute. Exit code 1 when something is not as it should be.
@@ -279,7 +280,7 @@ impl App {
     }
     fn page(&mut self, command: &str) -> String {
         writeln!(self.helper.stdin.as_mut().unwrap(), "{command}").unwrap();
-        let answer = self.answers.recv_timeout(Duration::from_secs(5)).expect("the page does not answer");
+        let answer = self.answers.recv_timeout(Duration::from_secs(25)).expect("the page does not answer");
         assert!(answer.starts_with("done"), "{command}: {answer}");
         answer
     }
@@ -1011,6 +1012,50 @@ fn rest(path: &str, words: bool, minutes: u64) -> bool {
     sum / took < 0.01 && shown == words
 }
 
+/// Opens nothing. The real way of a file from the page to the disk and back after a restart, and,
+/// with a link, over the real network. What it adds it also removes.
+fn sources(path: &str, link: Option<&String>) -> bool {
+    let folder = std::path::Path::new(&std::env::var("APPDATA").unwrap()).join("dayweave.tauri.step1");
+    let id = |answer: &str| answer.split("\"addedId\":\"").nth(1).and_then(|rest| rest.split('"').next()).map(str::to_string);
+    let mut all = true;
+    let mut check = |name: &str, good: bool, seen: &str| {
+        println!("{} {name}: {seen}", if good { "PASS" } else { "FAIL" });
+        all &= good;
+    };
+    let (file, week) = {
+        let mut app = App::start_closed(path, 60, &[]);
+        check("the accounts answer", app.page("accounts").contains("configured"), &app.page("accounts"));
+        let answer = app.page("import");
+        check("a file is taken in, and the page is told", answer.contains("check-1234") && answer.contains("\"error\":\"\""), &answer);
+        let week = app.page("kept");
+        app.page("week 10");
+        // A page that is hidden looks at its clock once a second.
+        sleep(1500);
+        (id(&answer).expect("an identifier"), week)
+    };
+    let body = std::fs::read_to_string(folder.join(format!("{file}.json"))).unwrap_or_default();
+    check("nothing of it can be read on the disk", body.contains("encrypted") && !body.contains("check-1234"), &format!("{} bytes", body.len()));
+    sleep(1500);
+    let mut app = App::start_closed(path, 60, &[]);
+    let answer = app.page("sources");
+    check("it is there after a restart", answer.contains(&file) && answer.contains("check-1234"), &answer);
+    let now = app.page("kept");
+    check("so is the size of the week", numbers(&now).len() == 1 && now != week, &format!("{week}, then {now}"));
+    app.page("week -10");
+    if let Some(link) = link {
+        let answer = app.page(&format!("link {link}"));
+        let added = id(&answer);
+        check("a link is read over the network", added.is_some() && answer.contains("\"error\":\"\""), &answer.chars().take(300).collect::<String>());
+        if let Some(added) = added {
+            app.page(&format!("remove {added}"));
+        }
+    }
+    let answer = app.page(&format!("remove {file}"));
+    check("and it can be removed", !answer.contains(&file) && !folder.join(format!("{file}.json")).exists(), &answer);
+    sleep(1500);
+    all
+}
+
 mod text;
 
 fn main() {
@@ -1025,7 +1070,7 @@ fn main() {
         let size = ((1142.0 * scale).round() as i32, (676.0 * scale).round() as i32);
         let (x, y) = (area.right - size.0, area.bottom - size.1);
         println!("scale {scale}, work area {area:?}, looks at {size:?} from {x},{y}");
-        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "text")) {
+        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "sources" | "text")) {
             show_behind(RECT { left: x - 60, top: y - 50, right: area.right, bottom: area.bottom });
         }
         let mut home = POINT::default();
@@ -1040,7 +1085,8 @@ fn main() {
             Some("solid") => solid(&path),
             Some("text") => text::text(&path),
             Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)),
-            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | jumps | control [app] [more]"),
+            Some("sources") => sources(&path, arguments.get(3)),
+            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | sources | jumps | control [app] [more]"),
         };
         if matches!(arguments.get(1).map(String::as_str), Some("clicks" | "glass" | "jumps" | "control" | "text")) {
             let _ = SetCursorPos(home.x, home.y);

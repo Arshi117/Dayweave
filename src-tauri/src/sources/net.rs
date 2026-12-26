@@ -25,11 +25,19 @@ use windows_future::{AsyncStatus, IAsyncInfo};
 #[derive(Clone)]
 pub struct Stop {
     flag: Arc<AtomicBool>,
-    until: Instant,
+    until: Option<Instant>,
 }
 impl Stop {
     pub fn after(time: Duration) -> Stop {
-        Stop { flag: Arc::default(), until: Instant::now() + time }
+        Stop::open().within(time)
+    }
+    /// Only ends when somebody says so.
+    pub fn open() -> Stop {
+        Stop { flag: Arc::default(), until: None }
+    }
+    /// A part of the work that has to be done sooner.
+    pub fn within(&self, time: Duration) -> Stop {
+        Stop { flag: self.flag.clone(), until: Some(Instant::now() + time) }
     }
     pub fn now(&self) {
         self.flag.store(true, Ordering::Relaxed);
@@ -37,7 +45,7 @@ impl Stop {
     pub fn check(&self) -> Result<(), Fault> {
         if self.flag.load(Ordering::Relaxed) {
             Err(Fault::Cancelled)
-        } else if Instant::now() >= self.until {
+        } else if self.until.is_some_and(|until| Instant::now() >= until) {
             Err(Fault::Slow)
         } else {
             Ok(())
@@ -201,10 +209,11 @@ pub mod fake {
     pub struct Fake {
         answer: Mutex<Arc<Answer>>,
         asked: Mutex<Vec<String>>,
+        sent: Mutex<Vec<String>>,
     }
     impl Fake {
         pub fn new(answer: impl Fn(&Request) -> Result<Response, Fault> + Send + Sync + 'static) -> Arc<Fake> {
-            Arc::new(Fake { answer: Mutex::new(Arc::new(Box::new(answer))), asked: Mutex::default() })
+            Arc::new(Fake { answer: Mutex::new(Arc::new(Box::new(answer))), asked: Mutex::default(), sent: Mutex::default() })
         }
         pub fn now(&self, answer: impl Fn(&Request) -> Result<Response, Fault> + Send + Sync + 'static) {
             *self.answer.lock().unwrap() = Arc::new(Box::new(answer));
@@ -214,10 +223,22 @@ pub mod fake {
             std::mem::take(&mut self.asked.lock().unwrap())
         }
     }
+    impl Fake {
+        /// What was posted, in order, and forgets it.
+        pub fn sent(&self) -> Vec<String> {
+            std::mem::take(&mut self.sent.lock().unwrap())
+        }
+    }
+    impl Net for Arc<Fake> {
+        fn send(&self, request: &Request, stop: &Stop) -> Result<Response, Fault> {
+            (**self).send(request, stop)
+        }
+    }
     impl Net for Fake {
         fn send(&self, request: &Request, stop: &Stop) -> Result<Response, Fault> {
             stop.check()?;
             self.asked.lock().unwrap().push(format!("{} {}", request.method, request.url));
+            self.sent.lock().unwrap().extend(request.body.iter().map(|(_, body)| body.clone()));
             let answer = self.answer.lock().unwrap().clone();
             let response = answer(request)?;
             stop.check()?;

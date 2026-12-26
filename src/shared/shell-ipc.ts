@@ -11,6 +11,7 @@ export const ShellAsk = {
   status: 'shell:status',
   text: 'shell:text',
   look: 'shell:look',
+  keep: 'shell:keep',
   quitMenu: 'shell:quit-menu'
 } as const
 
