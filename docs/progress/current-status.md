@@ -34,8 +34,8 @@ Updated: 2026-12-26 (DW-034)
 - DW-033 (step 3 of ADR 0008) is done on branch `dw-033-sources-in-rust`, on top of DW-032, not pushed: links, files,
   Google, Microsoft To Do, storage and log in Rust; accepted 2026-12-26. Real accounts were not tried.
 - DW-034 (step 4 of ADR 0008) is built on branch `dw-034-carry-over`, on top of DW-033, not pushed: the first start of the
-  Tauri app takes over what the owner added in the Electron app. Open: a copy of the owner's real profile has to open with
-  nothing lost, which needs the owner's word. Next: step 5.
+  Tauri app takes over what the owner added in the Electron app. A copy of the owner's real folder was opened; the record
+  says what it showed. It waits for the owner. Next: step 5.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

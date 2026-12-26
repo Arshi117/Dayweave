@@ -73,3 +73,9 @@ ALL PASS
 0.05 %  passed      the same way once more
 Between the last two, in slices of five seconds over 99 s: 0.30 %, 0 in 9 of 18 slices, the highest 2.05 %. Most of that was
 in the engine's own processes. (DW-033: 0.31 %)
+
+== a copy of the owner's real folder, once, with their word (names and numbers only)
+dayweave.entries.v1 1 same, dayweave.hints.seen.v1 2 same, week 770: at the first and the second start
+dayweave.view-scroll NOT HERE: left out on purpose, no page reads it since DW-029
+links 0, Microsoft lists none; Google calendars 2, chosen 2: letters differ (order of the fields), content not compared
+copy deleted: true; old folder unchanged: true

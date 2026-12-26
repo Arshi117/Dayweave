@@ -80,7 +80,7 @@ const commands = {
       const count = text => { try { const value = JSON.parse(text); return Object(value) === value ? Object.keys(value).length : 1 } catch { return 'unreadable' } }
       const texts = Object.entries(old.values).map(([key, text]) => {
         const now = localStorage.getItem(key)
-        return key + ' ' + count(text) + (now === text ? ' same' : now === null ? ' NOT HERE' : ' now ' + count(now))
+        return key + ' ' + count(text) + (now === text ? ' same' : now === null ? (/\\.v\\d+$/.test(key) ? ' NOT HERE' : ' left out, no text the page keeps') : ' now ' + count(now))
       })
       const { sources } = await focusControls.getCalendarLinks()
       const all = [...sources.map(({ snapshot }) => snapshot), await focusControls.getSubscription(), await focusControls.getTickTick()]
