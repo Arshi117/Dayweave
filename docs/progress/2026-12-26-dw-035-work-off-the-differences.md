@@ -42,7 +42,7 @@ The recommendation is the same for all eight: keep what the app does. Accepted o
 ## Done
 
 - **Panel:** the to-dos scroll from 222 px on, all lists on a low screen; the rule is `listsThatScroll`. Overdue to-dos
-  begin with the latest, and those of one day keep the order of their list, as in S-02.14 and S-02.18. Before, the oldest
+  begin with the latest, and those of one day keep the order of their list, as in S-02.06 and S-02.18. Before, the oldest
   was on top and a day was sorted by name; this also decides which one is shown big.
 - **Taskbar text:** its button and its window are as wide as the words. Before, the empty rest took presses meant for the
   taskbar.
