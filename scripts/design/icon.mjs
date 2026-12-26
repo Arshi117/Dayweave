@@ -1,10 +1,13 @@
 /**
  * Run in the mocks' page: the icon drawn there against the pixels the app gives to Windows, both on
  * the taskbar's colour. `id`: the picture. Edges are smoothed in two ways, so one pixel may differ
- * by a part; a line that is elsewhere, thinner or of another colour differs by more.
+ * by a part; a line that is elsewhere, thinner or of another colour differs by more. The mock is drawn
+ * large and averaged down: at 24 pixels the browser draws a part of a circle as a few straight lines,
+ * up to a third of a pixel inside of it.
  */
 export async function compareIcon({ id, pixels, size }) {
-  const picture = document.querySelector(`[data-check="${id}"]`).closest('figure'),
+  const large = 8,
+    picture = document.querySelector(`[data-check="${id}"]`).closest('figure'),
     drawn = picture.querySelector('svg.tico'),
     copy = drawn.cloneNode(true),
     shapes = [...drawn.querySelectorAll('*')]
@@ -22,24 +25,35 @@ export async function compareIcon({ id, pixels, size }) {
       shape.style.setProperty(name, style.getPropertyValue(name))
   })
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-  copy.setAttribute('width', size)
-  copy.setAttribute('height', size)
+  copy.setAttribute('width', size * large)
+  copy.setAttribute('height', size * large)
   copy.removeAttribute('class')
   const image = new Image()
   image.src = 'data:image/svg+xml,' + encodeURIComponent(copy.outerHTML)
   await image.decode()
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }),
-    pen = canvas.getContext('2d'),
+  const pen = Object.assign(document.createElement('canvas'), {
+      width: size * large,
+      height: size * large
+    }).getContext('2d'),
     ground = getComputedStyle(document.documentElement).getPropertyValue('--task')
-  const draw = what => {
+  const draw = (what, times = 1) => {
+    const side = size * times
     pen.fillStyle = ground
-    pen.fillRect(0, 0, size, size)
+    pen.fillRect(0, 0, side, side)
     what()
-    return [...pen.getImageData(0, 0, size, size).data]
+    const { data } = pen.getImageData(0, 0, side, side),
+      sums = new Array(size * size * 4).fill(0)
+    for (let i = 0; i < data.length; i++) {
+      const pixel = i >> 2,
+        x = Math.floor((pixel % side) / times),
+        y = Math.floor(pixel / side / times)
+      sums[(y * size + x) * 4 + (i % 4)] += data[i] / times ** 2
+    }
+    return sums
   }
   const own = Object.assign(document.createElement('canvas'), { width: size, height: size })
   own.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels), size), 0, 0)
-  const [mock, app] = [draw(() => pen.drawImage(image, 0, 0)), draw(() => pen.drawImage(own, 0, 0))]
+  const [mock, app] = [draw(() => pen.drawImage(image, 0, 0), large), draw(() => pen.drawImage(own, 0, 0))]
   let far = 0,
     most = 0,
     ink = 0

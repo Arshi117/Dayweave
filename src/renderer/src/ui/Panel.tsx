@@ -29,6 +29,8 @@ export interface PanelProps {
   busy: boolean
   /** The task whose completion could not be stored. */
   failed: string
+  /** Just completed: the ring closes around a check. */
+  closing: readonly string[]
   maxHeight: number
   onSize: (height: number) => void
   onWeek: () => void
@@ -78,15 +80,16 @@ const Where = ({ text, children }: { text: ReactNode; children?: ReactNode }) =>
 function Now({
   item,
   failed,
+  closing,
   onDone,
   onExtend
-}: { item: Running; failed: boolean } & Pick<PanelProps, 'onDone' | 'onExtend'>) {
+}: { item: Running; failed: boolean; closing: boolean } & Pick<PanelProps, 'onDone' | 'onExtend'>) {
   const { event, end, extended, progress } = item,
     colour = colourOf(event),
     percent = Math.round(progress * 100)
   return (
-    <div className="nowb" data-glide={'now:' + event.id}>
-      <Lead colour={colour} glyph={<Hands minute={minuteOf(event.start)} />} ring={progress}>
+    <div className={'nowb' + (closing ? ' closing' : '')} data-glide={'now:' + event.id}>
+      <Lead colour={colour} glyph={closing ? G.check : <Hands minute={minuteOf(event.start)} />} ring={progress}>
         {event.title}
       </Lead>
       <div className={'run ' + colour}>
@@ -153,6 +156,7 @@ function Job({
   task,
   now,
   failed,
+  closing,
   onDone,
   onPick,
   onSchedule,
@@ -161,6 +165,7 @@ function Job({
   task: ImportedTask
   now: number
   failed: boolean
+  closing: boolean
   onDone: () => void
   onPick: () => void
   onSchedule: () => void
@@ -176,7 +181,7 @@ function Job({
   }
   return (
     <div
-      className="row job"
+      className={'row job' + (closing ? ' closing' : '')}
       data-glide={'task:' + task.id}
       tabIndex={0}
       role="group"
@@ -189,9 +194,10 @@ function Job({
         className={'mk todo' + (failed ? ' failed' : '')}
         name={(failed ? '没存上，再试一次 ' : '完成 ') + task.title}
         tip={failed ? '没存上，再试一次' : '完成'}
+        ring={closing ? 0 : undefined}
         onClick={onDone}
       >
-        {failed ? G.again : G.todo}
+        {failed ? G.again : closing ? G.check : G.todo}
       </Ctl>
       <b className="ell">{task.title}</b>
       <span className={'t due' + (late ? ' late' : '')}>{due}</span>
@@ -243,12 +249,20 @@ export function Panel(props: PanelProps) {
   useGlide(ref, props.open)
 
   const top: ReactNode[] = plan.running.map(item => (
-    <Now key={item.event.id} item={item} failed={props.failed === item.event.id} onDone={onDone} onExtend={onExtend} />
+    <Now
+      key={item.event.id}
+      item={item}
+      failed={props.failed === item.event.id}
+      closing={props.closing.includes(item.event.id)}
+      onDone={onDone}
+      onExtend={onExtend}
+    />
   ))
   const block = plan.running.length ? 'nowb' : 'lone'
   if (plan.lead?.kind === 'task') {
     const { task, picked } = plan.lead,
-      { text, clock } = dueLabel(task, now)
+      { text, clock } = dueLabel(task, now),
+      closing = props.closing.includes(task.id)
     const unpick = picked
       ? {
           role: 'button',
@@ -263,8 +277,12 @@ export function Panel(props: PanelProps) {
         }
       : {}
     top.push(
-      <div className={block + (picked ? ' picked' : '')} key={task.id} data-glide={'task:' + task.id}>
-        <Lead colour="todo" glyph={G.todo} {...unpick}>
+      <div
+        className={block + (picked ? ' picked' : '') + (closing ? ' closing' : '')}
+        key={task.id}
+        data-glide={'task:' + task.id}
+      >
+        <Lead colour="todo" glyph={closing ? G.check : G.todo} ring={closing ? 0 : undefined} {...unpick}>
           {task.title}
         </Lead>
         <Where
@@ -331,6 +349,7 @@ export function Panel(props: PanelProps) {
                 task={task}
                 now={now}
                 failed={props.failed === task.id}
+                closing={props.closing.includes(task.id)}
                 onDone={() => onDone({ kind: 'task', id: task.id }, true)}
                 onPick={() => onPick(task.id)}
                 onSchedule={() => props.onSchedule(task)}

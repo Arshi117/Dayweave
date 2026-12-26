@@ -77,7 +77,8 @@ export function world(mock, options = {}) {
             kind: 'block',
             startTime: clock(s),
             endTime: clock(e),
-            completed: false
+            completed: false,
+            ...(place && { location: place })
           })
         else
           events.push({
@@ -256,6 +257,47 @@ const not = reason => ({ reason })
 const SCREEN = 'only the real screen shows it: check_shell'
 const EMPTY_WEEK = [[], [], [], [], [], [], []]
 
+/**
+ * Where a still picture goes against what the design says in words or does in its working part, the
+ * picture is put right before it is compared (`mend`), each time with the words. These run in the
+ * mocks' page and use its own drawing. Never for a wish of the app: the record of DW-035 lists them.
+ */
+/* global hands, ghost */
+const byItsTime = box => {
+  // DW-027 plan, "The mark": an event shows a small clock with its hands at the start time. The
+  // picture draws nine o'clock beside every time.
+  for (const row of box.querySelectorAll('.list .row')) {
+    const [, hour, minute] = /(\d\d):(\d\d)/.exec(row.querySelector('.under').textContent)
+    row.querySelector('.disc g').innerHTML = hands(hour * 60 + Number(minute))
+  }
+}
+const byTheSizes = box => {
+  // Sizes: 圆环线宽 1.4. It is 1.4 on the working taskbar too; here a rule for the signs beside it (1.3) wins.
+  for (const icon of box.closest('figure').querySelectorAll('.tico')) icon.style.strokeWidth = '1.4px'
+}
+const latestFirst = box => {
+  // The working part sorts what is running by `b.s - a.s`, and S-02.03 shows the same: 14:30 is above 14:00.
+  const [, second, third] = box.querySelectorAll('.nowb')
+  second.before(third)
+}
+const besideTheEvent = box => {
+  // Motion: a popup slides out of the place that was pressed; the working part: `box(at, d, e.s, …)`.
+  box.querySelector('.pop').style.top = 94 + parseFloat(box.querySelector('.ev.sel').style.top) + 'px'
+}
+const whereItOpened = box => {
+  // P-13: choosing another day leaves the form where it is, and it opened beside today. The working
+  // part draws every new event faintly at its time: `m.id || … ? '' : ghost(…, 'own', '', 'faint')`.
+  const pop = box.querySelector('.pop'),
+    wide = (770 - 52) / 7,
+    at = (day, minute) => ({ x: 38 + wide * day, y: 94 + ((minute - 480) / 840) * 504, cw: wide })
+  pop.style.left = parseFloat(pop.style.left) - wide + 'px'
+  pop.insertAdjacentHTML('beforebegin', ghost(at, 3, 900, 34, 'own', '', 'faint'))
+}
+const toDrag = box => {
+  // Actions: an own event is dragged as it is; the working part: `#live .ev[data-own] { cursor: grab }`.
+  for (const own of box.querySelectorAll('.ev[data-own]')) own.style.cursor = 'grab'
+}
+
 export function states(mock) {
   const { WEEK: days, NEXT, TODO, LONG, ALLDAY } = mock
   const full = { google: {}, file: {} }
@@ -331,6 +373,7 @@ export function states(mock) {
     (list[name] = {
       parts: [],
       icon: true,
+      mend: byTheSizes,
       world: () => world(mock, options),
       go: app => app.until('the icon', 'Boolean(window.checks.status)'),
       ...more
@@ -415,7 +458,11 @@ export function states(mock) {
   panel('S-02.13', { none: true, answers: { getGoogle: 'never' } })
   panel('S-02.15', { at: 1260, todo: TODO.slice(3) })
   const guitar = { s: 870, e: 990, title: '吉他社排练', place: '活动中心' }
-  panel('S-02.16', { at: 912, weeks: { 0: days.map((day, index) => (index === 2 ? [...day, guitar] : day)) } })
+  panel(
+    'S-02.16',
+    { at: 912, weeks: { 0: days.map((day, index) => (index === 2 ? [...day, guitar] : day)) } },
+    { mend: latestFirst }
+  )
   panel('S-02.17', {
     ...nothing,
     todo: [
@@ -435,7 +482,7 @@ export function states(mock) {
 
   // S-03 the week
   const both = { 0: days, 1: NEXT }
-  week('S-03.01', {})
+  week('S-03.01', {}, undefined, { mend: toDrag })
   week('S-03.02', { weeks: both, allDay: { 1: ALLDAY[0] } }, undefined, {}, 1)
   week('S-03.03', {}, undefined, {}, 4)
   week(
@@ -495,15 +542,22 @@ export function states(mock) {
   week('S-03.16', {}, move('英语角', 5, 840), { pointer: true })
   week('S-03.17', {}, stretch('英语角', 5, 750), { pointer: true })
   week('S-03.18', {}, async app => app.click(await slot(app, 1, 750), 'right'))
-  week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'))
+  week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'), {
+    mend: besideTheEvent
+  })
   week('S-03.21', { weeks: both, allDay: { 1: ALLDAY[0] } }, app => app.click('.ad .ev'), {}, 1)
   week('S-03.22', { allDay: { 0: ALLDAY[1] } }, app => app.click('.ad .ev'))
-  week('S-03.23', { todo: TODO }, async app => {
-    await app.hover('.job | 英语演讲稿第二版')
-    await app.click('.job .ctl | 给 英语演讲稿第二版 排时间')
-    await app.click('.d7 >> 3')
-    await fill(app, { start: '15:00', end: '16:00' })
-  })
+  week(
+    'S-03.23',
+    { todo: TODO },
+    async app => {
+      await app.hover('.job | 英语演讲稿第二版')
+      await app.click('.job .ctl | 给 英语演讲稿第二版 排时间')
+      await app.click('.d7 >> 3')
+      await fill(app, { start: '15:00', end: '16:00' })
+    },
+    { mend: whereItOpened }
+  )
   week('S-03.25', {}, async app => {
     await tap(app, 4, 840)
     await fill(app, { start: '16:00', end: '17:00' })
@@ -577,8 +631,11 @@ export function states(mock) {
     warnings: [],
     error: ''
   })
-  sources('S-04.10', { answers: { previewCalendarFile: looked('考试安排.ics', 6, 2, exams(mock, 6)) } }, app =>
-    chooseFile(app, '考试安排.ics', 'text/calendar', ICS)
+  sources(
+    'S-04.10',
+    { answers: { previewCalendarFile: looked('考试安排.ics', 6, 2, exams(mock, 6)) } },
+    app => chooseFile(app, '考试安排.ics', 'text/calendar', ICS),
+    { mend: byItsTime }
   )
   sources('S-04.11', { ...full, storage: { 'dayweave.calendar.hidden-sources.v1': [FILE] } })
   sources('S-04.13', full, async app => {
@@ -651,7 +708,7 @@ export function states(mock) {
       await app.until('the plan of the term', `document.querySelector('.conn')?.offsetHeight > 0`)
       await app.fit()
     },
-    { parts: ['.conn'] }
+    { parts: ['.conn'], mend: byItsTime }
   )
   sources('S-04.26', {
     school: { importWarnings: ['这个链接不带课程名称。请在学校日历里改成共享“全部详情”，再复制一次'] }

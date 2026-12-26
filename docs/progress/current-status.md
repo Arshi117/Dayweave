@@ -36,8 +36,8 @@ Updated: 2026-12-26 (DW-035)
 - DW-034 (step 4 of ADR 0008) is done on branch `dw-034-carry-over`, on top of DW-033, not pushed: the first start of the
   Tauri app takes over what the owner added in the Electron app; accepted 2026-12-26.
 - DW-035 (step 5 of ADR 0008) is built on branch `dw-035-work-off-the-differences`, on top of DW-034, not pushed. Of 322
-  differences 30 are left, all where the mocks disagree with themselves: eight questions (C-01 to C-08) in its record
-  wait for the owner, who also compares app and mocks. Next: step 6.
+  differences none is left and none is accepted: where the mocks disagree with themselves, the written documents decided
+  (C-01 to C-08 in its record). The owner still compares app and mocks. Next: step 6.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

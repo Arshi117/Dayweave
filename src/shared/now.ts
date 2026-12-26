@@ -38,6 +38,10 @@ export interface PlanInput {
   now: number
 }
 
+/** What is done, without those that are still drawn as open while their ring closes. */
+export const settled = (done: Record<string, number>, closing: readonly string[]): Record<string, number> =>
+  closing.length ? Object.fromEntries(Object.entries(done).filter(([id]) => !closing.includes(id))) : done
+
 /** The overdue ones begin with yesterday's. Tasks of one day without an hour stay in their list's order. */
 export function openTasks(
   tasks: readonly ImportedTask[],

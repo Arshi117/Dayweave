@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dueLabel, iconState, iconTip, moreTime, nowText, openTasks, planAt } from '../src/shared/now.ts'
+import { dueLabel, iconState, iconTip, moreTime, nowText, openTasks, planAt, settled } from '../src/shared/now.ts'
 import { extraFromStorage } from '../src/shared/extra-time.ts'
 
 // Wednesday 23 December 2026.
@@ -167,4 +167,11 @@ test('extra time from the old session counts until the new key exists; damaged d
   assert.deepEqual(extraFromStorage({}, old, 1000), {})
   assert.deepEqual(extraFromStorage({ a: 5, b: 'x', c: 200_000_000 }, null, 200_000_000), { c: 200_000_000 })
   assert.deepEqual(extraFromStorage([1], null, 1), {})
+})
+test('what was just completed stays where it is until its ring is closed', () => {
+  const done = { a: 1, b: 2 },
+    tasks = [task('a', '2026-12-23'), task('b', '2026-12-23')]
+  assert.deepEqual(settled(done, []), done)
+  assert.deepEqual(ids(openTasks(tasks, settled(done, ['b']), '2026-12-23')), ['b'])
+  assert.deepEqual(ids(openTasks(tasks, settled(done, []), '2026-12-23')), [])
 })

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { connectionRows } from '../../shared/connection-rows'
 import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
-import { iconState, iconTip, moreTime, nowText, planAt, type NowText } from '../../shared/now'
+import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
 import { draftError, ownAllDay, ownIdOf, withDraft, withoutEvent, withTimed } from '../../shared/own-events'
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
 import { viewOf, type Surroundings } from '../../shared/view'
@@ -35,6 +35,8 @@ import { calm, useChildWindow, useLeaving, useNow, useSize, useTips } from './ui
 
 const HINT = 'icon'
 const LIT_MS = 1600
+/** As long as `.closing` in app.css: the ring closes, then the item goes to 已完成. */
+const CLOSE_MS = 240
 const NOWHERE: Surroundings = {
   panelMax: 700,
   sheetMax: { width: 1010, height: 700 },
@@ -92,6 +94,8 @@ export function App() {
   const [panelHeight, setPanelHeight] = useState(0)
   const [sheetSize, setSheetSize] = useState({ kind: '', width: 0, height: 0 })
   const [failed, setFailed] = useState('')
+  /** Stored as done already; only the drawing waits until the ring is closed. */
+  const [closing, setClosing] = useState<readonly string[]>([])
   const [lit, setLit] = useState('')
   const [drag, setDrag] = useState<{
     ghost: Ghost | null
@@ -112,7 +116,9 @@ export function App() {
   const { active } = sources
   const events = [...planner.events, ...active.events],
     tasks = active.tasks ?? []
-  const plan = planAt({ ...planner, events, tasks, now })
+  const completedEvents = settled(planner.completedEvents, closing),
+    completedTasks = settled(planner.completedTasks, closing)
+  const plan = planAt({ ...planner, completedEvents, completedTasks, events, tasks, now })
   const rows = connectionRows({ ...sources, links: sources.links.sources }, planner.names)
   const problem = rows.some(row => row.error || row.reconnect),
     busy = !sources.loaded || rows.some(row => row.refreshing && !row.lastSynced)
@@ -121,27 +127,27 @@ export function App() {
   const sheet = screen.kind === 'open' ? screen.sheet : null,
     week = sheet?.kind === 'week' ? sheet : null,
     popup = week?.popup ?? null
-  const live = useRef({ week, popup, drag, screen })
-  live.current = { week, popup, drag, screen }
+  const live = useRef({ week, popup, drag, screen, planner })
+  live.current = { week, popup, drag, screen, planner }
 
   const finished: Finished[] = [
     ...events
-      .filter(event => planner.completedEvents[event.id])
+      .filter(event => completedEvents[event.id])
       .map(event => ({
         kind: 'event' as const,
         id: event.id,
         title: event.title,
         colour: event.source === 'local' ? ('own' as const) : ('school' as const),
-        at: planner.completedEvents[event.id]
+        at: completedEvents[event.id]
       })),
     ...tasks
-      .filter(task => planner.completedTasks[task.id])
+      .filter(task => completedTasks[task.id])
       .map(task => ({
         kind: 'task' as const,
         id: task.id,
         title: task.title,
         colour: 'todo' as const,
-        at: planner.completedTasks[task.id]
+        at: completedTasks[task.id]
       }))
   ].sort((a, b) => b.at - a.at)
   const donePage = screen.kind === 'open' && screen.page === 'done'
@@ -179,9 +185,12 @@ export function App() {
     }
   }, [api, glass, panelRoot, sheetWindow, textWindow])
 
+  /** Whether the last way in was a key: then the focus shows where Tab goes on from. */
+  const byKey = useRef(false)
   useEffect(
     () =>
       api.onPress(press => {
+        byKey.current = press === 'toggle' || press === 'toggle-week'
         if (press === 'icon' || press === 'toggle') act({ type: 'press', opener: 'icon' })
         else if (press === 'icon-twice') act({ type: 'show-week', start: weekStart() })
         else if (press === 'toggle-week') act({ type: 'toggle-week', start: weekStart() })
@@ -236,8 +245,24 @@ export function App() {
       })
     }
   }, [popupKey, sheetRoot])
+  // Opened: the first button by key, the panel itself by mouse. What was beside it closed: the button it came from.
+  const stood = useRef({ open: false, sheetKind })
   useEffect(() => {
-    if (open && !sheetKind) panelRoot?.querySelector<HTMLElement>('.panel')?.focus({ preventScroll: true })
+    const before = stood.current
+    stood.current = { open, sheetKind }
+    const panel = panelRoot?.querySelector<HTMLElement>('.panel')
+    if (!panel || !open) return
+    const opener = { week: 1, sources: 2, hint: 0 }[before.sheetKind ?? 'hint']
+    const target = !before.open
+      ? byKey.current
+        ? panel.querySelector('button')
+        : panel
+      : sheetKind || (panel !== document.activeElement && panel.contains(document.activeElement))
+        ? null
+        : opener
+          ? panel.querySelector<HTMLElement>(`.foot .ctl:nth-child(${opener})`)
+          : panel
+    target?.focus({ preventScroll: true })
   }, [open, sheetKind, panelRoot])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -473,9 +498,17 @@ export function App() {
   }
 
   const done = (item: Pick<Finished, 'kind' | 'id'>, on: boolean) => {
+    if (closing.includes(item.id)) return
     const saved = item.kind === 'task' ? planner.completeTask(item.id, on) : planner.completeEvent(item.id, on)
     setFailed(saved ? '' : item.id)
-    if (saved && item.id === planner.picked) planner.pick(null)
+    if (!saved) return
+    const moved = () => {
+      setClosing(ids => ids.filter(id => id !== item.id))
+      if (item.id === live.current.planner.picked) live.current.planner.pick(null)
+    }
+    if (!on || calm()) return moved()
+    setClosing(ids => [...ids, item.id])
+    setTimeout(moved, CLOSE_MS)
   }
   const sized = (width: number, height: number) => setSheetSize({ kind: sheet?.kind ?? '', width, height })
   const chip = (view: Window) => {
@@ -564,6 +597,7 @@ export function App() {
         problem={problem || trouble !== ''}
         busy={busy}
         failed={failed}
+        closing={closing}
         maxHeight={most.panelMax}
         onSize={setPanelHeight}
         onWeek={() => act({ type: 'toggle-week', start: weekStart() })}

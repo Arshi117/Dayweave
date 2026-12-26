@@ -300,6 +300,15 @@ i {
   stroke-linecap: round;
   transition: stroke-dasharray 0.3s linear;
 }
+/* Completed: the ring closes around a check, then the item goes to 已完成 (CLOSE_MS in App.tsx). */
+.closing .arc {
+  animation: closing 0.24s var(--ease) forwards;
+}
+@keyframes closing {
+  to {
+    stroke-dasharray: 100 100;
+  }
+}
 .mk {
   flex: none;
   color: var(--k, var(--m));
@@ -1551,7 +1560,7 @@ button.ev.own {
 
 /* In the taskbar: the colour of the clock beside it. */
 .is-text {
-  color: #1b1f24;
+  color: #22272d;
 }
 .is-text #root {
   height: 100vh;
@@ -1565,7 +1574,7 @@ button.ev.own {
   height: 100%;
   padding: 0 8px;
   border-radius: 5px;
-  color: #1b1f24;
+  color: #22272d;
   background: #00000001;
   font-size: 12px;
   line-height: 16px;
@@ -1575,7 +1584,7 @@ button.ev.own {
   max-width: 240px;
 }
 .tbt.tdark {
-  color: #f3f5f8;
+  color: #e6e9ec;
 }
 .tbt b {
   font-size: 13px;

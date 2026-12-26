@@ -16,3 +16,10 @@ test('local schedules ignore completed, deadline-only and malformed entries, whi
   assert.equal(new Date(entries[0].end).getDate(), 25)
   assert.equal(localFocusEvents({}).length, 0)
 })
+test('an own event that has a place keeps it; anything but words is no place', () => {
+  const base = { id: 'a', title: '小组讨论', kind: 'block', date: '2026-12-23', startTime: '15:00', endTime: '16:00' }
+  const places = [{ location: '图书馆' }, {}, { location: '' }, { location: 7 }].map(
+    more => localFocusEvents([{ ...base, ...more }])[0].location
+  )
+  assert.deepEqual(places, ['图书馆', undefined, undefined, undefined])
+})
