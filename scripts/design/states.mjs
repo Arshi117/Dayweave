@@ -161,6 +161,7 @@ export function world(mock, options = {}) {
       'dayweave.entries.v1': none ? [] : entries,
       'dayweave.all-day.v1': whole,
       'dayweave.hints.seen.v1': { icon: true },
+      'dayweave.sources.order.v1': [SCHOOL, 'google', FILE, 'microsoft'],
       'dayweave.tasks.completed.v1': Object.fromEntries(
         done.map((item, index) => ['task-' + item[0], now - (index + 1) * MINUTE])
       ),

@@ -116,7 +116,8 @@ test('odd and even weeks are retained and ambiguous or absent times require revi
   missing[2].items = missing[2].items.filter(item => item.str !== '20:55')
   const review = recognizePdfTimetable(missing)
   assert.equal(review.courses.find(course => course.title === '跨页晚课').endTime, '')
-  assert.ok(review.warnings.some(warning => warning.includes('节次时间不完整')))
+  // The empty field itself asks for it: 补上.
+  assert.ok(!review.warnings.some(warning => warning.includes('跨页晚课')))
   const unsupported = recognizePdfTimetable([
     { width: 600, height: 800, items: [run('课程说明里提到(1-2节)2-17周', 30, 50)] }
   ])

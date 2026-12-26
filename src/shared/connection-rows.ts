@@ -92,3 +92,23 @@ export function connectionRows(states: ConnectionStates, names: SourceNames): Co
     })
   return rows
 }
+
+export interface Contents {
+  events: number
+  tasks: number
+}
+const counted = ({ events, tasks }: Contents) =>
+  [events ? events + ' 项日程' : '', tasks ? tasks + ' 条待办' : ''].filter(Boolean).join('和 ')
+/** What goes with a source that is removed. */
+export const removalNote = (has: Contents): string =>
+  counted(has) ? `里面的 ${counted(has)}${has.tasks ? '也会消失' : '也会从周历上消失'}` : '里面的安排也会从周历上消失'
+/** The new file against what the source holds now. */
+export function exchangeNote(next: Contents, now: Contents): string {
+  // The noun is not said twice.
+  const same = next.events && now.events && !next.tasks && !now.tasks
+  return (
+    (counted(next) ? '新文件有 ' + counted(next) : '新文件是空的') +
+    '，' +
+    (counted(now) ? '原来有 ' + (same ? now.events + ' 项' : counted(now)) : '原来是空的')
+  )
+}

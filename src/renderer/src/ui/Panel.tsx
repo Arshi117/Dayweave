@@ -1,8 +1,9 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import type { FocusEvent } from '../../../shared/focus'
 import type { ImportedTask } from '../../../shared/imports'
 import { clockAt, minuteOf } from '../../../shared/days'
 import { dueLabel, startDay, type Later, type Plan, type Running } from '../../../shared/now'
+import { listsThatScroll } from '../../../shared/panel-place'
 import { timesLabel } from '../../../shared/week'
 import { Ctl, G, Go, Hands, Mark, Title, type Colour } from './glyphs'
 import { useGlide, useSize } from './windows'
@@ -201,6 +202,38 @@ function Job({
   )
 }
 
+/** How high the rows of a list are together, whether it scrolls or not. */
+function rowsHeight(list: Element | null | undefined) {
+  const first = list?.firstElementChild as HTMLElement | null | undefined,
+    last = list?.lastElementChild as HTMLElement | null | undefined
+  return first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : 0
+}
+/** The lists under what goes on now. The to-dos scroll when there are many, all of them on a low screen. */
+function Lists({ maxHeight, events, tasks }: { maxHeight: number; events?: ReactNode; tasks: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [scrolls, setScrolls] = useState<ReturnType<typeof listsThatScroll>>('none')
+  useLayoutEffect(() => {
+    const lists = ref.current!,
+      before = lists.previousElementSibling as HTMLElement | null,
+      foot = lists.parentElement!.querySelector<HTMLElement>('.foot')
+    setScrolls(
+      listsThatScroll({
+        above: before ? before.offsetTop + before.offsetHeight : 16,
+        events: rowsHeight(lists.querySelector('.events')),
+        tasks: rowsHeight(lists.querySelector('.tasks')),
+        below: 12 + (foot ? foot.offsetHeight + 18 : 0),
+        most: maxHeight
+      })
+    )
+  })
+  return (
+    <div ref={ref} className={'lists' + (scrolls === 'all' ? ' scroll low' : '')}>
+      {events && <div className="list events">{events}</div>}
+      {tasks && <div className={'list tasks' + (scrolls === 'tasks' ? ' scroll' : '')}>{tasks}</div>}
+    </div>
+  )
+}
+
 export function Panel(props: PanelProps) {
   const { plan, now, onDone, onPick, onExtend } = props
   const ref = useRef<HTMLElement>(null)
@@ -212,6 +245,7 @@ export function Panel(props: PanelProps) {
   const top: ReactNode[] = plan.running.map(item => (
     <Now key={item.event.id} item={item} failed={props.failed === item.event.id} onDone={onDone} onExtend={onExtend} />
   ))
+  const block = plan.running.length ? 'nowb' : 'lone'
   if (plan.lead?.kind === 'task') {
     const { task, picked } = plan.lead,
       { text, clock } = dueLabel(task, now)
@@ -229,7 +263,7 @@ export function Panel(props: PanelProps) {
         }
       : {}
     top.push(
-      <div className={'nowb' + (picked ? ' picked' : '')} key={task.id} data-glide={'task:' + task.id}>
+      <div className={block + (picked ? ' picked' : '')} key={task.id} data-glide={'task:' + task.id}>
         <Lead colour="todo" glyph={G.todo} {...unpick}>
           {task.title}
         </Lead>
@@ -253,7 +287,7 @@ export function Panel(props: PanelProps) {
   } else if (plan.lead) {
     const { event } = plan.lead
     top.push(
-      <div className="nowb" key={event.id} data-glide={'later:' + event.id}>
+      <div className={block} key={event.id} data-glide={'later:' + event.id}>
         <Lead colour={colourOf(event)} glyph={<Hands minute={minuteOf(event.start)} />}>
           {event.title}
         </Lead>
@@ -275,44 +309,48 @@ export function Panel(props: PanelProps) {
   }
 
   const lists = (
-    <>
-      {plan.later.length > 0 && (
-        <div className="list">
-          {plan.later.map(item => (
-            <Row
-              key={item.event.id}
-              item={item}
-              open={openRow === item.event.id}
-              onOpen={() => setOpenRow(openRow === item.event.id ? '' : item.event.id)}
-            />
-          ))}
-        </div>
-      )}
-      {(plan.tasks.length > 0 || props.finished.length > 0) && (
-        <div className="list">
-          {plan.tasks.map(task => (
-            <Job
-              key={task.id}
-              task={task}
-              now={now}
-              failed={props.failed === task.id}
-              onDone={() => onDone({ kind: 'task', id: task.id }, true)}
-              onPick={() => onPick(task.id)}
-              onSchedule={() => props.onSchedule(task)}
-              onDrag={event => props.onDragTask(event, task)}
-            />
-          ))}
-          {props.finished.length > 0 && (
-            <button type="button" className="row fin" data-glide="fin" onClick={() => props.onPage('done')}>
-              <Mark colour="">{G.check}</Mark>
-              <b>已完成</b>
-              <span className="t due">{props.finished.length}</span>
-            </button>
-          )}
-        </div>
-      )}
-    </>
+    <Lists
+      maxHeight={props.maxHeight}
+      events={
+        plan.later.length > 0 &&
+        plan.later.map(item => (
+          <Row
+            key={item.event.id}
+            item={item}
+            open={openRow === item.event.id}
+            onOpen={() => setOpenRow(openRow === item.event.id ? '' : item.event.id)}
+          />
+        ))
+      }
+      tasks={
+        (plan.tasks.length > 0 || props.finished.length > 0) && (
+          <>
+            {plan.tasks.map(task => (
+              <Job
+                key={task.id}
+                task={task}
+                now={now}
+                failed={props.failed === task.id}
+                onDone={() => onDone({ kind: 'task', id: task.id }, true)}
+                onPick={() => onPick(task.id)}
+                onSchedule={() => props.onSchedule(task)}
+                onDrag={event => props.onDragTask(event, task)}
+              />
+            ))}
+            {props.finished.length > 0 && (
+              <button type="button" className="row fin" data-glide="fin" onClick={() => props.onPage('done')}>
+                <Mark colour="">{G.check}</Mark>
+                <b>已完成</b>
+                <span className="t due">{props.finished.length}</span>
+              </button>
+            )}
+          </>
+        )
+      }
+    />
   )
+  // The words 正在读取 say it already.
+  const turning = props.busy && !props.problem && (top.length > 0 || props.empty !== 'reading')
   const hasLists = plan.later.length + plan.tasks.length + props.finished.length > 0
 
   const content =
@@ -324,19 +362,18 @@ export function Panel(props: PanelProps) {
           </Ctl>
           <h4>已完成</h4>
         </div>
-        <div className="scroll">
-          <div className="list">
-            {props.finished.map(item => (
-              <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
-                <Mark colour={item.colour}>{G.check}</Mark>
-                <b className="ell">{item.title}</b>
-                <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
-                  {G.back}
-                </Ctl>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Lists
+          maxHeight={props.maxHeight}
+          tasks={props.finished.map(item => (
+            <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
+              <Mark colour={item.colour}>{G.check}</Mark>
+              <b className="ell">{item.title}</b>
+              <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
+                {G.back}
+              </Ctl>
+            </div>
+          ))}
+        />
       </>
     ) : (
       <>
@@ -365,7 +402,7 @@ export function Panel(props: PanelProps) {
             <Mark colour="">{G.free}</Mark>
           </div>
         )}
-        {hasLists && <div className="scroll">{lists}</div>}
+        {hasLists && lists}
         <div className="foot" data-glide="foot">
           <Ctl name="周历" aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
             {G.cal}
@@ -374,7 +411,7 @@ export function Panel(props: PanelProps) {
             name={props.problem ? '日历设置，有日历没更新' : props.busy ? '日历设置，正在读取' : '日历设置'}
             aria-pressed={props.sheet === 'sources'}
             data-dot={props.problem ? '' : undefined}
-            data-busy={props.busy && !props.problem ? '' : undefined}
+            data-busy={turning ? '' : undefined}
             onClick={props.onSources}
           >
             {G.set}
@@ -402,7 +439,7 @@ export function Panel(props: PanelProps) {
       }}
       onPointerLeave={() => setNear(false)}
       onPointerDown={event => {
-        if (!event.button && !(event.target as Element).closest('button, input, .job, .scroll, [role=button]'))
+        if (!event.button && !(event.target as Element).closest('button, input, .job, .lists, [role=button]'))
           props.onMove(event)
       }}
     >

@@ -5,6 +5,7 @@ import { EXTRA_KEY } from './extra-time'
 import { FOCUS_STORAGE_KEYS } from './focus-storage'
 import { ALL_DAY_KEY } from './own-events'
 import { SOURCE_NAMES_KEY } from './source-names'
+import { SOURCE_ORDER_KEY } from './source-order'
 import { HIDDEN_SOURCES_KEY } from './source-visibility'
 
 /** Written together with what came, so it is there exactly when that is. */
@@ -22,6 +23,7 @@ export const CARRIED: Readonly<Record<string, 'join' | 'new'>> = {
   'dayweave.hints.seen.v1': 'join',
   [FOCUS_STORAGE_KEYS.session]: 'new',
   [FOCUS_STORAGE_KEYS.selectedTask]: 'new',
+  [SOURCE_ORDER_KEY]: 'new',
   'dayweave.words.v1': 'new'
 }
 

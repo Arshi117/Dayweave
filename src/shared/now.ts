@@ -38,14 +38,21 @@ export interface PlanInput {
   now: number
 }
 
-export function openTasks(tasks: readonly ImportedTask[], completed: Record<string, number>): ImportedTask[] {
+/** The overdue ones begin with yesterday's. Tasks of one day without an hour stay in their list's order. */
+export function openTasks(
+  tasks: readonly ImportedTask[],
+  completed: Record<string, number>,
+  today: string
+): ImportedTask[] {
+  const kind = ({ dueDate }: ImportedTask) => (!dueDate ? 2 : dueDate < today ? 0 : 1),
+    day = (task: ImportedTask) => task.dueDate ?? ''
   return tasks
     .filter(task => !completed[task.id])
     .sort(
       (a, b) =>
-        String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')) ||
-        (a.dueAt || 0) - (b.dueAt || 0) ||
-        a.title.localeCompare(b.title)
+        kind(a) - kind(b) ||
+        (kind(a) === 0 ? day(b).localeCompare(day(a)) : day(a).localeCompare(day(b))) ||
+        (a.dueAt || 0) - (b.dueAt || 0)
     )
 }
 
@@ -53,7 +60,7 @@ export function openTasks(tasks: readonly ImportedTask[], completed: Record<stri
  * What is going on, and what comes next. Events become current at their start and leave at
  * their end by themselves (P-04); an all-day event has no hours, so it is never "now". With
  * nothing running: the picked task, the next event today, a task due today, tomorrow's first
- * event, the oldest overdue task, the next dated one, an undated one, then a later event.
+ * event, the first overdue task, the next dated one, an undated one, then a later event.
  */
 export function planAt({ events, tasks, completedEvents, completedTasks, extended, picked, now }: PlanInput): Plan {
   const today = dayKey(now),
@@ -80,7 +87,7 @@ export function planAt({ events, tasks, completedEvents, completedTasks, extende
     }))
   const coming = timed.filter(event => event.start > now),
     todays = coming.filter(event => dayKey(event.start) === today)
-  const open = openTasks(tasks, completedTasks),
+  const open = openTasks(tasks, completedTasks, today),
     chosen = open.find(task => task.id === picked)
   let lead: Lead | null = chosen ? { kind: 'task', task: chosen, picked: true } : null
   if (!lead && !running.length) {

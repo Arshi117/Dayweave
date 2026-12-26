@@ -15,6 +15,8 @@ export interface FocusControls {
   oneWindow?: boolean
   setView: (view: View) => void
   setStatus: (status: Status) => void
+  /** How wide the text in the taskbar would like to be; its window is no wider. */
+  sizeText?: (width: number) => void
   /** The main process follows the pointer itself from `start` to `end`. */
   dragPanel: (phase: 'start' | 'move' | 'end') => void
   nudgePanel: (dx: number, dy: number) => void

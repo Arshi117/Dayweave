@@ -39,4 +39,5 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | built; one miss accepted for now, not merged |
 | DW-032 | 2026-12-25 | Check the app against the mocks (ADR 0008 step 2) | dw-032-verify-design | 2026-12-25-dw-032-verify-design.md | done, not merged |
 | DW-033 | 2026-12-26 | Sources and storage in Rust (ADR 0008 step 3) | dw-033-sources-in-rust | 2026-12-26-dw-033-sources-in-rust.md | done, not merged |
-| DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | built, waits for the owner, not merged |
+| DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | done, not merged |
+| DW-035 | 2026-12-26 | Make the app match the mocks (ADR 0008 step 5) | dw-035-work-off-the-differences | 2026-12-26-dw-035-work-off-the-differences.md | built, waits for the owner |

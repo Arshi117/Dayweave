@@ -239,10 +239,8 @@ async function look(name, browser) {
     if (state.page === 'text')
       await page.until('its place', 'Boolean(window.checks.place)').then(() => page.textWindow())
     await state.go(page)
-    if (!state.pointer && state.page !== 'text' && state.parts.length) {
-      const { left, top } = await page.where('.panel')
-      await page.hover({ x: Math.max(1, left - 5), y: Math.max(1, top - 5) })
-    }
+    // The corner of the window lies outside of panel and sheet, and inside at every size.
+    if (!state.pointer && state.page !== 'text' && state.parts.length) await page.hover({ x: 1, y: 1 })
     if (state.page !== 'text') await page.fit()
     await system(name, state, page, screen)
     for (const { name: look, dark, solid } of LOOKS) {
@@ -373,6 +371,11 @@ async function working(browser) {
         await page.until('the page', `Boolean(document.querySelector('.panel .foot') && window.checks.status)`)
         await page.run("window.checks.press('toggle-week')")
         await page.until('the week', `document.querySelector('.beside .week .day')?.offsetHeight > 0`)
+        // On a busy computer the two open a little later, and that is not what the first press sets in motion.
+        await page.until(
+          'the two to open',
+          `['panel', 'beside'].every(name => window.moved.some(one => one.effect.target.classList.contains(name)))`
+        )
       } else {
         await page.go(server.address + '/mocks/index.html')
         await page.run(

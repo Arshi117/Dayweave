@@ -264,7 +264,7 @@ runCheck(
 
     // Removal asks first, and 留着 keeps it.
     await click('移除 工作安排')
-    await saw('也会消失')
+    await saw('消失')
     await click('留着')
     assert.equal((await saved()).sources.length, 3)
     await click('移除 工作安排')

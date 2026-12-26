@@ -102,15 +102,28 @@ test('what stands on top is not in the lists as well', () => {
   const now = plan(at(12), { events: [event('a', at(14), at(15)), event('b', at(16), at(17))] })
   assert.deepEqual(ids(now.later), ['b'])
 })
-test('open tasks: overdue first, then by date and hour, undated last', () => {
+test('open tasks: overdue first and the latest of them on top, then by date and hour, undated last', () => {
   const tasks = [
     task('undated'),
     task('late-hour', '2026-12-25', { dueAt: 2 }),
     task('early-hour', '2026-12-25', { dueAt: 1 }),
     task('done', '2026-12-20'),
-    task('overdue', '2026-12-21')
+    task('monday', '2026-12-21'),
+    task('yesterday', '2026-12-22'),
+    task('today', '2026-12-23')
   ]
-  assert.deepEqual(ids(openTasks(tasks, { done: 1 })), ['overdue', 'early-hour', 'late-hour', 'undated'])
+  assert.deepEqual(ids(openTasks(tasks, { done: 1 }, '2026-12-23')), [
+    'yesterday',
+    'monday',
+    'today',
+    'early-hour',
+    'late-hour',
+    'undated'
+  ])
+})
+test('tasks of one day stay in the order of their list', () => {
+  const tasks = [task('b', '2026-12-23', { title: 'b' }), task('a', '2026-12-23', { title: 'a' })]
+  assert.deepEqual(ids(openTasks(tasks, {}, '2026-12-23')), ['b', 'a'])
 })
 test('a due day never gets an invented hour', () => {
   assert.deepEqual(dueLabel(task('a', '2026-12-23'), at(12)), { text: '今天', clock: '', late: false })

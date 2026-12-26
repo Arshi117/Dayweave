@@ -7,7 +7,9 @@ import {
   readPanelSettings,
   settle,
   WEEK_SIZE,
-  writePanelSettings
+  writePanelSettings,
+  listsThatScroll,
+  HINT_GAP
 } from '../src/shared/panel-place.ts'
 
 const area = { x: 0, y: 0, width: 1707, height: 912 },
@@ -83,4 +85,23 @@ test('from the strip only a week size the user had changed comes along, never it
   })
   assert.deepEqual(fromStripSettings({ calendarWidth: 1000, calendarHeight: 700 }).week, { width: 1000, height: 700 })
   assert.deepEqual(fromStripSettings(null).week, WEEK_SIZE)
+})
+test('the hint of the first start stands further from the panel than the week', () => {
+  const { panel, sheet } = placeWindows({
+    area: { x: 0, y: 0, width: 1707, height: 923 },
+    panel: { width: 300, height: 400 },
+    sheet: { width: 324, height: 64 },
+    gap: HINT_GAP,
+    opener: 'icon',
+    moved: null
+  })
+  assert.equal(panel.x - sheet.x - sheet.width, 18)
+})
+test('only the to-dos scroll when there are many, and every list on a low screen', () => {
+  const heights = { above: 120, events: 80, tasks: 200, below: 60, most: 900 }
+  assert.equal(listsThatScroll(heights), 'none')
+  assert.equal(listsThatScroll({ ...heights, tasks: 400 }), 'tasks')
+  assert.equal(listsThatScroll({ ...heights, tasks: 400, most: 400 }), 'all')
+  assert.equal(listsThatScroll({ ...heights, most: 400 }), 'all')
+  assert.equal(listsThatScroll({ ...heights, events: 0, most: 400 }), 'none')
 })

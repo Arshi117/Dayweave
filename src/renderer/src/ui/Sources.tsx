@@ -10,17 +10,22 @@ import {
   type SetStateAction
 } from 'react'
 import type { CalendarFilePreview } from '../../../shared/calendar-files'
-import { connectionRows, type ConnectionRow } from '../../../shared/connection-rows'
-import { clockAt, dayKey, minuteOf, monthDay } from '../../../shared/days'
+import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '../../../shared/connection-rows'
+import { clockAt, dayKey, daysBetween, minuteOf, monthDay } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
 import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
+import { inOrder, orderAfter, SOURCE_ORDER_KEY, sourceOrderFromStorage } from '../../../shared/source-order'
+import { readStored, writeStored } from '../storage'
 import type { Planner } from '../usePlanner'
 import type { useSources } from '../useSources'
 import { Ctl, G, Hands, Mark } from './glyphs'
 
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
-const MAX_LINKS = 10
+const MAX_SOURCES = 10
+/** More than this many sources or calendars are folded: the first ones, and how many there are besides. */
+const FOLDED = 5
+const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= FOLDED ? all : all.slice(0, FOLDED - 1))
 const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
 const FAILED = '没有完成，请再试一次'
 
@@ -30,7 +35,7 @@ type Doing =
   | { kind: 'idle' }
   | { kind: 'link' }
   | { kind: 'way'; way: Way }
-  | { kind: 'look'; preview: CalendarFilePreview; replaceId?: string }
+  | { kind: 'look'; preview: CalendarFilePreview; replaceId?: string; weeks?: number }
 type Sources = ReturnType<typeof useSources>
 
 export function age(stamp: number | null, now: number): string {
@@ -74,10 +79,28 @@ export function SourcesSheet({
   const [failed, setFailed] = useState<{ id: string; text: string } | null>(null)
   const [busy, setBusy] = useState('')
   const [lit, setLit] = useState('')
+  const [order, setOrder] = useState(() => sourceOrderFromStorage(readStored<unknown>(SOURCE_ORDER_KEY, [])))
+  /** A link that was just added stays on top, where it was read, as long as this sheet is open. */
+  const [newest, setNewest] = useState('')
+  /** Lists shown to their end: `sources`, or the id of an account. */
+  const [unfolded, setUnfolded] = useState<string[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
   const replacing = useRef<string | undefined>(undefined)
   const request = useRef(0)
-  const rows = connectionRows({ google, feed, ticktick, microsoft, links: links.sources }, planner.names)
+  const rows = inOrder(
+    connectionRows({ google, feed, ticktick, microsoft, links: links.sources }, planner.names),
+    order,
+    newest
+  )
+  const ids = rows.map(row => row.id).join('\n')
+  useEffect(() => {
+    // Nothing read may also mean that reading failed.
+    if (!sources.loaded || !ids) return
+    const next = orderAfter(order, ids.split('\n'))
+    if (next.join('\n') === order.join('\n')) return
+    setOrder(next)
+    writeStored(SOURCE_ORDER_KEY, next)
+  }, [sources.loaded, ids, order])
   const wide = pdf !== null && doing.kind !== 'look'
   useEffect(
     () => () => {
@@ -160,7 +183,10 @@ export function SourcesSheet({
         if (result.pdf) {
           const bytes = Uint8Array.from(atob(result.pdf.base64), character => character.charCodeAt(0))
           setPdf({ file: new File([bytes], result.pdf.name, { type: 'application/pdf' }) })
-        } else if (result.addedId) setLit(result.addedId)
+        } else if (result.addedId) {
+          setNewest(result.addedId)
+          setLit(result.addedId)
+        }
       }
     } catch {
       setBad(FAILED)
@@ -174,14 +200,14 @@ export function SourcesSheet({
     if (replaceId) setFailed({ id: replaceId, text })
     else setWrong({ way: 'file', text })
   }
-  async function preview(name: string, text: string, replaceId?: string) {
+  async function preview(name: string, text: string, replaceId?: string, weeks?: number) {
     if (!api) return ''
     const current = ++request.current
     try {
       const result = await api.previewCalendarFile(name, text, replaceId)
       if (current !== request.current) return ''
       if (!result || result.error) return result?.error || FAILED
-      setDoing({ kind: 'look', preview: result, replaceId })
+      setDoing({ kind: 'look', preview: result, replaceId, weeks })
       return ''
     } catch {
       return current === request.current ? FAILED : ''
@@ -281,19 +307,25 @@ export function SourcesSheet({
     setRemoving('')
     planner.show(row.id, true)
   }
-  const again = (row: ConnectionRow) =>
-    api &&
-    act(row.id, () =>
-      row.id === 'google'
-        ? api.refreshGoogle().then(keep(sources.setGoogle))
-        : row.id === 'microsoft'
-          ? api.refreshMicrosoft().then(keep(sources.setMicrosoft))
-          : row.id === 'legacy'
-            ? api.refreshSubscription().then(keep(sources.setFeed))
-            : row.id === 'ticktick'
-              ? api.refreshTickTick().then(keep(sources.setTickTick))
-              : api.refreshCalendarLink(row.id).then(keep(sources.setLinks))
-    )
+  const refresh = ({ id }: ConnectionRow): Promise<{ error: string }> =>
+    id === 'google'
+      ? api!.refreshGoogle().then(keep(sources.setGoogle))
+      : id === 'microsoft'
+        ? api!.refreshMicrosoft().then(keep(sources.setMicrosoft))
+        : id === 'legacy'
+          ? api!.refreshSubscription().then(keep(sources.setFeed))
+          : id === 'ticktick'
+            ? api!.refreshTickTick().then(keep(sources.setTickTick))
+            : api!.refreshCalendarLink(id).then(keep(sources.setLinks))
+  const again = (row: ConnectionRow) => api && act(row.id, () => refresh(row))
+  async function allAgain() {
+    if (!api || busy) return
+    setBusy('all')
+    clear()
+    // What fails says so at its own source.
+    await Promise.allSettled(rows.filter(row => row.kind !== 'file').map(refresh))
+    setBusy('')
+  }
   function toggleCalendar(id: 'google' | 'microsoft', item: string) {
     const all: { id: string; selected: boolean }[] = id === 'google' ? google.calendars : microsoft.lists
     const chosen = all.filter(entry => entry.selected).map(entry => entry.id),
@@ -324,8 +356,6 @@ export function SourcesSheet({
           : ((state as { tasks?: unknown[] } | null | undefined)?.tasks?.length ?? 0)
     }
   }
-  const counted = ({ events, tasks }: { events: number; tasks: number }) =>
-    [events ? events + ' 项日程' : '', tasks ? tasks + ' 条待办' : ''].filter(Boolean).join('和 ') || '内容'
 
   function saveName() {
     if (!renaming) return
@@ -335,11 +365,12 @@ export function SourcesSheet({
     } else setFailed({ id: renaming.id, text: renaming.name.trim() ? '没存上，请再试一次' : '写个名称' })
   }
 
+  const offline = rows.length > 0 && !navigator.onLine
   const Row = (row: ConnectionRow) => {
     const { id, kind, name } = row
     const off = planner.hidden.includes(id),
-      problem = failed?.id === id ? failed.text : row.error,
-      late = Boolean(row.error) || Boolean(row.reconnect),
+      // Without a network one note at the top says it for all of them.
+      problem = failed?.id === id ? failed.text : offline ? '' : row.error,
       looking = doing.kind === 'look' && doing.replaceId === id ? doing.preview : null
     const choices =
       id === 'google'
@@ -347,6 +378,10 @@ export function SourcesSheet({
         : id === 'microsoft'
           ? microsoft.lists.map(item => ({ ...item, off: false }))
           : null
+    const reading = busy === id || row.refreshing,
+      unread = choices !== null && !choices.length && !reading && !row.reconnect && !problem,
+      late = Boolean(row.error) || Boolean(row.reconnect) || unread
+    const some = folded(choices ?? [], unfolded.includes(id))
     const keys = (event: KeyboardEvent) => {
       if (event.key === 'F2' && !renaming) {
         event.preventDefault()
@@ -388,11 +423,13 @@ export function SourcesSheet({
               <span className={'t soft' + (late ? ' late' : '')}>
                 {row.reconnect
                   ? '要重新登录'
-                  : busy === id || row.refreshing
+                  : reading
                     ? '正在读取'
                     : kind === 'file'
                       ? '文件'
-                      : age(row.lastSynced, now)}
+                      : unread
+                        ? '没读到'
+                        : age(row.lastSynced, now)}
               </span>
               <span className="acts5">
                 {kind === 'file' && (
@@ -423,21 +460,27 @@ export function SourcesSheet({
             </>
           )}
         </div>
-        {choices && !off && !row.reconnect && choices.length > 0 && (
+        {choices && some.length > 0 && !off && !row.reconnect && (offline || !row.error) && (
           <div className="cals">
-            {choices.map(item => (
+            {some.map(item => (
               <button
                 type="button"
                 key={item.id}
                 className="cal5"
                 aria-pressed={item.selected}
-                disabled={item.off || Boolean(busy)}
+                disabled={item.off}
+                aria-disabled={Boolean(busy) || undefined}
                 onClick={() => toggleCalendar(id as 'google' | 'microsoft', item.id)}
               >
                 {item.name}
                 {item.off ? '（只有忙闲）' : ''}
               </button>
             ))}
+            {some.length < choices.length && (
+              <button type="button" className="cal5" onClick={() => setUnfolded([...unfolded, id])}>
+                还有 {choices.length - some.length} 个
+              </button>
+            )}
           </div>
         )}
         {removing === id ? (
@@ -453,7 +496,7 @@ export function SourcesSheet({
               </>
             }
           >
-            里面的 {counted(countOf(id))}也会消失
+            {removalNote(countOf(id))}
           </Say>
         ) : looking ? (
           <Say
@@ -468,7 +511,7 @@ export function SourcesSheet({
               </>
             }
           >
-            新文件有 {counted({ events: looking.eventCount, tasks: looking.taskCount })}，原来有 {counted(countOf(id))}
+            {exchangeNote({ events: looking.eventCount, tasks: looking.taskCount }, countOf(id))}
           </Say>
         ) : row.reconnect ? (
           <Say
@@ -484,7 +527,11 @@ export function SourcesSheet({
               </button>
             }
           >
-            {row.lastSynced ? '先显示上次读到的安排' : '还没读到安排'}
+            {!row.lastSynced
+              ? '还没读到安排'
+              : daysBetween(dayKey(row.lastSynced), dayKey(now)) === 1
+                ? '先显示昨天读到的安排'
+                : '先显示上次读到的安排'}
           </Say>
         ) : problem ? (
           <Say
@@ -499,7 +546,7 @@ export function SourcesSheet({
           >
             {problem}
           </Say>
-        ) : choices && !choices.length && !row.refreshing ? (
+        ) : unread ? (
           <Say
             late
             action={
@@ -538,7 +585,7 @@ export function SourcesSheet({
           file={pdf.file}
           most={most}
           onCancel={leaveFile}
-          onPreview={(name, text) => preview(name, text, pdf.replaceId)}
+          onPreview={(name, text, weeks) => preview(name, text, pdf.replaceId, weeks)}
         />
       </Suspense>
     </div>
@@ -567,8 +614,12 @@ export function SourcesSheet({
       )}
     </div>
   )
-  const offline = rows.length > 0 && !navigator.onLine
   const look = doing.kind === 'look' && !doing.replaceId ? doing : null
+  const examples = look?.preview.examples.slice(0, 3) ?? [],
+    more = look && look.preview.eventCount + (look.weeks ? 0 : look.preview.taskCount) - examples.length
+  // One that needs something is never folded away.
+  const near = folded(rows, unfolded.includes('sources')),
+    shown = rows.filter(row => near.includes(row) || row.id === lit || row.reconnect || (row.error && !offline))
   const sheet = (
     <section
       className={'week conn' + (rows.length ? '' : ' solo')}
@@ -584,7 +635,18 @@ export function SourcesSheet({
         {(rows.length > 0 || doing.kind === 'link') && (
           <div className="conl">
             {trouble && <Say late>{trouble}</Say>}
-            {offline && <Say late>没有网络，先显示上次的内容</Say>}
+            {offline && (
+              <Say
+                late
+                action={
+                  <Ctl name="重试" onClick={() => void allAgain()}>
+                    {G.again}
+                  </Ctl>
+                }
+              >
+                没有网络，先显示上次的内容
+              </Say>
+            )}
             {doing.kind === 'link' && (
               <div className="con">
                 <div className="conh">
@@ -594,7 +656,12 @@ export function SourcesSheet({
                 </div>
               </div>
             )}
-            {rows.map(Row)}
+            {shown.map(Row)}
+            {shown.length < rows.length && (
+              <button type="button" className="rest" onClick={() => setUnfolded([...unfolded, 'sources'])}>
+                还有 {rows.length - shown.length} 个
+              </button>
+            )}
           </div>
         )}
         <div className="conr">
@@ -602,10 +669,19 @@ export function SourcesSheet({
             <>
               <h5>{look.preview.name}</h5>
               <p>
-                <b>{look.preview.eventCount}</b> 项日程，<b>{look.preview.taskCount}</b> 条待办
+                {look.weeks ? (
+                  <>
+                    <b>{look.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
+                  </>
+                ) : (
+                  <>
+                    <b>{look.preview.eventCount}</b> 项日程，
+                  </>
+                )}
+                <b>{look.preview.taskCount}</b> 条待办
               </p>
               <div className="list">
-                {look.preview.examples.slice(0, 3).map(event => (
+                {examples.map(event => (
                   <div className="row" key={event.id}>
                     <Mark colour="school">
                       <Hands minute={minuteOf(event.start)} />
@@ -618,8 +694,10 @@ export function SourcesSheet({
                     </b>
                   </div>
                 ))}
-                {look.preview.eventCount > Math.min(3, look.preview.examples.length) && (
-                  <p className="rest">还有 {look.preview.eventCount - Math.min(3, look.preview.examples.length)} 项</p>
+                {more! > 0 && (
+                  <p className="rest">
+                    还有 {more} {look.weeks ? '节' : '项'}
+                  </p>
                 )}
               </div>
               {look.preview.warnings.map(warning => (
@@ -647,10 +725,10 @@ export function SourcesSheet({
                 </button>
               </div>
             </>
-          ) : links.sources.length >= MAX_LINKS ? (
+          ) : rows.length >= MAX_SOURCES ? (
             <>
               <h5>添加</h5>
-              <p>最多 {MAX_LINKS} 个，先移除不用的</p>
+              <p>最多 {MAX_SOURCES} 个，先移除不用的</p>
             </>
           ) : (
             <>

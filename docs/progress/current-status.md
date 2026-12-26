@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-26 (DW-034)
+Updated: 2026-12-26 (DW-035)
 
 - `origin/master` has DW-001 to DW-026; DW-024 to DW-026 arrived with PR 4. The local
   `master` is six commits behind it. All public history was rewritten on 2026-12-22 (DW-022,
@@ -29,13 +29,15 @@ Updated: 2026-12-26 (DW-034)
   accepts that for now. The Electron checks that show windows are left out: the owner
   will not use Electron any more. Run them if an Electron version is ever released again.
 - DW-032 (step 2 of ADR 0008) is done on branch `dw-032-verify-design`, on top of DW-031, not pushed; accepted 2026-12-26.
-  `npm run verify:design` compares the app's page with the mocks and lists 322 differences; step 5 works them off. On the
+  `npm run verify:design` compares the app's page with the mocks and listed 322 differences. On the
   preview engine (Edge Beta 160) the list and the app are the same.
 - DW-033 (step 3 of ADR 0008) is done on branch `dw-033-sources-in-rust`, on top of DW-032, not pushed: links, files,
   Google, Microsoft To Do, storage and log in Rust; accepted 2026-12-26. Real accounts were not tried.
-- DW-034 (step 4 of ADR 0008) is built on branch `dw-034-carry-over`, on top of DW-033, not pushed: the first start of the
-  Tauri app takes over what the owner added in the Electron app. A copy of the owner's real folder was opened; the record
-  says what it showed. It waits for the owner. Next: step 5.
+- DW-034 (step 4 of ADR 0008) is done on branch `dw-034-carry-over`, on top of DW-033, not pushed: the first start of the
+  Tauri app takes over what the owner added in the Electron app; accepted 2026-12-26.
+- DW-035 (step 5 of ADR 0008) is built on branch `dw-035-work-off-the-differences`, on top of DW-034, not pushed. Of 322
+  differences 30 are left, all where the mocks disagree with themselves: eight questions (C-01 to C-08) in its record
+  wait for the owner, who also compares app and mocks. Next: step 6.
 - Pushed 2026-12-25 on branch `dw-030-exact-design-architecture`, DW-027 to DW-030 together; not merged. Their
   hashes changed that day, when the reference project was taken out of them.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

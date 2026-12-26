@@ -1,0 +1,63 @@
+DW-035, 2026-12-26, Windows 11, Edge and WebView2 159.
+
+== npm run check
+exit 0; tests 215, pass 215, fail 0
+
+== check_shell sources target/apart/release/dayweave.exe   (no window opens)
+ALL PASS
+
+== check_shell carry target/apart/release/dayweave.exe <made-up folder>   (no window opens)
+ALL PASS
+
+== check_shell rest target/apart/release/dayweave.exe
+closed for 60 s after 0 minutes, text off: 0.39 % of one core (limit 1)
+ALL PASS
+
+== node scripts/verify-design.mjs   (322 differences before this task)
+## .conn
+
+- path “大学英语期末1月12日14:00 / 数据结构与算法9月7日14:00”: shape: path M14 14L9.40 14.00M14 14L14.00 7.00 → path M14 14L17.98 11.70M14 14L14.00 7.00 [S-04.10 S-04.25]
+- path “大学英语期末1月12日14:00 / 数据结构与算法9月7日14:00”: place: 17.4, 15 → 22, 15 [S-04.10 S-04.25]
+- path “高等数学9月7日08:00”: shape: path M14 14L9.40 14.00M14 14L14.00 7.00 → path M14 14L10.02 16.30M14 14L14.00 7.00 [S-04.25]
+- path “高等数学9月7日08:00 / 概率论与数理统计9月7日10:00”: place: 17.4, 15 → 18, 15 [S-04.25]
+- path “概率论与数理统计9月7日10:00”: shape: path M14 14L9.40 14.00M14 14L14.00 7.00 → path M14 14L10.02 11.70M14 14L14.00 7.00 [S-04.25]
+
+## .panel
+
+- span “图书馆”: missing: “图书馆” at 16, 72.4, 39 × 17 → – [S-02.02 S-02.03 S-02.16]
+- .nowb “小组讨论”: order: 小组讨论, 概率论与数理统计习题课, 吉他社排练, 复习概率论第六章 → 小组讨论, 吉他社排练, 概率论与数理统计习题课, 复习概率论第六章 [S-02.16]
+- span “活动中心”: missing: “活动中心” at 16, 72.4, 52 × 17 → – [S-02.16]
+
+## .tbt
+
+- .ell “数据结构与算法 / 小组讨论 / 概率论与数理统计习题课”: colour: rgb(34, 39, 45) → rgb(27, 31, 36) [light + light, solid; S-01.01 S-01.02 S-01.03 S-01.04 S-01.05 S-01.06 S-01.09 S-01.11 S-01.14 S-01.15 S-01.17 S-01.18 S-01.19]
+- .ell “数据结构与算法 / 小组讨论 / 概率论与数理统计习题课”: colour: rgb(230, 233, 236) → rgb(243, 245, 248) [dark + dark, solid; S-01.01 S-01.02 S-01.03 S-01.04 S-01.05 S-01.06 S-01.09 S-01.11 S-01.14 S-01.15 S-01.17 S-01.18 S-01.19]
+- em “到 11:35 / 到 16:00 / 到 15:35”: colour: rgb(34, 39, 45) → rgb(27, 31, 36) [light + light, solid; S-01.01 S-01.02 S-01.03 S-01.04 S-01.05 S-01.06 S-01.11 S-01.14 S-01.17 S-01.18 S-01.19]
+- em “到 11:35 / 到 16:00 / 到 15:35”: colour: rgb(230, 233, 236) → rgb(243, 245, 248) [dark + dark, solid; S-01.01 S-01.02 S-01.03 S-01.04 S-01.05 S-01.06 S-01.11 S-01.14 S-01.17 S-01.18 S-01.19]
+- .tbt.hov “数据结构与算法到11:35”: background: color(srgb 0.133333 0.152941 0.176471 / 0.11) → color(srgb 0.105882 0.121569 0.141176 / 0.11) [light + light, solid; S-01.17]
+- .tbt.hov “数据结构与算法到11:35”: background: color(srgb 0.901961 0.913725 0.92549 / 0.11) → color(srgb 0.952941 0.960784 0.972549 / 0.11) [dark + dark, solid; S-01.17]
+- .tbt.foc “数据结构与算法到11:35”: outline: 2px solid rgb(34, 39, 45) -2px → 2px solid rgb(27, 31, 36) -2px [light + light, solid; S-01.18]
+- .tbt.foc “数据结构与算法到11:35”: outline: 2px solid rgb(230, 233, 236) -2px → 2px solid rgb(243, 245, 248) -2px [dark + dark, solid; S-01.18]
+- .tbt.act “数据结构与算法到11:35”: background: color(srgb 0.133333 0.152941 0.176471 / 0.07) → color(srgb 0.105882 0.121569 0.141176 / 0.07) [light + light, solid; S-01.19]
+- .tbt.act “数据结构与算法到11:35”: background: color(srgb 0.901961 0.913725 0.92549 / 0.07) → color(srgb 0.952941 0.960784 0.972549 / 0.07) [dark + dark, solid; S-01.19]
+
+## .week
+
+- .ev.own ev: cursor: pointer → grab [light + dark; S-03.01]
+- .pop: top: 202 → 310 [S-03.20]
+- .ev.own.new.faint: extra: – → background, shadow at 348.7, 346, 96.6 × 34 [S-03.23]
+- .pop: left: 454.3 → 351.7 [S-03.23]
+
+## the taskbar
+
+- the icon: pixels: 134 drawn → 2 differ by more than a quarter, at most 35 %; 108 % as heavy [light; S-01.22 S-01.25]
+- the icon: pixels: 134 drawn → 3 differ by more than a quarter, at most 33 %; 117 % as heavy [dark; S-01.22 S-01.25]
+- the icon: pixels: 166 drawn → 0 differ by more than a quarter, at most 15 %; 113 % as heavy [light; S-01.21]
+- the icon: pixels: 166 drawn → 0 differ by more than a quarter, at most 20 %; 123 % as heavy [dark; S-01.21]
+- the icon: pixels: 160 drawn → 1 differ by more than a quarter, at most 35 %; 104 % as heavy [light; S-01.23]
+- the icon: pixels: 160 drawn → 2 differ by more than a quarter, at most 33 %; 109 % as heavy [dark; S-01.23]
+- the icon: pixels: 144 drawn → 0 differ by more than a quarter, at most 14 %; 114 % as heavy [light; S-01.24]
+- the icon: pixels: 144 drawn → 0 differ by more than a quarter, at most 20 %; 123 % as heavy [dark; S-01.24]
+not compared (the menu is the system’s own): S-01.27
+not compared (only the real screen shows it: check_shell): S-01.29 S-01.30 S-01.31 S-01.32 S-01.33 S-01.34 S-01.35 S-01.36
+30 differences (192 places, 26 of 104 pictures), 0 accepted; engine 159.0.4402.78, WebView2 159.0.4402.78; 70 s

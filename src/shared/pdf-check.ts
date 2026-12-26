@@ -79,6 +79,10 @@ export function whyNot(rows: readonly CheckRow[], first: string, untimed: number
   return firstMondayIsWrong(first) ? '第 1 周的周一，写成 2026-09-07 这样' : ''
 }
 
+/** In how many weeks of the term there is a class. */
+export const weeksWithClasses = (rows: readonly CheckRow[]): number =>
+  new Set(rows.filter(row => !isBlank(row)).flatMap(row => teachingWeeks(row.weeks))).size
+
 /** For `timetableCalendar`, once `whyNot` has nothing to say. */
 export const coursesOf = (rows: readonly CheckRow[]): TimetableCourse[] =>
   rows

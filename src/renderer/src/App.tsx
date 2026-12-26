@@ -93,7 +93,12 @@ export function App() {
   const [sheetSize, setSheetSize] = useState({ kind: '', width: 0, height: 0 })
   const [failed, setFailed] = useState('')
   const [lit, setLit] = useState('')
-  const [drag, setDrag] = useState<{ ghost: Ghost | null; faint: string; held?: { title: string; at: DragPoint } }>()
+  const [drag, setDrag] = useState<{
+    ghost: Ghost | null
+    faint: string
+    pulled: string
+    held?: { title: string; at: DragPoint }
+  }>()
   const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
@@ -380,16 +385,23 @@ export function App() {
     colour: Ghost['colour'],
     slotAt: (at: { day: number; minute: number }) => Slot,
     drop: (slot: Slot, monday: string) => void,
-    more: { title?: string; faint?: string; tap?: () => void } = {}
+    /** `pulls`: whether this place only changes the end of `item`, or moves it. */
+    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void } = {}
   ) {
     let slot: Slot | null = null
-    const { title, faint = '', tap } = more
+    const { title, item = '', pulls, tap } = more
     followPointer(event, {
       start: () => act({ type: 'close-popup' }),
       move: at => {
         const place = under(at)
         slot = place && slotAt(place)
-        setDrag({ ghost: slot && { slot, colour }, faint, held: title === undefined ? undefined : { title, at } })
+        const pulled = slot !== null && Boolean(pulls?.(slot))
+        setDrag({
+          ghost: slot && { slot, colour, pulled },
+          faint: pulled ? '' : item,
+          pulled: pulled ? item : '',
+          held: title === undefined ? undefined : { title, at }
+        })
       },
       end: () => {
         const shown = live.current.week
@@ -413,7 +425,8 @@ export function App() {
   }
   function dragItem(event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) {
     const column = event.currentTarget.closest('.day')!.getBoundingClientRect(),
-      at = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES
+      at = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES,
+      short = Boolean(event.currentTarget.closest('.ev.short'))
     dragTo(
       event,
       'own',
@@ -426,7 +439,8 @@ export function App() {
         if (slot.day === item.day && slot.start === item.start && slot.end === item.end) return
         if (!put(slot, monday, { id: item.id })) setTrouble('没存上，请再试一次')
       },
-      { faint: item.key }
+      // A very short one shows no edge to pull: S-03.36.
+      { item: item.key, pulls: slot => edge && slot.day === item.day && !short }
     )
   }
   function draw(event: PointerEvent<HTMLElement>, day: number) {
@@ -471,7 +485,7 @@ export function App() {
       // Left of the pointer where the window ends on its right.
       <div
         className="held"
-        style={{ top: y + 16, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
+        style={{ top: y + 10, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
       >
         <Mark colour="todo">{G.todo}</Mark>
         <b>{drag.held.title}</b>
@@ -487,6 +501,7 @@ export function App() {
       now={now}
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
+      pulled={drag?.pulled ?? ''}
       lit={lit}
       unsaved={unsaved}
       side={sheetSide}
@@ -573,13 +588,14 @@ export function App() {
         onDragTask={dragTask}
         onMove={movePanel}
       />
-      {panelRoot && !(api.oneWindow && sheetContent) && chip(window)}
+      {/* Not inside the sheet where that is drawn by motion: its place would count from the sheet's corner. */}
+      {panelRoot && chip(window)}
       {sheetRoot &&
         beside &&
         createPortal(
           <div className={'beside' + (calm() ? '' : ' slides')} key={beside.kind} inert={!sheetContent}>
             {beside.content}
-            {sheetContent && chip(sheetRoot.ownerDocument.defaultView!)}
+            {sheetContent && !api.oneWindow && chip(sheetRoot.ownerDocument.defaultView!)}
           </div>,
           sheetRoot
         )}
@@ -595,6 +611,7 @@ export function App() {
               if (empty === 'first' && !open) act({ type: 'show-sources' })
             }}
             onMenu={api.quitMenu}
+            onSize={api.sizeText}
           />,
           textWindow
         )}
