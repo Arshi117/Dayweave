@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-wall="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW-037 待选方案</title>
+<link rel="stylesheet" href="../DW-027-mocks/mocks.css">
+<style>
+/* Options for the owner to choose from. Drawn with the parts of the final mocks; the mocks themselves are unchanged. */
+html { --cover: 86%; --sat: 1.6; }
+.bar label { cursor: pointer; }
+.bar input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bar .file { padding: 5px 12px; border-radius: 15px; background: var(--win); }
+.bar .file:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+main h3 { margin: 26px 0 10px; font-size: 16px; } main .idea { margin: 4px 0 14px; color: var(--pm); } main .stage { border-radius: 14px; overflow: hidden; }
+.fitted { transform-origin: 0 0; }
+.wide { width: 1054px; padding: 30px 32px; }
+/* The text colours that stay readable down to a cover of 78 % (docs/architecture/prototype/2026-12-27-clearer-glass.md). */
+.d4 { --m: #404856; --w: #8b1c12; --glass: color-mix(in srgb, #f5f7fb var(--cover), transparent); } [data-mode=dark] .d4 { --m: #ced2da; --w: #ffc3ba; --glass: color-mix(in srgb, #161922 var(--cover), transparent); }
+.school { --k: #2556be; } .own { --k: #09685e; } .todo { --k: #6847b6; } [data-mode=dark] .school { --k: #8ab9ff; } [data-mode=dark] .own { --k: #4fd0bd; } [data-mode=dark] .todo { --k: #c0aaff; }
+.d4 .panel, .d4 .week { -webkit-backdrop-filter: blur(30px) saturate(var(--sat)); backdrop-filter: blur(30px) saturate(var(--sat)); }
+
+/* Overlap A: two bars on one scale of time. */
+.d4 .lanes { position: relative; height: 46px; margin: 12px 16px 0; font-size: 13px; line-height: 18px; }
+.d4 .lanes b { position: absolute; font-weight: 500; } .d4 .lanes i { position: absolute; height: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--k); overflow: hidden; } .d4 .lanes i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0); background: var(--k); }
+.d4 .lanes s { position: absolute; top: -3px; bottom: -3px; border-radius: 4px; background: color-mix(in srgb, var(--t) 10%, transparent); }
+/* Overlap B: the next item stands on the bar of this one. */
+.d4 .onbar { position: relative; flex: 1; height: 22px; display: flex; align-items: center; } .d4 .onbar .prog { flex: 1; }
+.d4 .onbar .hatch { position: absolute; height: 7px; right: 0; border-radius: 0 4px 4px 0; background: repeating-linear-gradient(115deg, var(--k) 0 2.5px, transparent 2.5px 5px); }
+.d4 .onbar .mk { position: absolute; translate: -50% 0; border-radius: 50%; background: var(--opaque); } .d4 .onbar .mk .disc { width: 22px; height: 22px; }
+/* Overlap C: a piece of the week. */
+.d4 .slice { position: relative; height: 124px; margin: 12px 16px 0 54px; border-radius: 10px; background: var(--track); } .d4 .slice .ev { width: calc(50% - 1px); } .d4 .slice span { position: absolute; left: -38px; font-size: 12px; line-height: 14px; color: var(--m); translate: 0 -50%; } .d4 .slice .tick { left: -4px; }
+
+/* Settings: rows with the name on the left and the control on the right, after frun (idea only; nothing copied). */
+.d4 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--face); } .d4 .seg button { min-width: 84px; height: 26px; padding: 0 12px; border-radius: 7px; text-align: center; font-size: 13px; color: var(--t); } .d4 .seg [aria-pressed=true], .d4 .seg [aria-selected=true] { background: #fff; color: #131823; box-shadow: 0 1px 3px #0003; } [data-mode=dark] .d4 .seg [aria-pressed=true], [data-mode=dark] .d4 .seg [aria-selected=true] { background: #5b606c; color: #fff; }
+.d4 .srow { display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0 8px; padding: 0 10px; border-radius: 11px; } .d4 .srow:hover { background: var(--lit); } .d4 .srow > span:first-child { flex: 1; } .d4 .srow output { min-width: 40px; text-align: right; font-size: 12px; color: var(--m); }
+.d4 .srow input[type=range] { appearance: none; width: 168px; height: 28px; padding: 0; background: none; box-shadow: none !important; border-radius: 14px; } .d4 .srow input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--t) 28%, transparent); } .d4 .srow input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--t); }
+.d4 .pages { display: grid; } .d4 .pages > * { grid-area: 1 / 1; } .d4 .pages > [data-off] { visibility: hidden; }
+.d4 .rule { height: 1px; margin: 10px 18px 14px; background: color-mix(in srgb, var(--t) 14%, transparent); } .d4 .srow .sw i { display: block; } .d4 .srow .ctl:disabled { visibility: hidden; }
+</style>
+</head>
+<body>
+<header class="bar"><b>DW-037 待选方案</b><nav><a href="#over">重叠</a><a href="#set">设置</a><a href="#first">第一次打开</a></nav>
+<span class="tools"><label class="file">用我的壁纸看<input type="file" id="pic" accept="image/*"></label><button id="wall">换壁纸</button><button id="mode">深色</button></span></header>
+<main>
+<section class="dir" id="over"><h2>按了 +15，和下一项撞上</h2><p class="idea">三种都没有红字，也没有“重叠 10 分钟”这句话。</p><div class="stage"><div class="states tall" id="overs"></div></div></section>
+<section class="dir" id="set"><h2>设置</h2><p class="idea">面板下方只剩“周历”和“设置”两个图标。下面的开关和滑块是活的，拖动时整页的面板一起变。“用我的壁纸看”只在这一页里打开图片，不保存，也不上传。</p>
+<h3>A 分两页，和 frun 一样在右上角切换（推荐）</h3><div class="stage"><div class="fitted wide dw d4" id="setA"></div></div>
+<h3>B 不分页，全部放在一页</h3><div class="stage"><div class="fitted wide dw d4" id="setB"></div></div></section>
+<section class="dir" id="first"><h2>第一次打开</h2><p class="idea">小图标直接在任务栏上，面板自己打开，没有拖图标的提示。</p><div class="stage"><div class="fitted desk scene" style="height:330px" id="one"></div></div></section>
+</main>
+<script src="../DW-027-mocks/base.js"></script>
+<script src="../DW-027-mocks/screens.js"></script>
+<script src="../DW-027-mocks/states.js"></script>
+<script>
+const root = document.documentElement, $ = id => document.getElementById(id)
+// ---- overlap: 15:00 to 16:15 after +15, the next one from 16:05 ----
+const cur = ev('小组讨论'), stopAt = 975, at0 = 958, nx = { ...ev('复习概率论第六章'), s: 965, e: 1055 }
+const hits = `role="img" aria-label="${nx.title} 16:05 开始，和它重叠 10 分钟"`
+const head = lead('own', hands(cur.s), part({ s: cur.s, e: stopAt }, at0), cur.title), acts = where(cur.place, evActs(true)), jobsList = list(TODO.slice(1).map(t => job(t)))
+const px = t => 42 + ((t - cur.s) / (nx.e - cur.s)) * (268 - 42)
+const lanes2 = `<div class="lanes own" ${hits}><s style="left:${px(nx.s)}px;width:${px(stopAt) - px(nx.s)}px"></s><b style="left:0;top:1px">15:00</b><i style="left:${px(cur.s)}px;width:${px(stopAt) - px(cur.s)}px;top:6px;--p:${part({ s: cur.s, e: stopAt }, at0)}%"></i><b style="left:${px(stopAt) + 7}px;top:1px">16:15</b><b style="right:${268 - px(nx.s) + 7}px;top:25px">16:05</b><i style="left:${px(nx.s)}px;right:0;top:30px"></i></div>`
+const hitPart = (100 * (stopAt - nx.s)) / (stopAt - cur.s)
+const bar2 = `<div class="run own"><b>15:00</b><span class="onbar" ${hits}><i class="prog"><i style="width:${part({ s: cur.s, e: stopAt }, at0)}%"></i></i><i class="hatch" style="width:${hitPart}%"></i><i class="mk own" style="left:${100 - hitPart}%">${disc(hands(nx.s))}</i></span><b>16:15</b></div>`
+const yy = t => ((t - 895) / 165) * 124
+const piece = (e, end, left, on) => `<div class="ev own${on ? ' on' : ''}" style="top:${yy(e.s)}px;height:${yy(end) - yy(e.s) - 2}px;left:${left}%;--p:${on ? part({ s: e.s, e: end }, at0) : 0}%"><b class="cl" style="-webkit-line-clamp:2">${e.title}</b></div>`
+const slice = `<div class="slice" ${hits}>${[900, 960, 1020].map(t => `<span style="top:${yy(t)}px">${hm(t)}</span>`).join('')}${piece(cur, stopAt, 0, true)}${piece(nx, nx.e, 50)}<i class="tick" style="top:${yy(at0)}px"></i></div>`
+const figure = (name, html) => `<figure><div class="dw d4">${html}</div><figcaption>${name}</figcaption></figure>`
+$('overs').innerHTML = [
+  figure('现在的定稿', BACKS[1][1]()),
+  figure('<b>A</b> 两条时间条错开：叠在一起的那一段就是重叠（推荐）', back(`<div class="nowb">${head}${lanes2}${acts}</div>`, list([row(nx, at0)]), jobsList, foot())),
+  figure('<b>B</b> 下一项的小表站在这一条上：斜线是重叠的一段', back(`<div class="nowb">${head}${bar2}${acts}</div>`, list([row(nx, at0)]), jobsList, foot())),
+  figure('<b>C</b> 截一小块周历：两块并排，和周历里一样', back(`<div class="nowb">${head}${slice}${acts}</div>`, jobsList, foot()))
+].join('')
+
+// ---- settings ----
+const START = { clear: 64, tone: 40 }, V = { ...START, words: false, tab: 'look' }
+const seg = (name, items, attr, on, role = 'aria-pressed') => `<div class="seg" role="${role === 'aria-selected' ? 'tablist' : 'group'}" aria-label="${name}">${items.map(([v, t]) => `<button ${role === 'aria-selected' ? 'role="tab"' : ''} data-${attr}="${v}" ${role}="${v === on}">${t}</button>`).join('')}</div>`
+const slide = (name, key) => `<div class="srow"><span>${name}</span>${ctl('改回默认的' + name, G.back, `data-reset="${key}"`)}<output data-out="${key}"></output><input type="range" min="0" max="100" data-key="${key}" aria-label="${name}"></div>`
+const looks = () => `<div><div class="srow"><span>在任务栏显示文字</span><button class="sw" role="switch" data-sw="words" aria-checked="false" aria-label="在任务栏显示文字"><i></i></button></div><div class="srow"><span>主题</span>${seg('主题', [['light', '浅色'], ['dark', '深色']], 'to', root.dataset.mode)}</div>${slide('透明度', 'clear')}${slide('颜色浓淡', 'tone')}</div>`
+const srcs = `<div class="conns"><div class="conl">${all5().join('')}</div><div class="conr">${adding()}</div></div>`
+const sheet = (extra, body) => `<div class="pair">${back(nowIs(D, 642), rest(), list(TODO.map(t => job(t))), foot(false, { src: 1 }))}<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${extra}</span></div>${body}</div></div>`
+$('setA').innerHTML = sheet(seg('设置的两页', [['cal', '日历'], ['look', '外观']], 'tab', V.tab, 'aria-selected'), `<div class="pages"><div data-page5="cal">${srcs}</div><div data-page5="look">${looks()}</div></div>`)
+$('setB').innerHTML = sheet('', looks() + '<div class="rule"></div>' + srcs)
+$('one').innerHTML = taskbar({ on: 1 }) + `<div class="dw d4 corner">${BACKS[7][1]()}</div>`
+// Two buttons are left at the foot of the panel; the first picture above stays as it is today.
+for (const foot5 of [...document.querySelectorAll('.foot')].slice(1)) { foot5.querySelectorAll('[data-words], [data-look]').forEach(b => b.remove()); const b = foot5.lastElementChild; b.dataset.tip = '设置'; b.setAttribute('aria-label', '设置') }
+
+function draw() {
+  root.style.setProperty('--cover', 100 - 0.22 * V.clear + '%'); root.style.setProperty('--sat', 1 + 0.015 * V.tone)
+  for (const i of document.querySelectorAll('[data-key]')) i.value = V[i.dataset.key]
+  for (const o of document.querySelectorAll('[data-out]')) o.textContent = V[o.dataset.out] + '%'
+  for (const s of document.querySelectorAll('[data-sw]')) s.setAttribute('aria-checked', V[s.dataset.sw])
+  for (const b of document.querySelectorAll('[data-to]')) b.setAttribute('aria-pressed', b.dataset.to === root.dataset.mode)
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === V.tab)
+  for (const p of document.querySelectorAll('[data-page5]')) p.toggleAttribute('data-off', p.dataset.page5 !== V.tab)
+  for (const b of document.querySelectorAll('[data-reset]')) b.disabled = V[b.dataset.reset] === START[b.dataset.reset]
+  $('mode').textContent = root.dataset.mode === 'dark' ? '浅色' : '深色'
+}
+const look = to => { root.dataset.mode = to; root.dataset.wall = to === 'dark' ? 'dark' : 'bright'; draw() }
+document.addEventListener('input', e => { const k = e.target.dataset.key; if (k) { V[k] = +e.target.value; draw() } })
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.id === 'mode') look(root.dataset.mode === 'dark' ? 'light' : 'dark')
+  if (b.id === 'wall') { root.style.removeProperty('--wall4'); root.dataset.wall = root.dataset.wall === 'dark' ? 'bright' : 'dark' }
+  if (b.dataset.to) look(b.dataset.to)
+  if (b.dataset.tab) { V.tab = b.dataset.tab; draw() }
+  if (b.dataset.sw) { V[b.dataset.sw] = !V[b.dataset.sw]; draw() }
+  if (b.dataset.reset) { V[b.dataset.reset] = START[b.dataset.reset]; draw() }
+})
+// The picture stays in this page: nothing is saved or sent.
+$('pic').addEventListener('change', e => { const f = e.target.files[0]; if (f) root.style.setProperty('--wall4', `url("${URL.createObjectURL(f)}")`) })
+const fit = () => document.querySelectorAll('.fitted').forEach(d => { const w = d.classList.contains('desk') ? 1144 : 1054, k = Math.min(1, d.parentElement.clientWidth / w); d.style.width = w + 'px'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginBottom = d.offsetHeight * (k - 1) + 'px'; d.style.marginRight = w * (k - 1) + 'px' })
+addEventListener('resize', fit); const q = new URLSearchParams(location.search); if (q.get('mode') === 'dark') look('dark'); draw(); fit()
+</script>
+</body>
+</html>
