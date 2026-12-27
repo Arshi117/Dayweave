@@ -145,12 +145,13 @@ const go = `<i class="go">${svg('<path d="M10 7l5 5-5 5"/>')}</i>`
 const pick = (name, on, note = '') => `<button class="line sw" role="switch" aria-checked="${on}" ${note ? 'disabled' : ''}><span>${name}${note ? `<small>${note}</small>` : ''}</span><i></i></button>`
 const act5 = (name, of, g, extra = '') => ctl(name + ' ' + of, g, extra).replace(/data-tip="[^"]*"/, `data-tip="${name}"`)
 const paste = (o = {}) => `<div class="paste${o.bad ? ' bad' : ''}"><input type="${o.val ? 'password' : 'text'}" value="${o.val || ''}" placeholder="粘贴日历链接" aria-label="日历链接" ${o.busy ? 'disabled' : ''}>${o.busy ? '' : ctl('添加', G.plus)}</div>${o.bad ? `<p class="err" role="alert">${o.bad}</p>` : ''}`
-const WAYS = [['file', '导入文件', '.ics 或 PDF 课表'], ['web', 'Google 日历', '用浏览器登录'], ['check', 'Microsoft To Do', '用浏览器登录']]
-// Says without words that a file can be dropped here; the same sign stands on the sheet while a file is held over it.
-const box6 = `<span class="box6" role="img" aria-label="可以把文件拖进来">${svg('<rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke-dasharray="3.2 2.42"/><path d="M12 7.5v8.6M8.5 12.7l3.5 3.5 3.5-3.5"/>')}</span>`
-const adding = (o = {}) => `<h5>添加</h5>${paste(o)}<div class="list ways">${WAYS.map(([g, t, tip]) => (o.wait === t ? `<div class="row">${mk('', G[g])}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="row" data-tip="${tip}">${mk('', G[g])}<b>${t}</b>${g === 'file' ? box6 : ''}</button>`) + (o.no === t ? `<p class="err" role="alert">${o.say}</p>` : '')).join('')}</div>`
+const WAYS = [['web', 'Google 日历', '用浏览器登录'], ['check', 'Microsoft To Do', '用浏览器登录']]
+// The box to drop a file into; a press on it chooses one.
+const box6 = o => (o.wait === '导入文件' ? `<div class="box6 busy">${mk('', G.file)}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="box6" data-tip=".ics 或 PDF 课表">${mk('', G.file)}<b>导入文件</b></button>`) + no6(o, '导入文件')
+const no6 = (o, t) => (o.no === t ? `<p class="err" role="alert">${o.say}</p>` : '')
+const adding = (o = {}) => `<h5>添加</h5>${paste(o)}<div class="list ways">${WAYS.map(([g, t, tip]) => (o.wait === t ? `<div class="row">${mk('', G[g])}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="row" data-tip="${tip}">${mk('', G[g])}<b>${t}</b></button>`) + no6(o, t)).join('')}</div>${box6(o)}`
 // A file held over the panel, the week or 设置: all of it takes the file. `laid` puts this on the last sheet of a picture.
-const over6 = full => `<div class="over6${full ? ' full' : ''}" role="status">${full ? mk('', G.x) : box6}<b>${full ? '最多 10 个，先移除不用的' : '松手，先看一眼再导入'}</b></div>`
+const over6 = full => `<div class="over6${full ? ' full' : ''}" role="status">${mk('', G[full ? 'x' : 'file'])}<b>${full ? '最多 10 个，先移除不用的' : '松手，先看一眼再导入'}</b></div>`
 const deskfile = (name, more = '') => `<div class="deskf" ${more}><i></i><span>${name}</span></div>`
 const laid = (html, full) => html.replace(/<\/div>\s*$/, over6(full) + deskfile('考试安排.ics', 'style="left:58%;top:58%"') + '</div>')
 // What a file holds, before it is taken in: the first three, and all of it in place. A line without a name is the heading of a group.

@@ -51,7 +51,7 @@ function takeFile(name) {
   L.con = { wait: '导入文件', say: '正在读取' }; live()
   const c = L.con; setTimeout(() => { if (L.con !== c) return; L.con = L.srcs.some(s => s.name === name) ? { no: '导入文件', say: '这份文件已经导入过' } : FILES[name][2] ? { look: name } : { no: '导入文件', say: 'PDF 打不开，可能加了密码或超过 30 页' }; if (L.src) live() }, 900)
 }
-const toRow = () => root4().querySelector('.ways button')?.focus({ preventScroll: true })
+const toRow = () => root4().querySelector('button.box6')?.focus({ preventScroll: true })
 // A file is let go over the panel, the week or 设置: 设置 opens at 日历 and reads it.
 function laidDown(name, many) {
   if (L.srcs.length > 9) return; const was = L.src; Object.assign(L, { wk: null, sel: '', edit: null, menu: null, src: true, tab: 'cal', con: {} })

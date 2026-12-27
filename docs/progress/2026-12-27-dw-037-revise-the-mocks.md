@@ -181,9 +181,9 @@ Not checked: the app's own window and real glass (nothing is built yet), the own
 | Note | Answer |
 | --- | --- |
 | "我再次点击导入文件时取消不了" | A fault of the mocks: a second press opened the made-up file window again at once. Now it closes it. Esc and another page of the settings close it too, and the focus goes back to 导入文件 |
-| "居然不支持拖文件进来吗" | A file can be dropped on the panel, the week or any page of the settings: S-04.41, S-04.42. The settings open at 日历 and show what is in it; nothing is saved before 导入. The row says "或拖进来". With ten sources nothing is taken (S-04.43); other files and several at once get a reason. FL-12, ACT-19 |
+| "居然不支持拖文件进来吗" | A file can be dropped on the panel, the week or any page of the settings: S-04.41, S-04.42. The settings open at 日历 and show what is in it; nothing is saved before 导入. The box says so (tenth round). With ten sources nothing is taken (S-04.43); other files and several at once get a reason. FL-12, ACT-19 |
 
-The row's new words also change the pictures of all states with the column 添加. In the trial three made-up files lie on the desktop; a real
+The box also changes the pictures of all states with the column 添加. In the trial three made-up files lie on the desktop; a real
 file dropped there is not read, a made-up one stands in for it.
 
 Checked: 24 steps by script, a real file from outside among them, and the 55 of the sixth round again, no errors; contrast and text size again,
@@ -205,4 +205,11 @@ For the app (`proposed`, P-10; not tried):
 
 - "不要有或拖进来这句话", "要出现一个小方框图标告诉使用者可以拖进来": the words are gone. A small dashed box with an arrow stands on the row
   导入文件, and the same sign on the sheet while a file is held over it. Screen readers say 可以把文件拖进来.
+- Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
+
+## Tenth round, 2026-12-27
+
+- "我想要你画一个方框，让使用者知道可以拖文件进来": 导入文件 is now a dashed box, 84 high and as wide as the field for links, under the two accounts;
+  the small sign of the ninth round is gone. A press on it chooses a file, and a file can be dropped on it or anywhere on the sheet. 正在读取 and
+  the reason for a file that cannot be used stand in it and under it. Settings with few calendars are up to 58 higher.
 - Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
