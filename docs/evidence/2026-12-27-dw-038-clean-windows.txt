@@ -1,0 +1,65 @@
+DW-038 · the installer on clean computers of GitHub (Windows Server 2025, 10.0.26100), 2026-12-27
+scripts/check-installer.mjs, installer built there with --without-accounts, Rust 1.100.1 gnu
+
+== first run: the app drew its panel (seen in the pictures), but the check could not look into the page:
+== the engine takes no debugging port from the environment of a program that runs as administrator
+PASS new: the installer ends well
+PASS new: the app and its notices are there
+PASS new: the Start menu leads to it
+FAIL new: it starts and draws the panel: no panel
+PASS new: one copy runs
+PASS new: the log says it started
+PASS again: installs over itself while it runs
+PASS again: the Start menu leads to it
+FAIL again: it starts and draws the panel: no panel
+PASS again: one copy runs
+FAIL again: what was added is still there: null
+PASS removed: the uninstaller ends well
+PASS removed: the program is gone
+PASS removed: so are its shortcuts
+PASS removed: what the user made stays
+PASS old: 0.1.2 installs
+PASS old: an event is added in it
+PASS old: with a strange file in its folder the installer stops
+PASS old: and nothing was touched
+PASS update: installs while 0.1.2 runs
+PASS update: the app and its notices are there
+PASS update: 0.1.2 is gone
+PASS update: its data stays
+PASS update: the Start menu leads to it
+FAIL update: it starts and draws the panel: no panel
+PASS update: one copy runs
+FAIL update: the event came along: null
+5 FAILED
+
+== second run, same installer, port given by a policy instead
+PASS new: the installer ends well
+PASS new: the app and its notices are there
+PASS new: the Start menu leads to it
+PASS new: it starts and draws the panel
+PASS new: one copy runs
+PASS new: the log says it started
+PASS again: installs over itself while it runs
+PASS again: the Start menu leads to it
+PASS again: it starts and draws the panel
+PASS again: one copy runs
+PASS again: what was added is still there
+PASS removed: the uninstaller ends well
+PASS removed: the program is gone
+PASS removed: so are its shortcuts
+PASS removed: what the user made stays
+PASS old: 0.1.2 installs
+PASS old: an event is added in it
+PASS old: with a strange file in its folder the installer stops
+PASS old: and nothing was touched
+PASS update: installs while 0.1.2 runs
+PASS update: the app and its notices are there
+PASS update: 0.1.2 is gone
+PASS update: its data stays
+PASS update: the Start menu leads to it
+PASS update: it starts and draws the panel
+PASS update: one copy runs
+PASS update: the event came along
+{"event":"app.start","level":"info","time":"2026-12-27T15:22:45.670Z"}
+{"event":"old.carried","left":0,"level":"info","links":0,"time":"2026-12-27T15:22:45.674Z"}
+ALL PASS

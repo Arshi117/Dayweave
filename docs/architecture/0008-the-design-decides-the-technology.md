@@ -7,6 +7,8 @@ scope: Which technology draws the approved mocks exactly on Windows, what waits 
 topics: [technology, glass, windows, mac, motion, performance]
 ---
 
+> DW-038 (2026-12-27): step 6 is built: the installer is there, and what the table below lists for it is deleted; see its [record](../progress/2026-12-27-dw-038-windows-installer.md).
+
 # 0008 The design decides the technology
 
 Status: Accepted, 2026-12-25 (DW-030). The owner approved A-15 to A-21, and A-11, A-12 and A-14 of

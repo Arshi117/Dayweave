@@ -11,10 +11,10 @@ must stay green; a check that cannot pass yet is listed below, not added.
 | Docs | `npm run check:docs` | `AGENTS.md` ≤ 90 lines, thin `CLAUDE.md`, profile ≤ 60 lines with `verified:`, every progress record in `docs/progress/task-index.md`, ADR numbers unique and indexed, relative Markdown links resolve |
 | Doc frontmatter | `npm run check:docs` | Intent, product, ADR, experiment and progress documents start with the frontmatter in `docs/README.md` (Frontmatter): keys, type per folder, status per type, date, task in the index, supersedes targets, record heading; files in `FRONTMATTER_BASELINE` skipped |
 | Format | `npm run format:check` | Prettier style (`.prettierrc.json`); fix with `npm run format` |
-| Lint | `npm run lint` | ESLint correctness rules (`eslint.config.mjs`), incl. no `console.*` in `src/main/` |
+| Lint | `npm run lint` | ESLint correctness rules (`eslint.config.mjs`), incl. that only `src/tauri/` calls Tauri |
 | Types | `npm run typecheck` | `tsc --noEmit`, strict |
-| Tests | `npm test` | `node:test` suites in `tests/`, pure logic from `src/shared/` and `scripts/` |
-| Build | `npm run build` | electron-vite bundles main, preload and renderer |
+| Tests | `npm test` | `node:test` suites in `tests/`: pure logic from `src/shared/` and `scripts/`, and that page and Rust use the same messages |
+| Build | `npm run build` | Vite bundles the page of the app |
 
 ## Outside `npm run check`, and why
 
@@ -23,18 +23,14 @@ this computer. Ask the owner first, say how long it takes, and run them together
 
 | Check | Command | Why not in the gate | Run it when |
 | --- | --- | --- | --- |
-| Calendar imports UI | `npm run test:imports-ui` | Opens real Electron windows | Changing connections, imports or source names |
-| Renderer CSP | `npm run test:csp-ui` | Opens a real Electron window | Changing `src/shared/csp.ts`, the Vite config or loading remote content |
-| Windows of the app | `npm run test:windows-ui` | Shows the real panel and week for some seconds | Changing `src/main/panel-window.ts`, `src/shared/screen.ts`, `panel-place.ts`, dragging or keys |
-| Taskbar text | `npm run test:taskbar-ui` | Windows 11 only; stands in the real taskbar and shows a full-screen window for a moment | Changing `taskbar-text.ts`, `taskbar-reader.ts` or `src/shared/taskbar-text.ts` |
-| Tauri, Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
+| Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
 | App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Pictures that a written rule of the design overrules are put right first (`mend` in `scripts/design/states.mjs`, listed in the DW-035 record) | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
 | Same, on the next engine | `node scripts/verify-design.mjs --keep r.json`, then `--engine beta --against r.json` | Two minutes; needs Edge Beta on the computer; shows nothing. The second run also says what the new engine changes in the app itself | Before each release and about once a month |
-| Tauri, at rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
-| Tauri, sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
-| Tauri, carry-over | `check_shell carry <app> <a copy of the Electron folder>` | Half a minute; opens nothing; prints names and numbers only | Changing `src-tauri/src/old/` or `carry-over.ts` |
-| Tauri, window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
-| Mac smoke | `node scripts/run-macos-smoke.cjs` | macOS only; on Windows `EXPECTED_PLATFORM=win32` runs the same steps | Any Mac-facing change, plus `docs/MAC_TESTING.md` by hand |
+| At rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
+| Sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
+| Carry-over | `check_shell carry <app> <a copy of the Electron folder>` | Half a minute; opens nothing; prints names and numbers only | Changing `src-tauri/src/old/` or `carry-over.ts` |
+| Installer | `node scripts/check-installer.mjs --throwaway <new> [0.1.2]` | **Installs and removes Dayweave and its data**: only on a Windows that can be thrown away; it refuses where Dayweave was used | Changing `installer.nsh`, `tauri.conf.json` or `scripts/dist.mjs`, and before each release |
+| Window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 
 ## Not yet in the gate
 
@@ -51,9 +47,7 @@ this computer. Ask the owner first, say how long it takes, and run them together
 For `check_shell rest` on the next engine, set for that one command `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` to the
 folder with the version number in `Edge Beta\Application` and `WEBVIEW2_USER_DATA_FOLDER` to an empty folder.
 
-Report every check you did not run, with the reason. Electron verifiers use
-throwaway profiles in the temp folder; they never touch the installed app's data.
-`DAYWEAVE_SHOTS=<folder>` keeps pictures of what they saw.
+Report every check you did not run, with the reason.
 
 ## Evidence
 

@@ -1,5 +1,8 @@
 # 0005 Renderer Content-Security-Policy
 
+> DW-038 (2026-12-27): the policy stands; the plugin that writes it is in `vite.plugins.ts`, and Tauri's page adds the address of its own
+> messages. The page is no longer a `file://` one, and the Electron checks named below are gone.
+
 Status: Accepted, 2026-12-05 (DW-012)
 
 ## Context

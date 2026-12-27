@@ -15,7 +15,7 @@ Adding a valid feed creates an independent source, with up to ten additional fee
 3. Timed events appear in the week and the panel. Date-only events and supported VTODO items appear among the tasks in the panel.
 4. Drag a task onto the week, or choose 排时间 to open a new local event and review it. This does not edit the TickTick task.
 
-The feed must return an iCalendar document through HTTPS or webcal. Only items included by TickTick can be imported; an absent task cannot be reconstructed. Availability of the outgoing feed depends on the user's TickTick version/account. TickTick refresh runs every minute, subject to provider caching. A failed refresh retains the last successful cache. Feed addresses are encrypted with Windows secure storage and are not exposed back to the renderer.
+The feed must return an iCalendar document through HTTPS or webcal. Only items included by TickTick can be imported; an absent task cannot be reconstructed. Availability of the outgoing feed depends on the user's TickTick version/account. TickTick refresh runs every minute, subject to provider caching. A failed refresh retains the last successful cache. Feed addresses are encrypted by Windows for the signed-in user and never go back to the page.
 
 When no timed event is active, the panel leads with a task. Pressing another task puts it first without changing the source app. Task dates alone never imply a work duration or a progress ring.
 
@@ -23,13 +23,13 @@ Non-recurring date-only events, point deadlines, and incomplete VTODOs are shown
 
 ## Microsoft To Do: developer setup
 
-The application developer registers Dayweave once. A release should supply its own registered application ID so ordinary users only need to connect an account. It comes with the build (`build/desktop-clients.json`, see `RELEASING.md`) or from the `DAYWEAVE_MICROSOFT_CLIENT_ID` environment variable. The application ID is a public identifier, not a client secret.
+The application developer registers Dayweave once. A release should supply its own registered application ID so ordinary users only need to connect an account. It comes with the build (`build/desktop-clients.json`, see `RELEASING.md`). The application ID is a public identifier, not a client secret.
 
 1. Open [Microsoft Entra admin center](https://entra.microsoft.com/), then App registrations > New registration.
 2. Name the application Dayweave. To support both organizational and personal Microsoft accounts, choose Accounts in any organizational directory and personal Microsoft accounts.
 3. Under Authentication, add the Mobile and desktop applications platform with the exact redirect URI `http://localhost/oauth2callback`. Do not configure this redirect as a Web or SPA client. The application binds a random loopback port; Microsoft ignores the port when matching localhost desktop redirect URIs.
 4. Add Microsoft Graph delegated permission `Tasks.Read`. Dayweave also requests `offline_access` for refresh tokens. No application-wide task permission or client secret is needed. Remove unrelated default permissions if they are unused.
-5. Copy Application (client) ID from Overview. Supply it through the environment when packaging or launching a development build.
+5. Copy Application (client) ID from Overview. Supply it through `DAYWEAVE_MICROSOFT_CLIENT_ID` when building.
 6. Connect Microsoft To Do in the system browser. The human user signs in and grants permission. Organization administrators can restrict registration or consent; a developer application cannot override these restrictions.
 7. Select task lists in Dayweave, then synchronize the selection. Personal and work/school accounts are supported when the application registration and tenant permit them. This build uses the global Microsoft service, not national-cloud endpoints.
 
@@ -40,7 +40,7 @@ If you cannot register an app in the selected Entra tenant, its administrator mu
 - Only task-list and task reads are performed using Microsoft Graph `Tasks.Read`. Tasks with completed status are excluded. Up to 20 selected lists and 5000 unfinished tasks are displayed; each list download has a 10000-item safety cap, including completed source records.
 - Deadlines remain dates, not automatic time blocks. Tasks without a deadline are included. A due date is not treated as a work-session end time. Recurring tasks are shown as returned by Microsoft To Do; Dayweave does not fabricate future repetitions.
 - Schedule time creates an independent local event after the user reviews and saves the form. It does not mark the source task complete or write the chosen duration back to Microsoft.
-- Pagination, token refresh, five-minute polling, per-list selection, and offline cache are supported. Authorization and refresh tokens are encrypted in the main process. Only task data and connection state reach the renderer.
+- Pagination, token refresh, five-minute polling, per-list selection, and offline cache are supported. Authorization and refresh tokens are encrypted and stay in Rust. Only task data and connection state reach the page.
 - List and task requests use `$top` paging without `$select`: some To Do accounts reject field projection with HTTP 400 even after successful authorization. A read failure is shown separately from a successful zero-task result, with cached counts identified when available.
 - Disconnect clears local tokens and cached tasks. Microsoft consent may remain in the user's account settings; remove Dayweave there to revoke remote consent. Dayweave does not request broad permissions to revoke all account sessions.
 - Task descriptions and deadlines are ordinary locally cached application data. Each source can be disconnected independently without deleting local schedules or other connections.
