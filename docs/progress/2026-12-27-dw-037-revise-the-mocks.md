@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-27
 task: DW-037
 scope: The final mocks changed until every note of the owner is answered; the app is not changed
@@ -9,8 +9,9 @@ topics: [design, mocks, settings, glass]
 
 # DW-037 · Revise the mocks from the owner's notes
 
-Branch: `dw-037-revise-the-mocks`. All agreed changes are in the final mocks since the sixth
-round below; the owner has not called them final yet.
+Branch: `dw-037-revise-the-mocks`. The mocks are final again (owner, 2026-12-27, "定稿").
+The `proposed` decisions still need the owner's word by ID. What the app has to change: [list](../plans/DW-037-app-changes.md).
+The branch is not ready to merge until the app follows.
 
 ## Choices of the owner, 2026-12-27
 
@@ -220,3 +221,11 @@ For the app (`proposed`, P-10; not tried):
 - Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
 - Seen: the reason under a wrong link (S-04.07) was grey, all other reasons red. It was so in the first final mocks. The owner:
   "先统一成红字". Now all are red, light and dark, also with no calendar yet; read from every state and the trial by script.
+
+## Final, 2026-12-27
+
+- The owner: "定稿". [What the app has to change](../plans/DW-037-app-changes.md), with the decisions to approve, is written; the task stops here.
+- Run again on the final mocks: `npm run check` in its parts passes (220 tests). `npm run verify:design` fails as expected; the copy without
+  the corrections reports 222 differences and 23 new states that nothing compares. The list says why, and what to do.
+- S-04.P4 fails there like S-04.25: the seventh course lies below the edge of the app's list. S-04.P1 failed in one of two runs.
+- No file under `src/`, `src-tauri/`, `tests/` or `scripts/` was changed.
