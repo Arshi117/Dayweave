@@ -1,24 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import type { ChildWindow } from '../../../shared/view'
 
-// Kept outside React: opening a name again would empty its window.
-const opened = new Map<ChildWindow, Window>()
+// Kept outside React: opening the name again would empty its window.
+let opened: Window | undefined
 
 /**
- * A window of the page's own, by name (ADR 0007 A-10). The page draws into the returned
- * element; the app shows, hides and places the window. `null` where there is no such window:
- * in the browser preview, and for the sheet where it stands beside the panel.
+ * The window of the text in the taskbar (ADR 0008 A-16). The page draws into the returned
+ * element; the app shows, hides and places the window. `null` in the browser preview.
  */
-export function useChildWindow(name: ChildWindow): HTMLElement | null {
+export function useTextWindow(): HTMLElement | null {
   const [root, setRoot] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    const { preview, oneWindow } = window.focusControls ?? {}
-    if (preview || (oneWindow && name === 'sheet')) return
-    let child = opened.get(name)
-    if (!child || child.closed) child = window.open('about:blank', name) ?? undefined
-    if (!child) return
-    opened.set(name, child)
-    const { document: page } = child
+    if (window.focusControls?.preview) return
+    if (!opened || opened.closed) opened = window.open('about:blank', 'text') ?? undefined
+    if (!opened) return
+    const { document: page } = opened
     page.documentElement.lang = 'zh-CN'
     page.title = 'Dayweave'
     // The same style sheet. The development server keeps styles in <style> elements and changes them.
@@ -36,7 +31,7 @@ export function useChildWindow(name: ChildWindow): HTMLElement | null {
     dress()
     const watch = import.meta.env.DEV ? new MutationObserver(dress) : null
     watch?.observe(document.head, { childList: true, subtree: true, characterData: true })
-    page.body.className = 'is-' + name
+    page.body.className = 'is-text'
     let element = page.getElementById('root')
     if (!element) {
       element = page.createElement('div')
@@ -45,7 +40,7 @@ export function useChildWindow(name: ChildWindow): HTMLElement | null {
     }
     setRoot(element)
     return () => watch?.disconnect()
-  }, [name])
+  }, [])
   return root
 }
 
@@ -153,7 +148,7 @@ const LEAVE_MS = 220
  * What was just closed stays drawn until its motion is over; it answers to nothing any more.
  * The screen value has changed already (ADR 0007 A-11): only the drawing waits.
  */
-export function useLeaving<T>(shown: T | null, on: boolean): T | null {
+export function useLeaving<T>(shown: T | null): T | null {
   const last = useRef<T | null>(null)
   const [, gone] = useState(0)
   const open = shown !== null
@@ -169,7 +164,7 @@ export function useLeaving<T>(shown: T | null, on: boolean): T | null {
     )
     return () => clearTimeout(timer)
   }, [open])
-  return on && !open ? last.current : null
+  return open ? null : last.current
 }
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -459,27 +459,26 @@ export function Week(props: WeekProps) {
           }}
         />
       ))}
-      {window.focusControls?.oneWindow &&
-        // Where the sheet has no window of its own, the page does the pulling at its edges.
-        (['x', 'y', 'xy'] as const).map(axis => (
-          <span
-            key={axis}
-            className={`pull ${axis} ${props.side}`}
-            onPointerDown={event => {
-              if (event.button) return
-              let from = { x: event.screenX, y: event.screenY }
-              followPointer(event, {
-                move: at => {
-                  const wider = (at.x - from.x) * (props.side === 'left' ? -1 : 1)
-                  props.onSize(axis === 'y' ? 0 : wider, axis === 'x' ? 0 : from.y - at.y)
-                  from = { x: at.x, y: at.y }
-                },
-                end: () => {},
-                cancel: () => {}
-              })
-            }}
-          />
-        ))}
+      {/* The sheet has no window of its own, so the page does the pulling at its edges. */}
+      {(['x', 'y', 'xy'] as const).map(axis => (
+        <span
+          key={axis}
+          className={`pull ${axis} ${props.side}`}
+          onPointerDown={event => {
+            if (event.button) return
+            let from = { x: event.screenX, y: event.screenY }
+            followPointer(event, {
+              move: at => {
+                const wider = (at.x - from.x) * (props.side === 'left' ? -1 : 1)
+                props.onSize(axis === 'y' ? 0 : wider, axis === 'x' ? 0 : from.y - at.y)
+                from = { x: at.x, y: at.y }
+              },
+              end: () => {},
+              cancel: () => {}
+            })
+          }}
+        />
+      ))}
 
       {selected && (
         <Pop

@@ -38,10 +38,10 @@ test('what the reader sends is checked', () => {
   assert.deepEqual(readParts([part(1, 2), null, { kind: 'x' }]), [part(1, 2)])
 })
 test('invariant 7: the reader asks Windows for places and class names, never for names', () => {
-  const source = readFileSync(new URL('../src/main/taskbar-reader.ts', import.meta.url), 'utf8')
-  const asked = [...source.matchAll(/UIA_[A-Za-z]+ = (\d+)/g)].map(match => Number(match[1])).sort()
-  assert.deepEqual(asked, [30001, 30012], 'only the rectangle and the class name properties')
-  assert.doesNotMatch(source, /30005|GetWindowText|get_CurrentName|get_CachedName/)
+  const source = readFileSync(new URL('../src-tauri/src/shell/win/reader.rs', import.meta.url), 'utf8')
+  const asked = [...source.matchAll(/AddProperty\((\w+)\)/g)].map(match => match[1]).sort()
+  assert.deepEqual(asked, ['UIA_BoundingRectanglePropertyId', 'UIA_ClassNamePropertyId'])
+  assert.doesNotMatch(source, /UIA_NamePropertyId|GetWindowText|(Current|Cached)Name\b/)
 })
 // Found on the screen (DW-031): the text lay under the icons until it heard that they had moved.
 test('with room to spare, a new button among centred icons does not reach the text', () => {

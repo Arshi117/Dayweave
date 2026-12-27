@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Puts the app's registrations at Google and Microsoft beside the built Tauri app, as the Electron
-// package carries them. They are not in the repository (scripts/prepare-release.cjs writes them);
+// Puts the app's registrations at Google and Microsoft beside the built app, as the installer
+// does. They are not in the repository (scripts/prepare-release.cjs writes them);
 // without them the app runs, and its accounts say that this version cannot connect.
 import { copyFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

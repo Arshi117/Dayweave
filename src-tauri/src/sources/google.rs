@@ -471,3 +471,56 @@ fn merge(parts: Vec<(Vec<Event>, bool)>) -> Result<Vec<Event>, Trouble> {
     all.sort_by_key(|event| event.start);
     Ok(all)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn calendar(id: &str) -> Calendar {
+        Calendar { id: id.into(), name: "工作".into(), selected: true, primary: true, access_role: "owner".into() }
+    }
+    fn item(changes: Value) -> Value {
+        let mut item = json!({ "id": "one", "summary": "评审",
+            "start": { "dateTime": "2026-12-17T10:00:00+08:00" }, "end": { "dateTime": "2026-12-17T11:00:00+08:00" } });
+        for (name, value) in changes.as_object().unwrap() {
+            item[name] = value.clone();
+        }
+        item
+    }
+
+    #[test]
+    fn an_event_comes_with_its_calendar_and_a_lasting_identity() {
+        let own = event(&item(json!({ "description": "a<br>b &amp; c<p>d</p>" })), &calendar("1")).unwrap();
+        let mark = own.id.strip_prefix("subscription:").unwrap();
+        assert!(mark.len() == 32 && mark.bytes().all(|letter| letter.is_ascii_hexdigit()));
+        assert_eq!((own.title.as_str(), own.calendar_name.as_deref()), ("评审", Some("工作")));
+        assert_eq!(own.description.as_deref(), Some("a\nb & cd\n"));
+        assert_eq!(own.end - own.start, 3_600_000);
+        // The same event in another calendar, and through a link, is the same.
+        let shared = |id: &str, from: &str| event(&item(json!({ "iCalUID": "uid@x", "id": id })), &calendar(from)).unwrap().id;
+        assert_eq!(shared("one", "1"), shared("other", "2"));
+    }
+    #[test]
+    fn what_does_not_take_place_by_the_hour_is_left_out() {
+        for changes in [
+            json!({ "status": "cancelled" }),
+            json!({ "start": { "date": "2026-12-17" }, "end": { "date": "2026-12-18" } }),
+            json!({ "end": { "dateTime": "2026-12-17T09:00:00+08:00" } }),
+            json!({ "id": 42 }),
+        ] {
+            assert_eq!(event(&item(changes.clone()), &calendar("1")), None, "{changes}");
+        }
+        assert_eq!(event(&Value::Null, &calendar("1")), None);
+    }
+    #[test]
+    fn a_copy_with_a_name_wins_over_one_that_only_says_busy() {
+        let busy = event(&item(json!({ "summary": "" })), &calendar("1")).unwrap();
+        assert_eq!(busy.title, NAMELESS);
+        let named = Event { title: "评审".into(), location: Some("3F".into()), ..busy.clone() };
+        let bare = Event { location: Some(String::new()), ..named.clone() };
+        for copies in [vec![busy.clone(), named.clone(), bare.clone()], vec![named.clone(), busy, bare]] {
+            let Ok(all) = merge(vec![(copies, false)]) else { panic!("too many") };
+            assert_eq!(all, [named.clone()], "with its name and its place");
+        }
+    }
+}

@@ -2,8 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { recognizePdfTimetable } from '../src/shared/pdf-timetable.ts'
 import { timetableCalendar } from '../src/shared/calendar-files.ts'
-import { parseCalendarTasks } from '../src/main/task-feed.ts'
-import { parseSubscription } from '../src/main/calendar-feed.ts'
+import { golden } from './golden.mjs'
 
 // Synthetic coordinates model the three-page teaching-system layout without
 // keeping a student's PDF, name, ID or teacher details in the repository.
@@ -92,20 +91,13 @@ test('three-page text timetables preserve weekday columns, split periods, contin
   assert.ok(result.unscheduled[0].description.includes('视频学习时间6-17周'))
   assert.equal(result.warnings.length, 2)
 })
-test('recognition produces 164 dated occurrences and an undated task only after a teaching-week anchor is supplied', async () => {
+test('recognition produces 164 dated occurrences and an undated task only after a teaching-week anchor is supplied', () => {
   const result = recognizePdfTimetable(fixture())
   assert.throws(() => timetableCalendar(result.name, '', result.courses, result.unscheduled), /周一/)
   const text = timetableCalendar(result.name, '2026-09-07', result.courses, result.unscheduled)
   assert.equal((text.match(/BEGIN:VEVENT/g) || []).length, 164)
-  const tasks = await parseCalendarTasks(text, undefined, 'ical', result.name)
-  assert.equal(tasks.length, 1)
-  assert.equal(tasks[0].dueAt, undefined)
-  assert.equal(tasks[0].dueDate, undefined)
-  const from = Date.parse('2026-09-14T00:00:00+08:00')
-  const events = await parseSubscription(text, from, { from, to: from + 7 * 86400000 })
-  const evening = events.find(event => event.title === '跨页晚课')
-  assert.equal(evening.start, Date.parse('2026-09-14T18:30:00+08:00'))
-  assert.ok(evening.description.includes('跨页课程说明后半段'))
+  assert.equal((text.match(/BEGIN:VTODO/g) || []).length, 1)
+  assert.equal(text, golden('recognised', text))
 })
 test('odd and even weeks are retained and ambiguous or absent times require review', () => {
   const pages = fixture()

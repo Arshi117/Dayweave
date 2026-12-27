@@ -1,13 +1,12 @@
 // Content-Security-Policy for the renderer (ADR 0005). It is injected as a
-// <meta> tag by the renderer build (electron.vite.config.ts) because packaged
-// builds load index.html from file://, where there are no response headers.
+// <meta> tag by the build of the page (vite.plugins.ts).
 //
 // Every source beyond 'none' is here because something in the renderer needs it:
 // - script-src 'self': the bundled entry and lazy chunks.
 // - 'wasm-unsafe-eval': PDF.js compiles its JPX/ICC/JBIG2 decoders from
 //   /pdfjs/wasm/. It allows WebAssembly compilation only, not JS eval.
-// - worker-src blob:: under file:// the page origin is opaque, so PDF.js wraps
-//   its same-folder worker in a blob: module that imports it.
+// - worker-src blob:: PDF.js wraps its worker in a blob: module where the page's
+//   origin and the worker's differ.
 // - connect-src 'self': PDF.js fetches /pdfjs/cmaps, standard_fonts and wasm.
 // - style-src 'self': the bundled stylesheet. React sets `style` through the
 //   CSSOM, which CSP does not restrict, so no inline-style allowance is needed.

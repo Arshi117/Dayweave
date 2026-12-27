@@ -8,9 +8,9 @@
     "start": "electron .",
     "dev": "electron-vite dev --watch",
     "dev:desktop": "node scripts/dev-launcher.cjs",
-    "build": "electron-vite build",
+    "build": "vite build --config vite.tauri.config.ts",
     "preview": "electron-vite preview",
-    "build:tauri": "vite build --config vite.tauri.config.ts && node scripts/cargo.mjs build --release && node scripts/tauri-clients.mjs",
+    "build:tauri": "npm run build && node scripts/cargo.mjs build --release && node scripts/tauri-clients.mjs",
     "preview:ui": "vite --config vite.ui-preview.config.ts",
     "typecheck": "tsc --noEmit",
     "check": "npm run check:docs && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
@@ -24,7 +24,7 @@
     "test:imports-ui": "npm run build && electron scripts/verify-calendar-imports.cjs",
     "test:csp-ui": "npm run build && electron scripts/verify-renderer-csp.cjs",
     "test:windows-ui": "npm run build && electron scripts/verify-windows.cjs",
-    "verify:design": "vite build --config vite.tauri.config.ts && node scripts/verify-design.mjs",
+    "verify:design": "npm run build && node scripts/verify-design.mjs",
     "test:taskbar-ui": "npm run build && electron scripts/verify-taskbar-text.cjs",
     "dist:mac": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --mac zip --arm64 --x64 --publish never"
   },
@@ -47,7 +47,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.7.0",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "vite": "^7.3.7"
   },
   "productName": "Dayweave",
   "author": "Dayweave",
