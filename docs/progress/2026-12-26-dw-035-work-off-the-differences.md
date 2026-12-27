@@ -79,6 +79,12 @@ comparison nor the app knew. The app follows them now, and `verify:design` holds
   of the week no longer counts as set off by the first press (seen once). The icon is drawn large and averaged down: at 24
   pixels the browser draws an arc as a few straight lines. A ring 0.4 too small still fails.
 
+## Asked by the owner while comparing
+
+- The panel looks milky over a real wallpaper. The app draws the mocks' values exactly; the mocks were only ever seen on
+  a bright made-up wallpaper. [Clearer glass](../architecture/prototype/2026-12-27-clearer-glass.md): inconclusive until
+  it is seen on the screen. Mocks and app are unchanged; the new values are the owner's to approve.
+
 ## Not checked
 
 - The real screen: `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text` take the screen. `text` matters most:

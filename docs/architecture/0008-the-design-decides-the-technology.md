@@ -43,7 +43,8 @@ Checked 2026-12-24 and 2026-12-25. Numbers: [first evidence](../evidence/2026-12
 - Today's app has corners of 8, Windows' blur and no such motion, because it uses Windows'
   ready-made glass (`src/main/glass.ts`).
 - An Electron window on Windows can carry glass of our own with all of these
-  ([experiment](prototype/2026-12-24-own-glass-layer.md): supports).
+  ([experiment](prototype/2026-12-24-own-glass-layer.md): supports). Whether it can be clearer than the mocks
+  ask for: [experiment](prototype/2026-12-27-clearer-glass.md), inconclusive.
 - Four technologies drew the same panel here ([experiment](prototype/2026-12-24-four-technologies.md)):
   Electron 45 and Tauri 2.13 with 0.00 % of pixels off the mock, WinUI 3 with 1.80 %, Avalonia
   with 2.52 %. All four carry our glass layer.
