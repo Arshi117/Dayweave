@@ -7,3 +7,7 @@ marketing/dist/
 docs/
 *.md
 package-lock.json
+src-tauri/target/
+src-tauri/gen/
+src-tauri/page/
+src-tauri/tests/golden/

@@ -6,13 +6,14 @@ const opened = new Map<ChildWindow, Window>()
 
 /**
  * A window of the page's own, by name (ADR 0007 A-10). The page draws into the returned
- * element; the main process shows, hides and places the window. `null` in the browser
- * preview, which has one window.
+ * element; the app shows, hides and places the window. `null` where there is no such window:
+ * in the browser preview, and for the sheet where it stands beside the panel.
  */
 export function useChildWindow(name: ChildWindow): HTMLElement | null {
   const [root, setRoot] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    if (window.focusControls?.preview) return
+    const { preview, oneWindow } = window.focusControls ?? {}
+    if (preview || (oneWindow && name === 'sheet')) return
     let child = opened.get(name)
     if (!child || child.closed) child = window.open('about:blank', name) ?? undefined
     if (!child) return
@@ -144,6 +145,31 @@ export function useTips(root: HTMLElement | null) {
       page.documentElement.removeEventListener('pointerleave', hide)
     }
   }, [root])
+}
+
+/** Longest way out of a sheet (src/shared/stage.ts), and a little. */
+const LEAVE_MS = 220
+/**
+ * What was just closed stays drawn until its motion is over; it answers to nothing any more.
+ * The screen value has changed already (ADR 0007 A-11): only the drawing waits.
+ */
+export function useLeaving<T>(shown: T | null, on: boolean): T | null {
+  const last = useRef<T | null>(null)
+  const [, gone] = useState(0)
+  const open = shown !== null
+  if (shown !== null) last.current = shown
+  useEffect(() => {
+    if (open || !last.current) return
+    const timer = setTimeout(
+      () => {
+        last.current = null
+        gone(count => count + 1)
+      },
+      calm() ? 0 : LEAVE_MS
+    )
+    return () => clearTimeout(timer)
+  }, [open])
+  return on && !open ? last.current : null
 }
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches

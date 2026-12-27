@@ -1,0 +1,49 @@
+DW-033, 2026-12-26, Windows 11, WebView2 159
+
+== node scripts/cargo.mjs test
+running 90 tests
+test result: ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
+
+== npm run check
+ℹ tests 200
+ℹ pass 200
+ℹ fail 0
+✓ built in 1.01s
+✓ built in 16ms
+✓ built in 1.88s
+
+== npm run verify:design (fails until step 5; the same 322 as in DW-032)
+322 differences (4484 places, 83 of 104 pictures), 0 accepted; engine 159.0.4402.78, WebView2 159.0.4402.78; 63 s
+
+== check_shell sources target/release/dayweave.exe <a public https calendar>   (no window opens)
+PASS the accounts answer
+PASS a file is taken in, and the page is told
+PASS nothing of it can be read on the disk: 562 bytes
+PASS it is there after a restart
+PASS so is the size of the week
+PASS a link is read over the network
+PASS and it can be removed
+ALL PASS
+
+== check_shell rest target/release/dayweave.exe   (no window opens)
+  dayweave.exe: 0.00 %
+  msedgewebview2.exe: 0.16 %
+  msedgewebview2.exe: 0.05 %
+  msedgewebview2.exe: 0.00 %
+  msedgewebview2.exe: 0.03 %
+  msedgewebview2.exe: 0.03 %
+  msedgewebview2.exe: 0.05 %
+closed for 60 s after 0 minutes, text off: 0.31 % of one core (limit 1)
+ALL PASS
+
+== the old calendar reader (node-ical) against the new one: calendars that are read otherwise
+random, Asia/Shanghai      16 of 1500
+random, America/New_York   62 of 1500
+random, Europe/Berlin      40 of 1500
+by hand, Asia/Shanghai      2 of 42
+by hand, America/New_York   4 of 42
+The 118 random ones by kind (new reader):
+ 74  a time without a zone: the hour stays the same over the clock change
+ 41  repeats by the hour: the hour that comes twice in autumn has both its events
+  1  an event over the clock change: its end
+  2  two changed repeats of one series on one day: which title is shown

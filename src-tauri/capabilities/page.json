@@ -1,0 +1,6 @@
+{
+  "identifier": "page",
+  "description": "The panel's page may call the two commands and hear events. No other window may do anything.",
+  "windows": ["main"],
+  "permissions": ["allow-page", "allow-sources", "core:event:allow-listen", "core:event:allow-unlisten"]
+}

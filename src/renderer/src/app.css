@@ -211,6 +211,75 @@ i {
   }
 }
 
+/* One clear window (ADR 0008 A-16). The pieces stand where src/tauri/ puts them, and are drawn
+   by its motion; the glass lies under the page. Radius: RADIUS in src/shared/stage.ts. */
+.clear .stand {
+  position: static;
+}
+.clear .panel,
+.clear .beside {
+  position: fixed;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.clear .panel {
+  inset: var(--panel-top, 0) auto var(--panel-bottom, auto) var(--panel-left, 0);
+}
+.clear .beside {
+  inset: var(--sheet-top, 0) auto var(--sheet-bottom, auto) var(--sheet-left, 0);
+}
+.clear .beside > .week {
+  width: var(--sheet-width);
+  height: var(--sheet-height);
+}
+.clear .panel,
+.clear .beside .week {
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    0 0 0 0.5px var(--rim),
+    var(--sh);
+}
+.clear .beside.slides > * {
+  animation: none;
+}
+.pull {
+  position: absolute;
+  z-index: 5;
+}
+.pull.x {
+  top: 18px;
+  bottom: 18px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.pull.x.left,
+.pull.xy.left {
+  left: 0;
+}
+.pull.x.right,
+.pull.xy.right {
+  right: 0;
+}
+.pull.y {
+  top: 0;
+  right: 18px;
+  left: 18px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.pull.xy {
+  top: 0;
+  width: 14px;
+  height: 14px;
+}
+.pull.xy.left {
+  cursor: nwse-resize;
+}
+.pull.xy.right {
+  cursor: nesw-resize;
+}
+
 /* Parts */
 .disc {
   display: block;

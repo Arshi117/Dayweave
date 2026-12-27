@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { placeText, readParts } from '../src/shared/taskbar-text.ts'
+import { HALF_BUTTON, placeText, readParts, TEXT_PAD } from '../src/shared/taskbar-text.ts'
 
 const screen = { x: 0, y: 0, width: 2560, height: 1440 },
   k = 1.5,
@@ -42,4 +42,25 @@ test('invariant 7: the reader asks Windows for places and class names, never for
   const asked = [...source.matchAll(/UIA_[A-Za-z]+ = (\d+)/g)].map(match => Number(match[1])).sort()
   assert.deepEqual(asked, [30001, 30012], 'only the rectangle and the class name properties')
   assert.doesNotMatch(source, /30005|GetWindowText|get_CurrentName|get_CachedName/)
+})
+// Found on the screen (DW-031): the text lay under the icons until it heard that they had moved.
+test('with room to spare, a new button among centred icons does not reach the text', () => {
+  const screen = { x: 0, y: 0, width: 2560, height: 1440 },
+    scale = 1.5,
+    icons = count =>
+      Array.from({ length: count }, (_, index) => ({
+        kind: 'Button',
+        x: 1280 - count * 33 + index * 66,
+        y: 1368,
+        width: 66,
+        height: 72
+      }))
+  let shown = 0
+  for (let count = 10; count < 38; count++) {
+    const text = placeText(icons(count), screen, scale, HALF_BUTTON)
+    if (!text) continue
+    shown++
+    assert.ok(text.x + text.width + TEXT_PAD * scale <= icons(count + 1)[0].x + 1e-9, String(count))
+  }
+  assert.ok(shown > 15)
 })

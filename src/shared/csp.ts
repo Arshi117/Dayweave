@@ -16,9 +16,11 @@
 export type RendererCspOptions = {
   /** Origin of the Vite dev server, e.g. http://127.0.0.1:5173. Omit for production. */
   devServerOrigin?: string
+  /** The page runs in Tauri, whose messages go to an address of their own on this computer. */
+  tauri?: boolean
 }
 
-export function rendererCspDirectives({ devServerOrigin }: RendererCspOptions = {}): Record<string, string[]> {
+export function rendererCspDirectives({ devServerOrigin, tauri }: RendererCspOptions = {}): Record<string, string[]> {
   const directives: Record<string, string[]> = {
     'default-src': ["'none'"],
     'script-src': ["'self'", "'wasm-unsafe-eval'"],
@@ -31,6 +33,7 @@ export function rendererCspDirectives({ devServerOrigin }: RendererCspOptions = 
     'base-uri': ["'none'"],
     'form-action': ["'none'"]
   }
+  if (tauri) directives['connect-src'].push('ipc:', 'http://ipc.localhost')
   if (devServerOrigin) {
     const { protocol, host } = new URL(devServerOrigin)
     // Dev only: @vitejs/plugin-react injects an inline Fast Refresh preamble,

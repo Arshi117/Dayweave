@@ -8,7 +8,7 @@ import { rendererCsp } from './src/shared/csp'
 // Some Chinese teaching-system PDFs refer to standard CJK fonts instead of
 // embedding them. Keep PDF.js character maps and font resources fully offline.
 const pdfAssetRoot = resolve(__dirname, 'node_modules/pdfjs-dist')
-const pdfResourcePlugin: Plugin = {
+export const pdfResourcePlugin: Plugin = {
   name: 'dayweave-pdf-resources',
   generateBundle() {
     for (const directory of ['cmaps', 'standard_fonts', 'wasm'])
@@ -42,7 +42,7 @@ const pdfResourcePlugin: Plugin = {
 // Inject the renderer Content-Security-Policy (ADR 0005). The dev server gets
 // the same policy plus the allowances Vite's HMR needs; builds get the strict one.
 let cspDevServerOrigin: string | undefined
-const cspPlugin: Plugin = {
+export const cspPlugin = ({ tauri = false } = {}): Plugin => ({
   name: 'dayweave-csp',
   configResolved(config) {
     cspDevServerOrigin =
@@ -56,18 +56,18 @@ const cspPlugin: Plugin = {
         tag: 'meta',
         attrs: {
           'http-equiv': 'Content-Security-Policy',
-          content: rendererCsp({ devServerOrigin: cspDevServerOrigin })
+          content: rendererCsp({ devServerOrigin: cspDevServerOrigin, tauri })
         },
         injectTo: 'head-prepend'
       }
     ]
   }
-}
+})
 
 export const rendererConfig: UserConfig = {
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-  plugins: [react(), pdfResourcePlugin, cspPlugin]
+  plugins: [react(), pdfResourcePlugin, cspPlugin()]
 }
 
 export default defineConfig({

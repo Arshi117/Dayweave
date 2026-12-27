@@ -1,0 +1,36 @@
+DW-031 part 2, 2026-12-25. Windows 11 (26300), 2560 x 1440 at 150 %, 165 Hz, Intel UHD.
+Release build with today's page, from outside with check_shell. The computer was in use: a playing video on top, an
+animated wallpaper, graphics chip at 52 %, processor at 11 % before the first run.
+
+MOTION (12 openings, 12 closings each run), worst picture of each run, limit 17 ms
+  final build   opening  6 in the middle,  7 at most   closing 6 and 10   ALL PASS
+  build before  opening  8 in the middle, 14 at most   closing 8 and 13   ALL PASS
+  Length 204 (should be 200) and 154 (should be 150), in the middle. Off the mocks' curve 1 and 4 in the middle.
+  Upper edges of page and glass at most 3 px apart opening, 7 px closing.
+  Pressed again on the way: turns after 38 to 43 ms (before: 43 to 56), then closes. 12 of 12.
+  Reduced motion: 0 pictures on the way in both. One of nine earlier runs, on a busier computer, had 5: not explained.
+  Begins 94 ms after the key in the middle, 129 at most.
+  Earlier, with the glass 5 ms before the page and the graphics chip at 67 %: up to 55. Mended by drawing the page in
+  advance and starting the glass 6 ms after it.
+
+GLASS  ALL PASS (build before the final one; only the text's place changed after it)
+  corners 26.0 to 26.25 px (limit 26 to 28); gap 15 px, difference 0; around 0
+  live as shown, in focus, out of focus, moved, closed and opened 5 times
+STARTS 6 starts, 36 looks: the glass follows after 6 to 67 ms. The stale glass was not seen.
+SOLID  ALL PASS: page has class solid, colours do not change with what is behind
+
+CLICKS (final build)
+  run 1  348 clicks, 1 marked wrong: it reached the sheet, as it should, and the square for the clear part blinked twice
+  run 2  348 of 348 right; drags out of the panel, then a click: 10 of 10 right, in both runs
+
+TASKBAR TEXT (final build, 24 more buttons one after the other, then full screen, then the reader killed)
+  on an icon: 0 of 178, 1 of 238, 0 of 294 looks = 1 of 710. The rule is never: MISS. That one was not caught in detail.
+  before 24 px were kept free: 2 of 257
+  full screen: gone in all 411 and 413 looks; back at once
+  under the taskbar when it is used: 16 to 40 ms, twice 182 and 283 ms, each the first press
+  reader killed: hidden after 4 to 8 ms, back after 5.1 to 5.6 s with a new one
+
+REST, closed, 60 s, limit 1 % of one core, all processes, no debugging port
+  text on   0.94 %  (0.65 % the process that reads the taskbar, 0.03 % the app, the rest the web engine)
+  text off  0.62 %; other looks 0.20, 0.30, 0.00, 0.31 %
+  text off after 40 minutes, never opened: 0.03 and 0.06 %. F-6 (Electron: 17 to 24 %) did not come back there.

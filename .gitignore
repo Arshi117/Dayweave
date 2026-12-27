@@ -24,3 +24,9 @@ release/
 
 # Throwaway experiments (prototype skill); only conclusions go to docs/architecture/prototype/
 /prototype/
+
+# Rust build output
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/page/
+/src-tauri/permissions/

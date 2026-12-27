@@ -1,0 +1,72 @@
+[package]
+name = "dayweave"
+version = "0.0.1"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+base64 = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+url = "2"
+windows-core = "0.62"
+windows-future = "0.3"
+windows-numerics = "0.3"
+
+[dependencies.windows]
+version = "0.62"
+features = [
+  "Foundation",
+  "Graphics_Effects",
+  "Storage_Streams",
+  "System",
+  "UI_Composition",
+  "UI_Composition_Desktop",
+  "Web_Http",
+  "Web_Http_Filters",
+  "Web_Http_Headers",
+  "Win32_Globalization",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Dwm",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_System_Time",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Composition",
+  "Win32_System_WinRT_Graphics_Direct2D",
+  "Win32_UI_Accessibility",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+# Only for examples/check_shell.rs, which looks at the screen and clicks.
+[dev-dependencies.windows]
+version = "0.62"
+features = [
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_EnhancedStorage",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Variant",
+  "Win32_UI_Shell_PropertiesSystem",
+]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# Not part of any outer workspace.
+[workspace]

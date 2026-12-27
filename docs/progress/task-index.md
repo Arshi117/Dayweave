@@ -37,4 +37,8 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-028 | 2026-12-24 | Try real glass and taskbar text before building (ADR 0006 step 4) | dw-028-glass-and-taskbar-text | 2026-12-24-dw-028-glass-and-taskbar-text.md | - |
 | DW-029 | 2026-12-24 | Build the approved design (ADR 0006 step 4) | dw-029-build-the-design | 2026-12-24-dw-029-build-the-design.md | - |
 | DW-030 | 2026-12-24 | Architecture that draws the design exactly | dw-030-exact-design-architecture | 2026-12-24-dw-030-exact-design-architecture.md | - |
+| DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | - |
+| DW-032 | 2026-12-25 | Check the app against the mocks (ADR 0008 step 2) | dw-032-verify-design | 2026-12-25-dw-032-verify-design.md | - |
+| DW-033 | 2026-12-26 | Sources and storage in Rust (ADR 0008 step 3) | dw-033-sources-in-rust | 2026-12-26-dw-033-sources-in-rust.md | - |
+| DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | - |
 | DW-036 | 2026-12-27 | Close every task, and let tasks run side by side | dw-036-close-and-parallel | 2026-12-27-dw-036-close-and-parallel.md | - |
