@@ -52,7 +52,7 @@ The options they were chosen from: [page](../plans/DW-037-options/index.html), [
 The owner looked at the first layout of the settings. Drawn again: [settings](../plans/DW-037-options/settings.html)
 ([light](../evidence/dw-037-options/settings-light.png), [dark](../evidence/dw-037-options/settings-dark.png)),
 [faults](../plans/DW-037-options/faults.html) ([picture](../evidence/dw-037-options/faults.png)),
-[app icon](../plans/DW-037-options/icon.html) ([picture](../evidence/dw-037-options/icon.png)).
+and the app icon.
 **Waiting for the owner's yes; no mock changes before it.**
 
 | Note | Answer |
@@ -63,7 +63,7 @@ The owner looked at the first layout of the settings. Drawn again: [settings](..
 | "关掉了，得告诉使用者怎么打开" | Where it is in Windows, and a button that opens that page |
 | "我们用spike去测拖动的范围" | [Range of the sliders](../architecture/prototype/2026-12-27-range-of-the-sliders.md): supports. Both start in the middle, at today's look |
 | "你要列出来原来是什么，改成什么" (C-02 to C-07, S-01.37) | Six drawn before and after. S-01.37 goes with its button |
-| "我们要重新设计app的图标" | Three directions, A recommended: the clock of the small icon on blue |
+| "我们要重新设计app的图标" | Three directions, replaced in the third round |
 
 ### Can the app do it
 
@@ -88,3 +88,18 @@ first moves the form beside the chosen day, which changes P-13 and the app (`pro
 
 The settings use the slightly darker text colours of [clearer glass](../architecture/prototype/2026-12-27-clearer-glass.md) at the start
 value too: with today's, a mark on a row under the pointer falls just under 3 over the worst background.
+
+## Third round, 2026-12-27
+
+| Note | Answer |
+| --- | --- |
+| "甲和原来的有什么区别吗" | Hardly any, as it was drawn: one faint block on top of a blue lesson. Drawn again: the new item takes its place beside the lesson, faint with a border |
+| "可设置范围很小，你想设置别的日期还要左翻右翻" | [Date](../plans/DW-037-options/date.html) ([picture](../evidence/dw-037-options/date.png)). A, recommended: one line, opens to a month; its name opens the months; a date can be typed. B: the month is always there. The week behind follows |
+| "参考梵高简笔画风格，重新设计图标" | [Four directions](../plans/DW-037-options/icon.html) ([picture](../evidence/dw-037-options/icon.png)), drawn by us, no painting traced: sunflower clock (A, recommended), starry night, wheat field, a sunflower in ink. The three of the second round are gone |
+| "如果点了导入文件画面又是怎么样" | [Every step](../plans/DW-037-options/import.html) ([picture](../evidence/dw-037-options/import.png)): Windows' own window, reading, a look before importing, the PDF check, a file that cannot be used. The states are those of S-04 and S-04.P, put into the new settings |
+
+Both date pickers replace the row of days of P-13 ("the days of a week in one row, no menu"), so P-13 changes (`proposed`):
+S-03.07, .08, .23, .25, .29, .30, .34. In a low window the month has to open upwards; not drawn yet.
+
+Tried by script: choosing a month and a day, typing 1/15, a stretch of days, both pickers across the turn of the year; all four
+files to their end, and 取消. The owner has not said yes to the layout of the settings as a whole yet.

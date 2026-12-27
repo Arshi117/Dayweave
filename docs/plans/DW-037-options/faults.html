@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<header class="bar"><b>第二轮</b><span class="links"><a href="settings.html">设置</a><a href="faults.html" aria-current="page">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<header class="bar"><b>第三轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html">导入文件</a><a href="date.html">选日期</a><a href="faults.html" aria-current="page">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
 <main>
 <div id="all"></div>
 </main>
@@ -26,7 +26,7 @@ const F = [
   ['C-02', 'S-01.21 到 .25', '小图标的圆环细了一点', '圆环粗 1.3', '圆环粗 1.4', '尺寸表写的是 1.4，“试用”里也是 1.4。差别很小，这里放大了', () => TRAYS[1][1]().replace('class="taskbar"', 'class="taskbar" hidden style="display:none"'), b => (b.querySelector('.big .tico').style.strokeWidth = '1.4px'), 0, 0, 48, 48, 4],
   ['C-03', 'S-04.10、S-04.25', '小表的指针不对', '三只小表都指着 9:00', '指针跟着旁边写的时间：9:00、14:00、9:00', '定过的规则是“指针是开始时间”', SOURCES[9][1], b => { for (const r of b.querySelectorAll('.conr .list .row')) { const x = /(\d\d):(\d\d)/.exec(r.querySelector('.under').textContent); r.querySelector('.disc g').innerHTML = hands(x[1] * 60 + +x[2]) } }, 390, 44, 290, 214, 1.45],
   ['C-04', 'S-03.20', '小窗不在点的地方', '点的是周四 14:00 的实验课，小窗却在 11:00 旁边', '小窗和点的那一块上边对齐', '动效表写的是“小窗从点的地方滑出来”', WEEKS[19][1], b => (b.querySelector('.pop').style.top = 94 + parseFloat(b.querySelector('.ev.sel').style.top) + 'px'), 240, 60, 510, 530, .82],
-  ['C-05', 'S-03.23', '排时间时，看不出会排到哪里', '周历上没有标出 15:00 – 16:00 这一段；表单在周四右边', '甲（推荐）：表单在选中那天的旁边，周四 15:00 – 16:00 有一块淡色的框', '新建日程时本来就有这块框。乙是严格照“换一天，表单不动”画的：表单留在今天旁边，正好把那块框盖住，等于看不见。选甲，这条规则就要改成“换一天，表单跟到那天旁边”，应用也跟着改', WEEKS[22][1], b => { const p = b.querySelector('.pop'); p.insertAdjacentHTML('beforebegin', ghost(at, 3, 900, 34, 'own', '', 'faint')) }, 200, 60, 560, 530, .76],
+  ['C-05', 'S-03.23', '排时间时，看不出会排到哪里', '周历上没有标出 15:00 – 16:00 这一段；表单在周四右边', '甲（推荐）：表单在选中那天的旁边，周四多了一格绿边的“英语演讲稿”，和已有的课并排', '新建日程时本来就有这块框。乙是严格照“换一天，表单不动”画的：表单留在今天旁边，正好把那块框盖住，等于看不见。选甲，这条规则就要改成“换一天，表单跟到那天旁边”，应用也跟着改', WEEKS[22][1], b => { const p = b.querySelector('.pop'); b.innerHTML = week({ data: WEEK.map((d, j) => (j === 3 ? [...d, { ...E('15:00', '16:00', '英语演讲稿第二版', ''), src: 'own' }] : d)), faint: '英语演讲稿第二版', extra: () => p.outerHTML }) }, 200, 60, 560, 530, .76],
   ['C-06', 'S-03.01', '指着自己加的日程，指针不对', '指针是点按的手指，看不出能拖', '指针是张开的手，表示能拖走', '操作表写的是“直接拖动”，“试用”里也是张开的手', WEEKS[0][1], b => b.querySelectorAll('.ev[data-own]').forEach(e => (e.style.cursor = 'grab')), 520, 60, 250, 250, 1.6, [HAND, GRAB, 640, 200]],
   ['C-07', 'S-02.16', '三件事同时进行，顺序乱', '从上到下是 15:00、14:00、14:30', '从上到下是 15:00、14:30、14:00：刚开始的在最上面', 'S-02.03 和“试用”都是刚开始的在上面', BACKS[15][1], b => { const [, two, three] = b.querySelectorAll('.nowb'); two.before(three) }, 0, 0, 300, 420, 1.1]
 ]
