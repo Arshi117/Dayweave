@@ -229,3 +229,14 @@ For the app (`proposed`, P-10; not tried):
   the corrections reports 222 differences and 23 new states that nothing compares. The list says why, and what to do.
 - S-04.P4 fails there like S-04.25: the seventh course lies below the edge of the app's list. S-04.P1 failed in one of two runs.
 - No file under `src/`, `src-tauri/`, `tests/` or `scripts/` was changed.
+
+## After the final word, 2026-12-27: two notes on the working part
+
+| Note | Answer |
+| --- | --- |
+| "为什么我再次点击这个框，这个名称设置的卡片没收起来了" | A fault of the mocks: the faint new item took the press and did nothing. A second press on it closes the form now and saves nothing, with 全天 too. By its code the app does this already: the press goes through the faint item |
+| "我把a这个名称卡片点开后，又拖动这个a，结果名称卡片没有跟着a走" | The form goes along beside the item, its day and times change with it, and a name typed before stays. An item that exists is saved when let go, a new one at the tick. Let go outside: all as before. Another item dragged: the form closes. Part of P-13 (`proposed`); the app closes the form at every drag, so this is new for it |
+
+Found and put right on the way: after a form was opened with a press on an empty hour, the first Enter on a button did nothing.
+FL-06 and the table of motion say it. Checked by script: 25 steps for the drag, 24 for the presses, and the 55 and 23 of before, no errors. No still picture
+changed.

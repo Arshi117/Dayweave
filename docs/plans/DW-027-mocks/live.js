@@ -219,6 +219,7 @@ function saveEdit() {
 function press(b) {
   const n = b.getAttribute('aria-label') || '', t = b.textContent.trim(), inNow = b.closest('.nowb'), cur = inNow && liveNow().on.find(e => e.id === inNow.dataset.now)
   if (b.dataset.peek) return reveal(b.dataset.peek)
+  if (b.matches('.ev.faint')) { L.edit = null; return fold('.week .pop') } // the form's own item: a second press
   if (b.dataset.page) return turn(+b.dataset.page)
   if ('file' in b.dataset) return takeFile(b.dataset.file)
   if (b.matches('[data-page6], [data-sw], [data-to], [data-undo], [data-system], [data-news]')) return pressSet(b)
@@ -259,6 +260,13 @@ function slot(ev) { for (const c of root4().querySelectorAll('.day')) { const r 
 function shade(d, s, e, src) {
   const w = root4().querySelector('.week'), k = scale4(), c = w.querySelectorAll('.day')[d].getBoundingClientRect(), b = w.getBoundingClientRect(); let g = w.querySelector('.ghost'); if (!g) { g = document.createElement('div'); g.append(document.createElement('b')); w.append(g) }
   g.className = `ev ${src} new drop ghost`; g.firstChild.textContent = `${hm(s)} – ${hm(e)}`; Object.assign(g.style, { left: (c.left - b.left) / k + 'px', width: c.width / k + 'px', top: (c.top - b.top + ((s - L.a) / 840) * c.height) / k + 'px', height: Math.max(18, (((e - s) / 840) * c.height) / k - 2) + 'px' })
+}
+// An item whose form is open is dragged: the form goes along beside it and shows the new day and times. What was typed as the name stays.
+function along({ d, s, e }) {
+  const m = L.edit, w = root4().querySelector('.week'), el = w.querySelector('.pop.form'), k = scale4(), c = w.querySelectorAll('.day')[d].getBoundingClientRect(), b = w.getBoundingClientRect(); if (!el) return
+  const x = (c.left - b.left) / k - 3, cw = c.width / k + 6, day = later(MON0, 7 * L.wk + d), set = (n, v) => { const i = el.querySelector(`input[aria-label=${n}]`); if (i) i.value = i.defaultValue = v }
+  Object.assign(el.style, { left: (x + cw + 252 < 756 ? x + cw + 6 : x - 248) + 'px', top: clampN((c.top - b.top + ((s - L.a) / 840) * c.height) / k, 66, 304) + 'px', transition: calmed() ? '' : 'left .16s, top .16s' })
+  Object.assign(m, { sv: hm(s), ev: hm(e), top: s, err: '', ask: false }); Object.assign(m.v, { d: day, n: day, y: day.getFullYear(), m: day.getMonth(), typed: undefined }); set('日期', said6(m.v)); set('开始', m.sv); set('结束', m.ev)
 }
 // The same icon, taken from the taskbar to the menu bar and back: everything it does comes with it.
 function setOs(mac) {
@@ -345,16 +353,16 @@ function startLive() {
   r.addEventListener('contextmenu', e => { if (e.target.closest('.tbt')) { e.preventDefault(); return menu('text') } const s = slot(e); if (!s) return; e.preventDefault(); if (e.target.closest('.ev')) return; L.edit = null; L.sel = ''; L.menu = { d: s.d, s: clampN(Math.floor(s.m / 15) * 15, 0, 1380) }; live(); r.querySelector('.menu button')?.focus({ preventScroll: true }) })
   r.addEventListener('pointerdown', e => {
     skip = false; if (e.button || e.target.closest('input,.pop,.whead,.ad')) return
-    const j = e.target.closest('[data-job]'), v = e.target.closest('.ev[data-own]:not(.faint)'), grip = e.target.closest('.grip'), day = e.target.closest('.day'), base = { px: e.clientX, py: e.clientY }
+    const j = e.target.closest('[data-job]'), v = e.target.closest('.day .ev[data-own]'), grip = e.target.closest('.grip'), day = e.target.closest('.day'), base = { px: e.clientX, py: e.clientY }
     if (e.target.closest('.tbt')) return
     if (e.target.closest('.panel') && !e.target.closest('button,[data-job],.scroll')) { const p = r.querySelector('.panel'); g = { ...base, kind: 'panel', x0: p.offsetLeft, y0: p.offsetTop } }
     else if (j && L.wk !== null && !e.target.closest('button')) g = { ...base, kind: 'job', name: j.dataset.job }
-    else if (v) { const f = find(v.dataset.id); g = { ...base, kind: grip ? 'edge' : 'move', f, off: slot(e).m - f.e.s } }
+    else if (v) { const m = L.edit, faint = v.dataset.id === 'new', s0 = faint && clockOf(m.sv ?? hm(m.s)), f = faint ? { d: rel(m.v.d), e: { id: m.id, s: s0, e: clockOf(m.ev ?? hm(m.e)) } } : find(v.dataset.id); g = { ...base, kind: grip ? 'edge' : 'move', f, off: slot(e).m - f.e.s } }
     else if (day && !e.target.closest('.ev') ) g = { ...base, kind: 'new', at: slot(e) }
   })
   addEventListener('pointermove', e => {
     if (!g) return; if (!g.on && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 4) return
-    if (!g.on) { g.on = true; showTip(null); getSelection()?.removeAllRanges(); if (g.kind === 'new' && (L.edit || L.sel || L.menu)) { Object.assign(L, { edit: null, sel: '', menu: null }); live() } if (g.kind === 'job') { g.el = document.createElement('div'); g.el.className = 'dw d4 fly'; g.el.innerHTML = `<div class="held">${mk('todo', G.todo)}<b>${g.name}</b></div>`; document.body.append(g.el) } }
+    if (!g.on) { g.on = true; showTip(null); getSelection()?.removeAllRanges(); g.form = g.f && L.edit && L.edit.id === g.f.e.id; if (g.form) { live(); g.old = { ...L.edit, v: { ...L.edit.v } } } if (g.kind !== 'panel' && !g.form && (L.edit || L.sel || L.menu)) { Object.assign(L, { edit: null, sel: '', menu: null }); live() } if (g.kind === 'job') { g.el = document.createElement('div'); g.el.className = 'dw d4 fly'; g.el.innerHTML = `<div class="held">${mk('todo', G.todo)}<b>${g.name}</b></div>`; document.body.append(g.el) } }
     if (g.kind === 'panel') { const k = scale4(); L.px = clampN(g.x0 + (e.clientX - g.px) / k, 6, DS - 306); L.py = clampN(g.y0 + (e.clientY - g.py) / k, roof() + 6, floor() - 60); return place() }
     if (g.el) Object.assign(g.el.style, { left: e.clientX + 12 + 'px', top: e.clientY + 10 + 'px' })
     const s = slot(e); g.to = null; if (!s) { r.querySelector('.ghost')?.remove(); return }
@@ -363,17 +371,21 @@ function startLive() {
     if (g.kind === 'move' || (g.kind === 'edge' && s.d !== g.f.d)) { const n = g.f.e.e - g.f.e.s, a = clampN(snap(s.m - g.off), 0, 1440 - n); g.to = { d: s.d, s: a, e: a + n } }
     else if (g.kind === 'edge') g.to = { d: g.f.d, s: g.f.e.s, e: clampN(snap(s.m), g.f.e.s + 15, 1440) }
     if (g.kind === 'new') { const a = Math.floor(g.at.m / 15) * 15, b = clampN(snap(s.m), 0, 1440); g.to = { d: g.at.d, s: Math.min(a, b), e: Math.max(a + 15, b) } }
-    shade(g.to.d, g.to.s, g.to.e, g.kind === 'job' ? 'todo' : 'own')
+    shade(g.to.d, g.to.s, g.to.e, g.kind === 'job' ? 'todo' : 'own'); if (g.form) along(g.to)
   })
+  const undo = k => { if (k.form && L.edit) L.edit = { ...k.old, fresh: true }; live() } // let go outside: the form is as it was
+  const stay = () => { live(); const i = r.querySelector('.pop input'); i?.focus({ preventScroll: true }); i?.setSelectionRange(99, 99) }
   const drop = () => {
-    if (!g) return; const k = g; g = null; k.el?.remove(); if (!k.on) { if (k.kind === 'new' && !L.edit && !L.sel && !L.menu) { const s = clampN(Math.floor(k.at.m / 60) * 60, 0, 1380); skip = true; startEdit({ d: k.at.d, s, e: s + 60, title: '' }) } return }
+    if (!g) return; const k = g; g = null; k.el?.remove(); if (!k.on) { if (k.kind === 'new' && !L.edit && !L.sel && !L.menu) { const s = clampN(Math.floor(k.at.m / 60) * 60, 0, 1380); skip = true; setTimeout(() => (skip = false)); startEdit({ d: k.at.d, s, e: s + 60, title: '' }) } return }
     skip = true; setTimeout(() => (skip = false)); 
     if (k.kind === 'panel') { const own = rest4(r.querySelector('.panel').offsetHeight); if (Math.abs(L.py - own.y) < 14 && (L.mac ? [own.x] : [14, DS - 314]).some(x => Math.abs(L.px - x) < 14)) { L.left = !L.mac && L.px < 422; L.px = L.py = null } // back in its own place: opens above what is pressed again
       return place() }
-    if (!k.to) return live()
+    if (!k.to) return undo(k)
     if (k.kind === 'new') return startEdit({ ...k.to, title: '' })
     if (k.kind === 'job') { const id = 'e' + ++uid; put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own' }); live(); return flash(id) }
+    if (k.form && !k.f.e.id) return stay() // a new one: nothing is saved before the tick
+    if (k.form) { const old = Object.values(WKS).flatMap(w => w.data.flat()).find(x => x.id === k.f.e.id), day = L.edit.v.d; wipe(old.id); put(k.to.d, { ...old, s: k.to.s, e: k.to.e, src: 'own' }); L.edit.was = { d: day, n: day }; return stay() }
     const old = cutOut(k.f.e.id); put(k.to.d, { ...old.e, s: k.to.s, e: k.to.e, src: 'own' }); live(); flash(old.e.id)
   }
-  addEventListener('pointerup', drop); addEventListener('pointercancel', () => { if (g) { g.el?.remove(); g = null; live() } })
+  addEventListener('pointerup', drop); addEventListener('pointercancel', () => { if (g) { const k = g; g = null; k.el?.remove(); undo(k) } })
 }

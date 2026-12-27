@@ -10,7 +10,7 @@ Pictures and notes: [record](../progress/2026-12-27-dw-037-revise-the-mocks.md).
 | --- | --- | --- |
 | P-05 | Four buttons at the foot; a double press opens the week; a hint shows how to drag the icon out of ^ (Q-11) | Two buttons, 周历 and 设置. No double press: a second press always puts the panel away. The icon stands in the taskbar at once, no hint |
 | P-10 | 日历设置, everything on one level | 设置 with three pages: 日历, 外观, 通用. Files can be dropped on the panel, the week or the settings |
-| P-13 | The form shows the days of one week in a row; a form stays where it opened | One line for the date, a month that opens in the form, years and months to slide. The form stands beside the chosen day, and the new item takes its place in the week |
+| P-13 | The form shows the days of one week in a row; a form stays where it opened | One line for the date, a month that opens in the form, years and months to slide. The form stands beside the chosen day, goes along when its item is dragged, and the new item takes its place in the week |
 | P-14, N-06 | One glass, fixed | Two sliders, 透明度 and 颜色浓淡, within limits that keep text readable. Colours of events stay fixed |
 | P-17 (new) | — | 通用: start at sign-in (off at first), updates by itself (on at first, one call a day to GitHub), the version |
 | P-18 (new) | Today's icon | The thread through the sun, on white |
@@ -30,7 +30,7 @@ FL-03 changes with them: an overlap is two bars on one scale, with no red and no
 | 7 | Page 通用 | new part | S-04.33 to .39 |
 | 8 | Import: 还有 N 项 opens the whole list in place and closes it again; 回去改 keeps what was filled in; the dashed box; files dropped anywhere, one at a time; none with ten sources | `ui/Sources.tsx`, `ui/PdfCheck.tsx`; `CalendarFilePreview` has to carry all items, not only `examples` | S-04.10, .25, .40 to .43, S-04.P1, .P4, .P5 |
 | 9 | Date: typed, month, sliding years and months, stretch of days; opens upwards or takes the form's room in a low window | `ui/EventForm.tsx`, `src/shared/days.ts` | S-03.07, .08, .25, .29, .30, .34, .37 to .40 |
-| 10 | The form follows the chosen day; the new item shows in the week before it is saved | `ui/Week.tsx` | S-03.23 |
+| 10 | The form follows the chosen day; the new item shows in the week before it is saved. Dragging the item whose form is open takes the form along, with its day and times; today a drag closes it. An item that exists is saved when let go, a new one at the tick; let go outside, all is as before | `ui/Week.tsx`, `dragTo` and `dragItem` in `App.tsx` | S-03.23 |
 
 The app draws C-02 to C-04, C-06 and C-07 right already: there the mocks followed the app.
 
