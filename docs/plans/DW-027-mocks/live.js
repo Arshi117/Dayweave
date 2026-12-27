@@ -45,10 +45,10 @@ function liveConn() {
 }
 // The system's own window to open a file, made up. The PDF steps are pictures only (S-04.P1 to P5): this desktop is too narrow for them.
 const FILES = { '期末安排.ics': ['ICS 文件', 'file', () => exams(false, '期末安排.ics')], '下学期活动.ics': ['ICS 文件，80 项', 'file', () => term2(false)], '加了密码的课表.pdf': ['PDF 文件'] }
-const chooser = () => `<div class="chooser" role="dialog" aria-label="打开"><div class="ch"><b>打开</b></div><div class="cp">此电脑 › 下载</div>${Object.entries(FILES).map(([n, [t]]) => `<button data-file="${n}" class="cf"><i></i><span>${n}</span><em>${t}</em></button>`).join('')}<div class="cb"><span>日历或课表（*.ics；*.pdf）</span><button data-file="">取消</button></div></div>`
+const chooser = () => `<div class="chooser" role="dialog" aria-label="打开"><div class="ch"><b>打开</b></div><div class="cp">此电脑 › 下载</div>${Object.entries(FILES).map(([n, [t]]) => `<button data-file="${n}" class="cf"><i></i><span>${n}</span><em>${t}</em></button>`).join('')}<div class="cb"><span>日历或课表（*.ics；*.pdf）</span></div></div>`
 function takeFile(name) {
-  if (name && !/\.(ics|pdf)$/i.test(name)) { L.con = { no: '导入文件', say: '这不是日历文件。请选 .ics 或 PDF 课表' }; return live() }
-  L.con = name ? { wait: '导入文件', say: '正在读取' } : {}; live(); if (!name) return toRow()
+  if (!/\.(ics|pdf)$/i.test(name)) { L.con = { no: '导入文件', say: '这不是日历文件。请选 .ics 或 PDF 课表' }; return live() }
+  L.con = { wait: '导入文件', say: '正在读取' }; live()
   const c = L.con; setTimeout(() => { if (L.con !== c) return; L.con = L.srcs.some(s => s.name === name) ? { no: '导入文件', say: '这份文件已经导入过' } : FILES[name][2] ? { look: name } : { no: '导入文件', say: 'PDF 打不开，可能加了密码或超过 30 页' }; if (L.src) live() }, 900)
 }
 const toRow = () => root4().querySelector('.ways button')?.focus({ preventScroll: true })

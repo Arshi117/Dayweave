@@ -180,7 +180,7 @@ Not checked: the app's own window and real glass (nothing is built yet), the own
 
 | Note | Answer |
 | --- | --- |
-| "我再次点击导入文件时取消不了" | A fault of the mocks: a second press opened the made-up file window again at once. Now it closes it. 取消, Esc and another page of the settings close it too, and the focus goes back to 导入文件 |
+| "我再次点击导入文件时取消不了" | A fault of the mocks: a second press opened the made-up file window again at once. Now it closes it. Esc and another page of the settings close it too, and the focus goes back to 导入文件 |
 | "居然不支持拖文件进来吗" | A file can be dropped on the panel, the week or any page of the settings: S-04.41, S-04.42. The settings open at 日历 and show what is in it; nothing is saved before 导入. The row says "或拖进来". With ten sources nothing is taken (S-04.43); other files and several at once get a reason. FL-12, ACT-19 |
 
 The row's new words also change the pictures of all states with the column 添加. In the trial three made-up files lie on the desktop; a real
@@ -195,3 +195,8 @@ For the app (`proposed`, P-10; not tried):
   closed, so a second press probably never arrives. It needs an experiment with a file window of our own.
 - Dropping: Tauri takes dropped files itself unless told not to; whether the page gets them then, on the transparent window, needs a try.
   The reading behind it exists: `readFile` in `Sources.tsx` takes any file.
+
+## Eighth round, 2026-12-27
+
+- "这个按钮就不要了" (取消 in the made-up file window): gone. Pressing 导入文件 again, Esc or another page of the settings closes the window.
+- That window stands for Windows' own. The real one has its own 取消 and a cross, which the app does not draw.
