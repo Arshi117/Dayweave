@@ -23,12 +23,16 @@ Updated: 2026-12-27 (DW-036)
 - DW-031 (step 1 of ADR 0008), the Tauri shell: accepted. All criteria pass but one: the taskbar text lay on an icon in 1
   of 710 looks; the owner accepts that for now. The Electron checks that show windows are left out: the owner will not
   use Electron any more. Run them if an Electron version is ever released again.
-- DW-032 (step 2): accepted 2026-12-26. `npm run verify:design` compares the app's page with the mocks and lists 322
-  differences; step 5 works them off. On the preview engine (Edge Beta 160) the list and the app are the same.
+- DW-032 (step 2): accepted 2026-12-26. `npm run verify:design` compares the app's page with the mocks and listed 322
+  differences. On the preview engine (Edge Beta 160) the list and the app are the same.
 - DW-033 (step 3): links, files, Google, Microsoft To Do, storage and log in Rust; accepted 2026-12-26. Real accounts were
   not tried.
 - DW-034 (step 4): the first start of the Tauri app takes over what the owner added in the Electron app; accepted
-  2026-12-26. A copy of the owner's real folder was opened; the record says what it showed. Next: step 5 (DW-035).
+  2026-12-26. A copy of the owner's real folder was opened; the record says what it showed.
+- DW-035 (step 5) is done (owner, 2026-12-27): of 322 differences none is left and none is accepted; where the mocks disagree with
+  themselves, the written documents decided (C-01 to C-08 in its record). Next: step 6.
+- Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
+  inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`.
 - Product: `docs/product/2026-12-23-product-v2.md` P-01–P-16, N-01–N-07 and

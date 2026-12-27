@@ -1,0 +1,24 @@
+DW-035, 2026-12-26, Windows 11, Edge and WebView2 159.
+
+== npm run check
+exit 0; tests 218, pass 218, fail 0
+
+== npm run verify:design   (322 differences before this task)
+not compared (the menu is the system's own): S-01.27
+not compared (only the real screen shows it: check_shell): S-01.29 S-01.30 S-01.31 S-01.32 S-01.33 S-01.34 S-01.35 S-01.36
+0 differences (0 places, 0 of 104 pictures), 0 accepted; engine 159.0.4402.78, WebView2 159.0.4402.78; 57 s
+
+== the check still sees what is wrong (each change was taken back)
+the ring of the icon 6.2 instead of 6.6: 4 differences in S-01.21 and S-01.24
+the ring closes in 400 ms: 圈合上 240 毫秒 -> 圈合上 400 毫秒
+the focus as before: 完成 -> 现在的安排, 周历 -> 现在的安排
+
+== check_shell sources target/apart/release/dayweave.exe   (no window opens)
+ALL PASS
+
+== check_shell carry target/apart/release/dayweave.exe <made-up folder>   (no window opens)
+ALL PASS
+
+== check_shell rest target/apart/release/dayweave.exe
+closed for 60 s after 0 minutes, text off: 0.18 % of one core (limit 1)
+ALL PASS

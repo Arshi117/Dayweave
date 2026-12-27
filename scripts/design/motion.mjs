@@ -122,6 +122,71 @@ export async function round(page, root) {
   }
 }
 
+/**
+ * Written in the mocks' table of motion, but not done by their working part: the ring closes around
+ * a check, then the item goes to 已完成. It is stored at the press. Said in the words of that table.
+ */
+export const CLOSES = `MOTION.find(([what]) => what === '完成')[1]`
+export async function completes(page) {
+  const said = []
+  // The task that still hangs on the pointer goes back.
+  await page.key('Escape')
+  await page.mouse('mouseReleased', 1, 1, { button: 'left', clickCount: 1 })
+  for (const [name, count] of [
+    ['完成', 1],
+    ['完成 准备下周的小组讨论', 2]
+  ]) {
+    // Pressed and read in one go: the next picture of an engine without a window can come after the ring is closed.
+    const { ms, check, stored, moved } = await page.do(async name => {
+      document.querySelector(`.panel [aria-label="${name}"]`).click()
+      await null
+      const mark = document.querySelector('.closing .mk'),
+        [ring] = mark?.querySelector('.arc')?.getAnimations() ?? []
+      const kept = ['dayweave.focus.completed.v1', 'dayweave.tasks.completed.v1'].map(key =>
+        JSON.parse(localStorage.getItem(key) ?? '{}')
+      )
+      return {
+        ms: ring?.effect.getTiming().duration,
+        check: mark?.querySelector('g path')?.getAttribute('d') === 'M9 14.4l3.4 3.4L19 11',
+        stored: Object.keys({ ...kept[0], ...kept[1] }).length,
+        moved: document.querySelector('.fin .due')?.textContent ?? '0'
+      }
+    }, name)
+    said.push(
+      check && stored === count && moved === String(count - 1)
+        ? `圈合上 ${ms} 毫秒`
+        : JSON.stringify({ ms, check, stored, moved })
+    )
+    await page.until('已完成', `document.querySelector('.fin .due')?.textContent === '${count}'`, 2000)
+  }
+  return said
+}
+
+/** Written in the mocks' table for the keyboard: 打开时焦点到第一个按钮，关掉后回到原来的地方. */
+export async function focuses(page) {
+  const said = []
+  const look = async (what, selector) => {
+    const [now, wanted] = await page.do(selector => {
+      const name = element => element?.getAttribute('aria-label') ?? element?.textContent ?? String(element)
+      return [document.activeElement, document.querySelector(selector)].map(name)
+    }, selector)
+    if (now !== wanted) said.push([what, wanted, now])
+  }
+  const press = async what => {
+    await page.run(`window.checks.press('${what}')`)
+    await page.drawn()
+  }
+  await press('close')
+  await press('toggle')
+  await look('the focus, opened by key', '.panel button')
+  await press('toggle-week')
+  await page.click('.week .ev | 英语角')
+  await page.key('Escape')
+  await page.key('Escape')
+  await look('the focus, the week closed again', '.foot .ctl')
+  return said
+}
+
 /** Every difference between two rounds. */
 export function compareRounds(mock, app) {
   const found = [],

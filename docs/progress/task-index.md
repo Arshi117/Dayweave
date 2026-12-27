@@ -41,4 +41,5 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-032 | 2026-12-25 | Check the app against the mocks (ADR 0008 step 2) | dw-032-verify-design | 2026-12-25-dw-032-verify-design.md | - |
 | DW-033 | 2026-12-26 | Sources and storage in Rust (ADR 0008 step 3) | dw-033-sources-in-rust | 2026-12-26-dw-033-sources-in-rust.md | - |
 | DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | - |
+| DW-035 | 2026-12-26 | Make the app match the mocks (ADR 0008 step 5) | dw-035-work-off-the-differences | 2026-12-26-dw-035-work-off-the-differences.md | - |
 | DW-036 | 2026-12-27 | Close every task, and let tasks run side by side | dw-036-close-and-parallel | 2026-12-27-dw-036-close-and-parallel.md | - |

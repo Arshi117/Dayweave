@@ -13,7 +13,7 @@ import { allowed, compare, NEAR, together } from './design/compare.mjs'
 import { findEngine, launch, serve, webviewVersion } from './design/engine.mjs'
 import { compareIcon } from './design/icon.mjs'
 import { measure, still } from './design/measure.mjs'
-import { compareRounds, remember, round } from './design/motion.mjs'
+import { CLOSES, compareRounds, completes, focuses, remember, round } from './design/motion.mjs'
 import { pretend } from './design/pretend.mjs'
 import { readMocks, states } from './design/states.mjs'
 import { compareTouch, TOUCH, touch } from './design/touch.mjs'
@@ -154,7 +154,8 @@ async function openMocks() {
           solid
         )
         await page.do(still)
-        for (const name of names)
+        // Once: what it changes stays through the other looks.
+        for (const name of look === LOOKS[0].name ? names : [])
           if (table[name].mend)
             await page.run(`(${table[name].mend})(document.querySelector('[data-check="${name}"]'))`)
         for (const name of names)
@@ -239,10 +240,8 @@ async function look(name, browser) {
     if (state.page === 'text')
       await page.until('its place', 'Boolean(window.checks.place)').then(() => page.textWindow())
     await state.go(page)
-    if (!state.pointer && state.page !== 'text' && state.parts.length) {
-      const { left, top } = await page.where('.panel')
-      await page.hover({ x: Math.max(1, left - 5), y: Math.max(1, top - 5) })
-    }
+    // The corner of the window lies outside of panel and sheet, and inside at every size.
+    if (!state.pointer && state.page !== 'text' && state.parts.length) await page.hover({ x: 1, y: 1 })
     if (state.page !== 'text') await page.fit()
     await system(name, state, page, screen)
     for (const { name: look, dark, solid } of LOOKS) {
@@ -355,7 +354,8 @@ async function system(name, state, page, screen) {
 }
 /** The working part of the mocks against the app: motion, names of buttons, a dragged task. */
 async function working(browser) {
-  const rounds = []
+  const rounds = [],
+    closes = []
   for (const which of ['mocks', 'app']) {
     const page = await browser.page()
     steps.working = which
@@ -373,6 +373,11 @@ async function working(browser) {
         await page.until('the page', `Boolean(document.querySelector('.panel .foot') && window.checks.status)`)
         await page.run("window.checks.press('toggle-week')")
         await page.until('the week', `document.querySelector('.beside .week .day')?.offsetHeight > 0`)
+        // On a busy computer the two open a little later, and that is not what the first press sets in motion.
+        await page.until(
+          'the two to open',
+          `['panel', 'beside'].every(name => window.moved.some(one => one.effect.target.classList.contains(name)))`
+        )
       } else {
         await page.go(server.address + '/mocks/index.html')
         await page.run(
@@ -382,12 +387,18 @@ async function working(browser) {
           throw new Error('the working part is not shown at full size')
       }
       rounds.push(await round(page, which === 'app' ? '' : '#live '))
+      closes.push(which === 'app' ? await completes(page) : await page.run(CLOSES))
+      if (which === 'app')
+        for (const [what, wanted, got] of await focuses(page))
+          say('working', 'keys', 'light', '.panel', what, wanted, got)
       for (const problem of page.problems) failures.push(`working part, ${which}: ${problem.slice(0, 200)}`)
     } finally {
       await page.close()
     }
   }
   for (const item of compareRounds(...rounds)) found.push({ state: 'working', part: 'moving', look: 'light', ...item })
+  const [wanted, got] = closes
+  for (const said of got) if (said !== wanted) say('working', 'moving', 'light', '完成', 'motion', wanted, said)
 }
 
 /** What the owner accepted, each with the day and the words: scripts/design/approved.json. */

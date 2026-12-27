@@ -8,7 +8,8 @@ import {
   readWeekday,
   rowOf,
   whyNot,
-  wrongFields
+  wrongFields,
+  weeksWithClasses
 } from '../src/shared/pdf-check.ts'
 import { timetableCalendar } from '../src/shared/calendar-files.ts'
 
@@ -46,4 +47,9 @@ test('what is typed becomes the calendar, and a recognised course survives the t
   assert.deepEqual([course.weekday, course.startTime, course.endTime], [1, '08:00', '09:35'])
   assert.deepEqual(coursesOf([rowOf(course)]), [course])
   assert.match(timetableCalendar('课表', '2026-09-07', [course]), /DTSTART[^\n]*20260907T080000/)
+})
+test('the weeks of the term with a class are counted once, blank rows not at all', () => {
+  const row = weeks => ({ ...emptyRow('r'), title: '高等数学', weeks })
+  assert.equal(weeksWithClasses([row('1-4'), row('3-6'), emptyRow('b')]), 6)
+  assert.equal(weeksWithClasses([]), 0)
 })

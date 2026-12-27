@@ -8,7 +8,17 @@ import {
   type PointerEvent,
   type ReactNode
 } from 'react'
-import { clockOf, dayKey, DAY_NAMES, daysBetween, fullDay, minuteOf, shiftDay, weekday } from '../../../shared/days'
+import {
+  clockOf,
+  dayKey,
+  DAY_NAMES,
+  daysBetween,
+  fullDay,
+  minuteOf,
+  readClock,
+  shiftDay,
+  weekday
+} from '../../../shared/days'
 import type { EventDraft, HourPage, Popup, WeekSheet } from '../../../shared/screen'
 import {
   allDayBars,
@@ -33,6 +43,8 @@ import { calm, useSize } from './windows'
 export interface Ghost {
   slot: Slot
   colour: 'own' | 'todo'
+  /** Pulled at its lower edge: the ghost shows a grip there. */
+  pulled?: boolean
 }
 export interface WeekProps {
   sheet: WeekSheet
@@ -40,8 +52,9 @@ export interface WeekProps {
   allDay: AllDayItem[]
   now: number
   ghost: Ghost | null
-  /** The block that is being dragged, by key. */
+  /** The block that is being moved, by key, and the one whose end is being pulled. */
   faint: string
+  pulled: string
   /** Just saved: an id whose block or bar lights up. */
   lit: string
   /** A new block that could not be stored. */
@@ -75,6 +88,38 @@ const rangeLabel = (item: AllDayItem) =>
           : fullDay(item.last).slice(0, -3)
       }`
 
+/** Out of what was pressed, and back into it: `translate` and `clip-path` at that end, as in app.css. */
+const HIDDEN = {
+  right: ['-22px 0', 'inset(-40px 100% -40px -40px)'],
+  left: ['22px 0', 'inset(-40px -40px -40px 100%)'],
+  down: ['0 -14px', 'inset(-40px -40px 100% -40px)']
+} as const
+/** A picture of a popup that was just put away goes back to where it came from; the popup itself is gone. */
+function slideBack(popup: HTMLElement, way: keyof typeof HIDDEN) {
+  const sheet = popup.parentElement
+  if (!sheet || calm()) return
+  const copy = popup.cloneNode(true) as HTMLElement,
+    typed = popup.querySelectorAll('input')
+  copy.querySelectorAll('input').forEach((input, index) => (input.value = typed[index].value))
+  copy.inert = true
+  copy.style.animation = 'none'
+  queueMicrotask(() => {
+    // Another one took its place, or the week went away with it.
+    if (!sheet.isConnected || sheet.querySelector('.pop:not([inert])')) return
+    sheet.querySelectorAll('.pop[inert]').forEach(older => older.remove())
+    sheet.append(copy)
+    const [translate, clipPath] = HIDDEN[way]
+    const motion = copy.animate(
+      [
+        { opacity: 0, translate, clipPath },
+        { opacity: 1, translate: '0 0', clipPath: 'inset(-40px)' }
+      ],
+      { duration: 170, easing: 'cubic-bezier(.2,.75,.25,1)', direction: 'reverse', fill: 'forwards' }
+    )
+    motion.onfinish = motion.oncancel = () => copy.remove()
+  })
+}
+
 /** A small window over the week, beside what was pressed, kept inside. */
 function Pop({
   left,
@@ -100,8 +145,12 @@ function Pop({
     const element = ref.current!,
       sheet = element.parentElement!
     element.style.left = Math.max(6, Math.min(left, sheet.clientWidth - element.offsetWidth - 6)) + 'px'
-    element.style.top = Math.max(8, Math.min(top, sheet.clientHeight - element.offsetHeight - 12)) + 'px'
+    element.style.top = Math.max(8, Math.min(top, sheet.clientHeight - element.offsetHeight - 17)) + 'px'
   })
+  useLayoutEffect(() => {
+    const element = ref.current!
+    return () => slideBack(element, way)
+  }, [way])
   return (
     <div ref={ref} className={`pop from-${way} ${className}`} role={role} aria-label={label} style={{ width }}>
       {children}
@@ -245,7 +294,7 @@ export function Week(props: WeekProps) {
                       own === here.length ? 'own' : own ? 'mix' : 'school',
                       to < today ? 'past' : '',
                       marked ? 'sel' : '',
-                      here.some(item => item.id === props.lit) ? 'fresh' : ''
+                      here.some(item => item.id === props.lit) ? 'drop fresh' : ''
                     ].join(' ')}
                     aria-label={here.length > 1 ? name : name + '，全天'}
                     onClick={() => {
@@ -320,7 +369,8 @@ export function Week(props: WeekProps) {
                 past = day < today || (day === today && item.end <= minute),
                 tight = small || item.lanes > 1 || box.height < 28,
                 line = item.lanes > 2 ? 14 : tight ? 16 : 17
-              const marked = item.key === selected?.key || (item.own && item.id === editing?.id)
+              const marked =
+                item.key === selected?.key || item.key === props.pulled || (item.own && item.id === editing?.id)
               const style: CSSProperties & Record<'--p', string> = {
                 ...box,
                 left: (100 * item.lane) / item.lanes + '%',
@@ -339,7 +389,7 @@ export function Week(props: WeekProps) {
                     item.lanes > 2 ? 'third' : '',
                     props.faint === item.key ? 'faint' : '',
                     marked ? 'sel' : '',
-                    item.id === props.lit ? 'fresh' : ''
+                    item.id === props.lit ? 'drop fresh' : ''
                   ].join(' ')}
                   aria-label={[item.title, item.times, item.place, item.own ? '自己加的' : '']
                     .filter(Boolean)
@@ -372,22 +422,19 @@ export function Week(props: WeekProps) {
             {ghost?.slot.day === day && (
               <div className={`ev new drop ${ghost.colour}`} style={blockBox(ghost.slot, page, height)}>
                 <b>{slotLabel(ghost.slot)}</b>
+                {ghost.pulled && <u className="grab" />}
               </div>
             )}
             {editing && editing.id === null && !editing.allDay && editing.first === shiftDay(monday, day) && !ghost && (
               <Draft draft={editing} page={page} height={height} />
             )}
             {props.unsaved?.monday === monday && props.unsaved.slot.day === day && (
-              <button
-                type="button"
-                className="ev unsaved new"
-                style={blockBox(props.unsaved.slot, page, height)}
-                aria-label={`${props.unsaved.title}，没存上，点一下再试`}
-                data-tip="没存上，点一下再试"
-                onClick={props.onRetry}
-              >
-                <b className="ell">{props.unsaved.title}</b>
-              </button>
+              <Unsaved
+                title={props.unsaved.title}
+                box={blockBox(props.unsaved.slot, page, height)}
+                small={small}
+                onRetry={props.onRetry}
+              />
             )}
           </div>
         ))}
@@ -461,7 +508,7 @@ export function Week(props: WeekProps) {
         <Pop
           key={popup.day + popup.minute}
           left={place(weekday(popup.day), popup.minute).x + 40}
-          top={place(weekday(popup.day), popup.minute).y + 8}
+          top={place(weekday(popup.day), popup.minute).y + 20}
           className="menu"
           role="menu"
           label="新建"
@@ -501,12 +548,35 @@ export function Week(props: WeekProps) {
   )
 }
 
+function Unsaved(props: { title: string; box: ReturnType<typeof blockBox>; small: boolean; onRetry: () => void }) {
+  const { title, box } = props,
+    tight = props.small || box.height < 28
+  return (
+    <button
+      type="button"
+      className={'ev own unsaved' + (box.height < 22 ? ' short' : tight ? ' half' : '')}
+      style={{ ...box, left: 0, width: '100%' }}
+      aria-label={`${title}，没存上，点一下再试`}
+      data-tip="没存上，点一下再试"
+      onClick={props.onRetry}
+    >
+      <b
+        className="cl"
+        style={{ WebkitLineClamp: Math.max(1, Math.floor((box.height - (tight ? 2 : 10)) / (tight ? 16 : 17))) }}
+      >
+        {title}
+      </b>
+    </button>
+  )
+}
+
+/** The place of the event in the form. While its end is not after its start, an hour from there. */
 function Draft({ draft, page, height }: { draft: EventDraft; page: HourPage; height: number }) {
-  const [start, end] = [draft.start, draft.end].map(text => {
-    const [hour, minute] = text.split(/[:：]/).map(Number)
-    return hour * 60 + minute
-  })
-  if (!(end > start) || end <= page || start >= page + PAGE_MINUTES) return null
+  const start = readClock(draft.start)
+  if (start === null || start >= 1440) return null
+  const typed = readClock(draft.end),
+    end = typed !== null && typed > start ? typed : Math.min(1440, start + 60)
+  if (end <= page || start >= page + PAGE_MINUTES) return null
   return <div className="ev own new faint" style={blockBox({ start, end }, page, height)} />
 }
 

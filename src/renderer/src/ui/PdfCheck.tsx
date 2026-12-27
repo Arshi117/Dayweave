@@ -10,6 +10,7 @@ import {
   MAX_ROWS,
   readDay,
   rowOf,
+  weeksWithClasses,
   whyNot,
   wrongFields,
   type CheckField,
@@ -38,17 +39,17 @@ export default function PdfCheck({
 }: {
   file: File
   most: { width: number; height: number }
-  /** Answers with a reason when the calendar was refused. */
-  onPreview: (name: string, text: string) => Promise<string>
+  /** Answers with a reason when the calendar was refused. `weeks`: how many have a class, 0 without any. */
+  onPreview: (name: string, text: string, weeks: number) => Promise<string>
   onCancel: () => void
 }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [page, setPage] = useState(1)
   const [reading, setReading] = useState(true)
+  const [readPage, setReadPage] = useState(1)
   const [recognised, setRecognised] = useState(false)
   const [notes, setNotes] = useState<string[]>([])
   const [problem, setProblem] = useState('')
-  const [large, setLarge] = useState(false)
   const [first, setFirst] = useState('')
   const [name, setName] = useState(file.name.replace(/\.pdf$/i, ''))
   const [rows, setRows] = useState<CheckRow[]>([])
@@ -77,7 +78,7 @@ export default function PdfCheck({
       }
       setPdf(opened)
       try {
-        const result = await readPdfTimetable(opened)
+        const result = await readPdfTimetable(opened, number => gone || setReadPage(number))
         if (gone) return
         setRows(result.courses.length ? result.courses.map(rowOf) : [newRow()])
         setRecognised(result.courses.length > 0)
@@ -133,7 +134,7 @@ export default function PdfCheck({
     setProblem('')
     try {
       const text = timetableCalendar(name || file.name, readDay(first)!, coursesOf(rows), chosen)
-      setProblem(await onPreview(name || file.name, text))
+      setProblem(await onPreview(name || file.name, text, weeksWithClasses(rows)))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : '没有完成，请再试一次')
     } finally {
@@ -142,7 +143,7 @@ export default function PdfCheck({
   }
   const plainNote = reading
     ? pdf
-      ? `正在读课表，共 ${pdf.numPages} 页`
+      ? `正在读第 ${readPage} 页，共 ${pdf.numPages} 页`
       : '正在打开'
     : pdf && !recognised
       ? '这份课表认不出来，对着左边填就行'
@@ -157,13 +158,13 @@ export default function PdfCheck({
       <div className="whead">
         <h4>核对课表</h4>
         <span className="end">
-          <label className={'fld' + (!reading && firstMondayIsWrong(first) ? ' bad' : '')}>
+          <label className={'fld' + ((recognised || first) && firstMondayIsWrong(first) ? ' bad' : '')}>
             <small>第 1 周的周一</small>
             <input
               value={first}
               placeholder="看校历"
               aria-label="第 1 周的周一"
-              style={{ width: 128 }}
+              style={{ width: 108 }}
               onChange={event => setFirst(event.target.value)}
             />
           </label>
@@ -184,14 +185,9 @@ export default function PdfCheck({
       </div>
       <div className="pdfs">
         <div>
-          <button
-            type="button"
-            className={'paper' + (large ? ' large' : '')}
-            aria-label={large ? '缩小课表原件' : '放大课表原件'}
-            onClick={() => setLarge(!large)}
-          >
+          <div className="paper" role="img" aria-label="课表原件">
             <canvas ref={canvas} />
-          </button>
+          </div>
           {pdf && pdf.numPages > 1 && (
             <div className="pgs">
               <Ctl name="上一页" disabled={page <= 1} onClick={() => setPage(page - 1)}>
@@ -227,7 +223,6 @@ export default function PdfCheck({
               {CHECK_FIELDS.map(field => (
                 <small key={field}>{NAMES[field]}</small>
               ))}
-              <i />
               {rows.map(row => {
                 const wrong = wrongFields(row)
                 return (
@@ -248,13 +243,6 @@ export default function PdfCheck({
                         />
                       )
                     })}
-                    <Ctl
-                      name={'去掉 ' + (row.title || '这一行')}
-                      tip="去掉"
-                      onClick={() => setRows(all => all.filter(item => item.id !== row.id))}
-                    >
-                      {G.x}
-                    </Ctl>
                   </div>
                 )
               })}

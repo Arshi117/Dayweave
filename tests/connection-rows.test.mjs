@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connectionRows } from '../src/shared/connection-rows.ts'
+import { connectionRows, exchangeNote, removalNote } from '../src/shared/connection-rows.ts'
 import { EMPTY_GOOGLE } from '../src/shared/google-calendar.ts'
 import { EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION } from '../src/shared/imports.ts'
 
@@ -64,4 +64,18 @@ test('a legacy feed is not a backup without a connected Google account', () => {
     {}
   )
   assert.equal(rows[0].name, '日历订阅')
+})
+
+test('removing a source says what goes with it', () => {
+  assert.equal(removalNote({ events: 6, tasks: 0 }), '里面的 6 项日程也会从周历上消失')
+  assert.equal(removalNote({ events: 6, tasks: 2 }), '里面的 6 项日程和 2 条待办也会消失')
+  assert.equal(removalNote({ events: 0, tasks: 0 }), '里面的安排也会从周历上消失')
+})
+test('a new file is set against what is there', () => {
+  assert.equal(exchangeNote({ events: 8, tasks: 0 }, { events: 6, tasks: 0 }), '新文件有 8 项日程，原来有 6 项')
+  assert.equal(
+    exchangeNote({ events: 8, tasks: 1 }, { events: 6, tasks: 0 }),
+    '新文件有 8 项日程和 1 条待办，原来有 6 项日程'
+  )
+  assert.equal(exchangeNote({ events: 0, tasks: 0 }, { events: 6, tasks: 0 }), '新文件是空的，原来有 6 项日程')
 })

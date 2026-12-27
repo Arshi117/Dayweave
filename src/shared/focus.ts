@@ -63,6 +63,7 @@ interface LocalEntry {
   completed?: boolean
   startTime?: string
   endTime?: string
+  location?: unknown
 }
 
 export function localFocusEvents(entries: unknown): FocusEvent[] {
@@ -97,7 +98,8 @@ export function localFocusEvents(entries: unknown): FocusEvent[] {
         title: entry.title,
         start: at(startMinute),
         end: at(endMinute),
-        source: 'local' as const
+        source: 'local' as const,
+        ...(typeof entry.location === 'string' && entry.location && { location: entry.location })
       }
     ]
   })

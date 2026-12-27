@@ -11,9 +11,10 @@ export function pdfResourceOptions() {
     useSystemFonts: true
   }
 }
-export async function readPdfTimetable(pdf: PDFDocumentProxy) {
+export async function readPdfTimetable(pdf: PDFDocumentProxy, onPage: (number: number) => void) {
   const pages: PdfTextPage[] = []
   for (let number = 1; number <= pdf.numPages; number++) {
+    onPage(number)
     const page = await pdf.getPage(number),
       viewport = page.getViewport({ scale: 1 }),
       content = await page.getTextContent()

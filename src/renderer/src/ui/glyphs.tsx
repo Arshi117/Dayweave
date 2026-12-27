@@ -103,11 +103,13 @@ export function Ctl({
   children,
   className = '',
   text = false,
+  ring,
   ...rest
 }: {
   name: string
   tip?: string
   text?: boolean
+  ring?: number
   children: ReactNode
   className?: string
   style?: CSSProperties
@@ -115,7 +117,7 @@ export function Ctl({
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button type="button" className={('ctl ' + className).trim()} aria-label={name} data-tip={tip} {...rest}>
-      {text ? <b className="num">{children}</b> : <Disc>{children}</Disc>}
+      {text ? <b className="num">{children}</b> : <Disc ring={ring}>{children}</Disc>}
     </button>
   )
 }

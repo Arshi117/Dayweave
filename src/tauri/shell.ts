@@ -3,6 +3,7 @@ import {
   clampWeek,
   EDGE,
   GAP,
+  HINT_GAP,
   NEAR_EDGE,
   PANEL_WIDTH,
   placeWindows,
@@ -67,6 +68,7 @@ export function shellControls(): Pick<
   | 'oneWindow'
   | 'setView'
   | 'setStatus'
+  | 'sizeText'
   | 'dragPanel'
   | 'nudgePanel'
   | 'sizeWeek'
@@ -102,6 +104,9 @@ export function shellControls(): Pick<
     sheetSide: Surroundings['sheetSide'] = 'left',
     sheetKind: View['sheet'] = null,
     textPlace: Rect | null = null,
+    /** Where there is room for the text, for which reading of the taskbar, and how wide its words are. */
+    textRoom: { list: number; place: Rect | null; scale: number } | null = null,
+    textWidth = 0,
     told = '',
     glassWas = false
   /** Rust has told how the screen is; before that there is no place for anything. */
@@ -166,6 +171,7 @@ export function shellControls(): Pick<
         area,
         panel: { width: PANEL_WIDTH, height: view.panelHeight },
         sheet,
+        gap: view.sheet === 'hint' ? HINT_GAP : GAP,
         opener: settledAt ?? view.opener,
         moved
       })
@@ -381,7 +387,14 @@ export function shellControls(): Pick<
     drawn = key
     const icon = [...trayPixels({ progress, planned, problem }, size, around.taskbarDark)]
     void ask('status', { icon, size, tip: tip || 'Dayweave', text }).catch(report)
-    if (!text) textPlace = null
+    if (!text) textPlace = textRoom = null
+  }
+  function placeWords() {
+    if (!textRoom) return
+    const { list, place, scale: k } = textRoom,
+      width = textWidth ? Math.ceil(textWidth * k) : Infinity
+    textPlace = place && { ...place, width: Math.min(place.width, width) }
+    void ask('text', { list, place: textPlace }).catch(report)
   }
 
   hear('press', ({ press, icon }) => {
@@ -395,8 +408,8 @@ export function shellControls(): Pick<
     if (view.open) apply()
   })
   hear('taskbar', ({ list, parts, screen, scale: k }) => {
-    textPlace = placeText(parts, screen, k, HALF_BUTTON)
-    void ask('text', { list, place: textPlace }).catch(report)
+    textRoom = { list, place: placeText(parts, screen, k, HALF_BUTTON), scale: k }
+    placeWords()
   })
   addEventListener(
     'pointermove',
@@ -416,6 +429,11 @@ export function shellControls(): Pick<
     setStatus(next) {
       status = next
       showStatus()
+    },
+    sizeText(width) {
+      if (width === textWidth) return
+      textWidth = width
+      placeWords()
     },
     dragPanel(phase) {
       if (!stand || !view.open) return

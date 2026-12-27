@@ -23,6 +23,8 @@ export const EDGE = 14
 /** Never closer to an edge than this, wherever the panel was moved. */
 export const NEAR_EDGE = 6
 export const GAP = 10
+/** The hint of the first start stands a little further away. */
+export const HINT_GAP = 18
 export const BELOW_MENU_BAR = 8
 export const SNAP = 14
 export const WEEK_SIZE = { width: 770, height: 614 }
@@ -40,6 +42,8 @@ export interface PlaceInput {
   area: Rect
   panel: Size
   sheet: Size | null
+  /** Between the panel and the sheet. */
+  gap?: number
   opener: 'icon' | 'text'
   /** Where the user dragged the panel to. */
   moved: Point | null
@@ -68,7 +72,7 @@ export function ownPlace({ area, panel, opener, menuBarItem }: Omit<PlaceInput, 
 }
 
 export function placeWindows(input: PlaceInput): Places {
-  const { area, sheet, moved, menuBarItem } = input
+  const { area, sheet, moved, menuBarItem, gap = GAP } = input
   const right = area.x + area.width - NEAR_EDGE,
     left = area.x + NEAR_EDGE,
     top = area.y + NEAR_EDGE,
@@ -89,21 +93,41 @@ export function placeWindows(input: PlaceInput): Places {
   const onLeft = x + panel.width / 2 > area.x + area.width / 2
   if (!sheet) return { panel: round({ x, y, ...panel }), sheet: null, sheetSide: onLeft ? 'left' : 'right' }
   // The sheet takes the emptier side, and the panel makes room for it.
-  const width = Math.min(sheet.width, Math.max(0, right - left - panel.width - GAP)),
+  const width = Math.min(sheet.width, Math.max(0, right - left - panel.width - gap)),
     height = Math.min(sheet.height, bottom - top)
-  x = onLeft ? Math.max(x, left + width + GAP) : Math.min(x, right - width - GAP - panel.width)
+  x = onLeft ? Math.max(x, left + width + gap) : Math.min(x, right - width - gap - panel.width)
   // Feet level when the panel stands low, heads level when it hangs from the top.
   const low = !menuBarItem && y - area.y > 60
   return {
     panel: round({ x, y, ...panel }),
     sheet: round({
-      x: onLeft ? x - GAP - width : x + panel.width + GAP,
+      x: onLeft ? x - gap - width : x + panel.width + gap,
       y: clamp(low ? y + panel.height - height : y, top, bottom - height),
       width,
       height
     }),
     sheetSide: onLeft ? 'left' : 'right'
   }
+}
+
+/** Of the to-dos in the panel, with the soft edge below them. */
+export const TASKS_MAX = 222
+const LIST_GAP = 16
+/**
+ * Which list of the panel scrolls: none, the to-dos when there are many, or all of them together
+ * where the screen is too low for that. Heights are those of what is in the lists, 0 for no list.
+ */
+export function listsThatScroll(heights: {
+  above: number
+  events: number
+  tasks: number
+  below: number
+  most: number
+}): 'none' | 'tasks' | 'all' {
+  const { above, events, tasks, below, most } = heights,
+    list = (height: number) => (height ? LIST_GAP + height : 0)
+  if (above + list(events) + list(Math.min(tasks, TASKS_MAX)) + below > most) return 'all'
+  return tasks > TASKS_MAX ? 'tasks' : 'none'
 }
 
 /** A panel let go close to one of its own places goes back to it. */

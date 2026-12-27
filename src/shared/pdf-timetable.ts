@@ -193,8 +193,6 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
       }
       const startTime = periodMap.get(candidate.from)?.startTime || '',
         endTime = periodMap.get(candidate.to)?.endTime || ''
-      if (!startTime || !endTime || candidate.to < candidate.from || endTime <= startTime)
-        result.warnings.push(candidate.title + '的节次时间不完整，请手动填写。')
       result.courses.push({
         id: 'pdf-' + day + '-' + lines[candidate.index].page + '-' + candidate.index,
         title: candidate.title,

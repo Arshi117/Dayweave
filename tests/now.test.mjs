@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dueLabel, iconState, iconTip, moreTime, nowText, openTasks, planAt } from '../src/shared/now.ts'
+import { dueLabel, iconState, iconTip, moreTime, nowText, openTasks, planAt, settled } from '../src/shared/now.ts'
 import { extraFromStorage } from '../src/shared/extra-time.ts'
 
 // Wednesday 23 December 2026.
@@ -102,15 +102,28 @@ test('what stands on top is not in the lists as well', () => {
   const now = plan(at(12), { events: [event('a', at(14), at(15)), event('b', at(16), at(17))] })
   assert.deepEqual(ids(now.later), ['b'])
 })
-test('open tasks: overdue first, then by date and hour, undated last', () => {
+test('open tasks: overdue first and the latest of them on top, then by date and hour, undated last', () => {
   const tasks = [
     task('undated'),
     task('late-hour', '2026-12-25', { dueAt: 2 }),
     task('early-hour', '2026-12-25', { dueAt: 1 }),
     task('done', '2026-12-20'),
-    task('overdue', '2026-12-21')
+    task('monday', '2026-12-21'),
+    task('yesterday', '2026-12-22'),
+    task('today', '2026-12-23')
   ]
-  assert.deepEqual(ids(openTasks(tasks, { done: 1 })), ['overdue', 'early-hour', 'late-hour', 'undated'])
+  assert.deepEqual(ids(openTasks(tasks, { done: 1 }, '2026-12-23')), [
+    'yesterday',
+    'monday',
+    'today',
+    'early-hour',
+    'late-hour',
+    'undated'
+  ])
+})
+test('tasks of one day stay in the order of their list', () => {
+  const tasks = [task('b', '2026-12-23', { title: 'b' }), task('a', '2026-12-23', { title: 'a' })]
+  assert.deepEqual(ids(openTasks(tasks, {}, '2026-12-23')), ['b', 'a'])
 })
 test('a due day never gets an invented hour', () => {
   assert.deepEqual(dueLabel(task('a', '2026-12-23'), at(12)), { text: '今天', clock: '', late: false })
@@ -154,4 +167,11 @@ test('extra time from the old session counts until the new key exists; damaged d
   assert.deepEqual(extraFromStorage({}, old, 1000), {})
   assert.deepEqual(extraFromStorage({ a: 5, b: 'x', c: 200_000_000 }, null, 200_000_000), { c: 200_000_000 })
   assert.deepEqual(extraFromStorage([1], null, 1), {})
+})
+test('what was just completed stays where it is until its ring is closed', () => {
+  const done = { a: 1, b: 2 },
+    tasks = [task('a', '2026-12-23'), task('b', '2026-12-23')]
+  assert.deepEqual(settled(done, []), done)
+  assert.deepEqual(ids(openTasks(tasks, settled(done, ['b']), '2026-12-23')), ['b'])
+  assert.deepEqual(ids(openTasks(tasks, settled(done, []), '2026-12-23')), [])
 })
