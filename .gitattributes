@@ -1,5 +1,7 @@
 # Normalize text to LF in the repository; Windows checkouts may still use CRLF.
 * text=auto eol=lf
+# Tasks that run side by side each add a row at the end: keep them all.
+docs/progress/task-index.md merge=union
 *.cmd text eol=crlf
 *.vbs text eol=crlf
 *.ps1 text eol=crlf

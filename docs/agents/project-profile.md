@@ -10,7 +10,7 @@ facts go under Unknowns instead of being guessed.
   typecheck, tests (205 on 2026-12-26), build (source: package.json scripts.check)
 - parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`
   (source: package.json)
-- claim a task ID: `npm run task-id -- claim --title … --slug …`
+- open a task, see what is not merged: `npm run task-id -- claim --title … --slug …`, `npm run task-id -- status`
   (source: package.json, scripts/task-id.mjs)
 - tests only: `npm test` → `node --import ./tests/register.mjs --test tests/*.test.mjs`
   (source: package.json scripts.test)
