@@ -218,4 +218,5 @@ For the app (`proposed`, P-10; not tried):
 
 - "google 和 microsoft往下放": the order under 添加 is now the field for links, the box, Google 日历, Microsoft To Do; the same with no calendar yet.
 - Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
-- Seen, not changed: the reason under a wrong link (S-04.07) is grey, all other reasons are red. It was so in the first final mocks.
+- Seen: the reason under a wrong link (S-04.07) was grey, all other reasons red. It was so in the first final mocks. The owner:
+  "先统一成红字". Now all are red, light and dark, also with no calendar yet; read from every state and the trial by script.
