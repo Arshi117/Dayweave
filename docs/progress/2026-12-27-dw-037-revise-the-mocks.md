@@ -200,3 +200,9 @@ For the app (`proposed`, P-10; not tried):
 
 - "这个按钮就不要了" (取消 in the made-up file window): gone. Pressing 导入文件 again, Esc or another page of the settings closes the window.
 - That window stands for Windows' own. The real one has its own 取消 and a cross, which the app does not draw.
+
+## Ninth round, 2026-12-27
+
+- "不要有或拖进来这句话", "要出现一个小方框图标告诉使用者可以拖进来": the words are gone. A small dashed box with an arrow stands on the row
+  导入文件, and the same sign on the sheet while a file is held over it. Screen readers say 可以把文件拖进来.
+- Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
