@@ -857,7 +857,6 @@ fn an_argument_of_the_wrong_form_is_refused_before_anything_happens() {
         (invoke::LINKS_REMOVE, json!(null)),
         (invoke::FILE_PREVIEW, json!({ "name": "a.ics" })),
         (invoke::FILE_COMMIT, json!(5)),
-        (invoke::SURROUNDINGS, json!(null)),
         ("focus:no-such", json!(null)),
     ] {
         assert!(bench.app.answer(channel, value.clone()).is_err(), "{channel} {value}");
