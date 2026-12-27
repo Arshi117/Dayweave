@@ -58,7 +58,7 @@ supersedes: 2026-12-17-product-v1.md
   once `status` is `superseded`. Both are paths relative to the document's
   folder.
 - A progress record's `status` is only `in progress` or `done`; whether it is
-  pushed or merged stays in the task index's Status column and the record body.
+  pushed or merged is written nowhere: `node scripts/task-id.mjs status` asks git.
 - A progress record's first heading is `# <task> · <title as in the task index>`.
 - When a later document changes part of an accepted one without replacing it,
   the accepted text is not edited and its status stays; add one quoted line

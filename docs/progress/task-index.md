@@ -1,8 +1,9 @@
 # Task index
 
-One row per task ID. Claim a new ID with
-`node scripts/task-id.mjs claim --title "<title>" --slug <slug>`; never pick
-the next number by hand. Rows are history: update a row's Status, never its ID.
+One row per task ID. `node scripts/task-id.mjs claim --title "<title>" --slug <slug>`
+gives the next ID, with a branch and a folder of its own; never pick a number by hand.
+What is merged and what is not: `node scripts/task-id.mjs status` asks git. Status here only
+says what git cannot (a task dropped, or merged by another one); otherwise it is `-`.
 
 | ID | Date | Title | Branch | Record | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -32,12 +33,13 @@ the next number by hand. Rows are history: update a row's Status, never its ID.
 | DW-024 | 2026-12-22 | Refactor direction by guarantees (ADR 0006) | dw-024-refactor-direction | 2026-12-22-dw-024-refactor-direction.md | on master |
 | DW-025 | 2026-12-22 | Delete the old wallpaper calendar (ADR 0006 step 1) | dw-025-remove-wallpaper-calendar | 2026-12-22-dw-025-remove-wallpaper-calendar.md | on master |
 | DW-026 | 2026-12-23 | One tested rule for what a refresh keeps (ADR 0006 step 2) | dw-026-one-refresh-rule | 2026-12-23-dw-026-one-refresh-rule.md | on master |
-| DW-027 | 2026-12-23 | Redesign the interface (ADR 0006 step 3) | dw-027-interface-redesign | 2026-12-23-dw-027-interface-redesign.md | done, pushed on the DW-030 branch, not merged |
-| DW-028 | 2026-12-24 | Try real glass and taskbar text before building (ADR 0006 step 4) | dw-028-glass-and-taskbar-text | 2026-12-24-dw-028-glass-and-taskbar-text.md | done, pushed on the DW-030 branch, not merged |
-| DW-029 | 2026-12-24 | Build the approved design (ADR 0006 step 4) | dw-029-build-the-design | 2026-12-24-dw-029-build-the-design.md | done, pushed on the DW-030 branch, not merged |
-| DW-030 | 2026-12-24 | Architecture that draws the design exactly | dw-030-exact-design-architecture | 2026-12-24-dw-030-exact-design-architecture.md | done, pushed on the DW-030 branch, not merged |
-| DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | built; one miss accepted for now, not merged |
-| DW-032 | 2026-12-25 | Check the app against the mocks (ADR 0008 step 2) | dw-032-verify-design | 2026-12-25-dw-032-verify-design.md | done, not merged |
-| DW-033 | 2026-12-26 | Sources and storage in Rust (ADR 0008 step 3) | dw-033-sources-in-rust | 2026-12-26-dw-033-sources-in-rust.md | done, not merged |
-| DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | done, not merged |
-| DW-035 | 2026-12-26 | Make the app match the mocks (ADR 0008 step 5) | dw-035-work-off-the-differences | 2026-12-26-dw-035-work-off-the-differences.md | built, waits for the owner |
+| DW-027 | 2026-12-23 | Redesign the interface (ADR 0006 step 3) | dw-027-interface-redesign | 2026-12-23-dw-027-interface-redesign.md | - |
+| DW-028 | 2026-12-24 | Try real glass and taskbar text before building (ADR 0006 step 4) | dw-028-glass-and-taskbar-text | 2026-12-24-dw-028-glass-and-taskbar-text.md | - |
+| DW-029 | 2026-12-24 | Build the approved design (ADR 0006 step 4) | dw-029-build-the-design | 2026-12-24-dw-029-build-the-design.md | - |
+| DW-030 | 2026-12-24 | Architecture that draws the design exactly | dw-030-exact-design-architecture | 2026-12-24-dw-030-exact-design-architecture.md | - |
+| DW-031 | 2026-12-25 | Tauri shell with made-up data (ADR 0008 step 1) | dw-031-tauri-shell | 2026-12-25-dw-031-tauri-shell.md | - |
+| DW-032 | 2026-12-25 | Check the app against the mocks (ADR 0008 step 2) | dw-032-verify-design | 2026-12-25-dw-032-verify-design.md | - |
+| DW-033 | 2026-12-26 | Sources and storage in Rust (ADR 0008 step 3) | dw-033-sources-in-rust | 2026-12-26-dw-033-sources-in-rust.md | - |
+| DW-034 | 2026-12-26 | Carry over what the owner added (ADR 0008 step 4) | dw-034-carry-over | 2026-12-26-dw-034-carry-over.md | - |
+| DW-035 | 2026-12-26 | Make the app match the mocks (ADR 0008 step 5) | dw-035-work-off-the-differences | 2026-12-26-dw-035-work-off-the-differences.md | - |
+| DW-036 | 2026-12-27 | Close every task, and let tasks run side by side | dw-036-close-and-parallel | 2026-12-27-dw-036-close-and-parallel.md | - |

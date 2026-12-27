@@ -13,6 +13,10 @@ only when its trigger applies; links are not a reading list.
 - Pushing, opening or merging PRs, tagging, releasing, deleting user data,
   rewriting history and changing CI or release secrets need explicit approval.
   A local commit is not approval to push.
+- "验收" from the owner closes that task and approves, for its branch only: the
+  privacy check of every outgoing commit, push, PR, merge (merge commit) once
+  the checks pass, and deleting its branch and folder. A finding, a failed check or
+  a conflict that changes behaviour: stop and ask. A release is never part of it.
 - Protect unrelated uncommitted work: commit or stash it only with the owner's
   agreement, never discard it.
 - Product and architecture choices stay `proposed` until the owner approves
@@ -38,11 +42,16 @@ only when its trigger applies; links are not a reading list.
 
 ## Tasks and records
 
-- Claim every task ID with `node scripts/task-id.mjs claim --title … --slug …`;
-  never guess the next number. Put `[DW-NNN]` in commit subjects.
-- One dated record per task in `docs/progress/`; start a session with
-  `docs/progress/current-status.md` and the latest records. Decisions, plans
-  and status live in files, never only in a chat.
+- Start every session with `npm run task-id -- status` and tell the owner what is
+  accepted but not merged, and what is merged but not deleted. Never write
+  down by hand whether something is pushed or merged; git knows.
+- Open every task with `npm run task-id -- claim --title … --slug …`: it gives the
+  ID and a branch and folder of its own from the newest master. Run `npm ci` there, and work only there.
+  Tasks may run side by side if they change different files. Building on an
+  unmerged branch (`--on`) needs the owner's word. Put `[DW-NNN]` in commit subjects.
+- One dated record per task in `docs/progress/`; read `current-status.md` there
+  and the latest records first. Decisions, plans and status live in files, never
+  only in a chat.
 - Experiments live in `prototype/` (git-ignored) and never reach `src/`; only
   their conclusion goes to `docs/architecture/prototype/`.
 
