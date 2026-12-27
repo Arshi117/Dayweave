@@ -51,10 +51,10 @@ Rust tests are in `src-tauri/src/`.
 
 ## Evidence
 
-- Clean Windows: two computers of GitHub, thrown away afterwards (D-05, a temporary branch without the docs, after the privacy
-  check). [27 of 27 pass](../evidence/2026-12-27-dw-038-clean-windows.txt): install, start from the Start menu, install over itself
-  while it runs, remove with the data left; and from 0.1.2: it stops at a strange file, takes the old app away while that
-  runs, keeps its data, and the event added there is in the new app.
+- Clean Windows: computers of GitHub, thrown away afterwards (D-05, a temporary branch without the docs, after the privacy
+  check; deleted since). [27 of 27 pass](../evidence/2026-12-27-dw-038-clean-windows.txt), before the deletions and again after them:
+  install, start from the Start menu, install over itself while it runs, remove with the data left; and from 0.1.2: it stops
+  at a strange file, takes the old app away while that runs, keeps its data, and the event added there is in the new app.
 - [On this computer](../evidence/2026-12-27-dw-038-checks.txt), with the code as it is now: `npm run check` with 149 tests, 109 Rust
   tests, `verify:design` with 0 differences in 104 pictures, `check_shell carry` with a made-up old profile, `sources` and
   `rest`. In the program there is no user name, path of this computer or e-mail address.
