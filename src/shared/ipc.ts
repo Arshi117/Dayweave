@@ -1,22 +1,9 @@
-// Single source of truth for every IPC channel between the renderer (through the
-// preload bridge) and the main process. Channel strings are part of the
-// persisted contract between separately rebuilt bundles: rename only together
-// with both sides. tests/ipc-contract.test.mjs keeps main and preload in step.
+// The messages between the page and the sources in Rust, declared once: src-tauri/build.rs makes
+// Rust's names from this file, and tests/shell-ipc.test.mjs keeps both sides in step. The app's
+// own ones, for window, icon and taskbar, are in shell-ipc.ts.
 
-/** Renderer → main, fire-and-forget (`ipcRenderer.send` / `ipcMain.on`). */
-export const IpcSend = {
-  view: 'focus:view',
-  status: 'focus:status',
-  dragPanel: 'focus:drag-panel',
-  nudgePanel: 'focus:nudge-panel',
-  sizeWeek: 'focus:size-week',
-  flipLook: 'focus:flip-look',
-  quitMenu: 'focus:quit-menu'
-} as const
-
-/** Renderer → main, request/response (`ipcRenderer.invoke` / `ipcMain.handle`). */
+/** Page → Rust, each with an answer. */
 export const IpcInvoke = {
-  surroundings: 'focus:surroundings',
   subscriptionState: 'focus:subscription-state',
   subscriptionRefresh: 'focus:subscription-refresh',
   subscriptionRemove: 'focus:subscription-remove',
@@ -48,17 +35,11 @@ export const IpcInvoke = {
   fileCancel: 'focus:file-cancel'
 } as const
 
-/** Main → renderer push events (`webContents.send` / `ipcRenderer.on`). */
+/** Rust → page. */
 export const IpcEvent = {
-  press: 'focus:press',
-  surroundings: 'focus:surroundings',
   subscription: 'focus:subscription',
   google: 'focus:google-state',
   tickTick: 'focus:ticktick-state',
   microsoft: 'focus:microsoft-state',
   links: 'focus:links-state'
 } as const
-
-export type IpcSendChannel = (typeof IpcSend)[keyof typeof IpcSend]
-export type IpcInvokeChannel = (typeof IpcInvoke)[keyof typeof IpcInvoke]
-export type IpcEventChannel = (typeof IpcEvent)[keyof typeof IpcEvent]

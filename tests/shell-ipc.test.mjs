@@ -5,8 +5,8 @@ import { ESLint } from 'eslint'
 import { IpcEvent, IpcInvoke } from '../src/shared/ipc.ts'
 import { ShellAsk, ShellEvent } from '../src/shared/shell-ipc.ts'
 
-// The Tauri app's messages are declared once, in src/shared/shell-ipc.ts; Rust's names are made
-// from that file. This keeps both sides on it, and the page away from Tauri (ADR 0008 A-21).
+// Messages are declared once, in src/shared/shell-ipc.ts and ipc.ts; Rust's names are made from
+// these files. This keeps both sides on it, and the page away from Tauri (ADR 0008 A-21).
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const constant = name => name.replace(/[A-Z]/g, letter => '_' + letter).toUpperCase()
 const page = ['rust', 'shell', 'carry-over'].map(file => read(`src/tauri/${file}.ts`)).join(''),
@@ -15,7 +15,8 @@ const page = ['rust', 'shell', 'carry-over'].map(file => read(`src/tauri/${file}
 
 test('message names are unique and written nowhere else', () => {
   const names = [...Object.values(ShellAsk), ...Object.values(ShellEvent)]
-  assert.equal(new Set(names).size, names.length)
+  for (const all of [names, Object.values(IpcInvoke), Object.values(IpcEvent)])
+    assert.equal(new Set(all).size, all.length)
   for (const name of names) assert.match(name, /^shell:[a-z-]+$/)
   for (const text of [page, rust]) assert.deepEqual(text.match(/['"]shell:[a-z-]+['"]/g) ?? [], [])
 })
@@ -34,13 +35,11 @@ test('the sources keep the names of src/shared/ipc.ts, each asked, answered, tol
     told = read('src-tauri/src/sources/mod.rs'),
     controls = read('src/tauri/sources.ts')
   for (const text of [routes, told, controls]) assert.deepEqual(text.match(/['"]focus:[a-z-]+['"]/g) ?? [], [])
-  const { surroundings: _, ...invoke } = IpcInvoke
-  for (const name of Object.keys(invoke)) {
+  for (const name of Object.keys(IpcInvoke)) {
     assert.equal(routes.split(`invoke::${constant(name)} =>`).length - 1, 1, 'Rust answers ' + name)
     assert.match(controls, new RegExp(`ask(<\\w+>)?\\('${name}'`), 'the page asks ' + name)
   }
-  const { surroundings: __, press: ___, ...event } = IpcEvent
-  for (const name of Object.keys(event)) {
+  for (const name of Object.keys(IpcEvent)) {
     assert.equal(told.split('event::' + constant(name)).length - 1, 1, 'Rust tells ' + name)
     assert.equal(controls.split(`heard(IpcEvent.${name})`).length - 1, 1, 'the page hears ' + name)
   }

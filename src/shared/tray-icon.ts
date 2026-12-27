@@ -64,16 +64,3 @@ export function trayPixels(state: IconState, size: number, onDark: boolean, temp
     }
   return pixels
 }
-
-/** Electron's createFromBitmap takes premultiplied BGRA (Skia N32) pixels. */
-export function toBgra(rgba: Uint8Array): Uint8Array {
-  const out = new Uint8Array(rgba.length)
-  for (let i = 0; i < rgba.length; i += 4) {
-    const alpha = rgba[i + 3]
-    out[i] = Math.round((rgba[i + 2] * alpha) / 255)
-    out[i + 1] = Math.round((rgba[i + 1] * alpha) / 255)
-    out[i + 2] = Math.round((rgba[i] * alpha) / 255)
-    out[i + 3] = alpha
-  }
-  return out
-}

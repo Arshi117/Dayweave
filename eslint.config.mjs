@@ -67,12 +67,6 @@ export default tseslint.config(
     }
   },
   {
-    // AGENTS.md: the main process logs only through the redacting logger.
-    files: ['src/main/**/*.ts'],
-    ignores: ['src/main/logger.ts'],
-    rules: { 'no-console': 'error' }
-  },
-  {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
     rules: { '@typescript-eslint/no-require-imports': 'off', 'no-redeclare': ['error', { builtinGlobals: false }] }

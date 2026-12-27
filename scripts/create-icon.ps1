@@ -40,7 +40,7 @@ foreach ($taskSize in @(16, 24, 32, 48, 64, 128, 256)) {
   $taskImages += , @($taskSize, $stream.ToArray())
   $bitmap.Dispose(); $stream.Dispose()
 }
-# electron-builder needs at least 512 px for the macOS icon.
+# A large one beside it, for pages and stores.
 $large = New-LogoBitmap 512
 $large.Save((Join-Path $taskBuild 'icon.png'), [Drawing.Imaging.ImageFormat]::Png)
 $large.Dispose()
