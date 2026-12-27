@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<header class="bar"><b>第三轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html" aria-current="page">导入文件</a><a href="date.html">选日期</a><a href="faults.html">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<header class="bar"><b>第四轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html" aria-current="page">导入文件</a><a href="date.html">选日期</a><a href="faults.html">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
 <main>
-<section class="dir"><h2>点了“导入文件”以后</h2><p class="idea">这张是活的：点“导入文件”，在假的选文件窗口里挑一个文件，一步步走到底。四个文件对应四种结果。</p><p class="note" style="margin:0 0 12px"><button id="again">从头再来</button></p><div class="stage"><div class="fitted sheet dw d4 r2" data-w="744" id="live5"></div></div></section>
+<section class="dir"><h2>点了“导入文件”以后</h2><p class="idea">这张是活的：点“导入文件”，在假的选文件窗口里挑一个文件，一步步走到底。课表里标红的那格要先补上（比如 17:00）。四个文件对应四种结果。</p><p class="note" style="margin:0 0 12px"><button id="again">从头再来</button></p><div class="stage"><div class="fitted sheet dw d4 r2" data-w="744" id="live5"></div></div></section>
 <section class="dir"><h2>每一步</h2><div id="steps"></div></section>
 </main>
 <script src="../DW-027-mocks/base.js"></script>
@@ -22,33 +22,45 @@ const tabs3 = `<div class="seg" role="tablist" aria-label="设置的三页">${['
 const sheet = body => `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${tabs3}</span></div>${body}</div>`
 const alone = o => sheet(`<div class="alone5">${adding(o)}</div>`), two = (rows, right) => sheet(`<div class="conns"><div class="conl">${rows.join('')}</div><div class="conr">${right}</div></div>`)
 // The clocks beside the lessons show their start time (C-03).
+// "还有 N 项" is a button: the list opens in place, scrolls inside when long, and the same button closes it.
+const LAB = ['计算机组成原理实验', '周四', '5-16', '14:00', '17:35', '机房 4'], ALLC = [...full6, LAB]
+const TERM = (() => { const o = []; for (let w = 1; w <= 16; w++) { const mon = new Date(2026, 8, 7 + (w - 1) * 7); o.push(['', `第 ${w} 周，${mon.getMonth() + 1} 月 ${mon.getDate()} 日起`]); for (const [n, d, ws, s] of ALLC) { const [a, b] = ws.replace('双', '').split('-').map(Number); if (w < a || w > b || (ws.endsWith('双') && w % 2)) continue; const x = new Date(+mon + '一二三四五'.indexOf(d[1]) * 864e5); o.push([n, `${x.getMonth() + 1} 月 ${x.getDate()} 日 ${s}`]) } } return o })()
+const EXAMS2 = [...EXAMS, ['计算机组成原理期末', '1 月 15 日 14:00'], ['概率论与数理统计期末', '1 月 18 日 09:00'], ['体育测试', '1 月 20 日 16:00'], ['打印准考证', '待办'], ['还图书馆的书', '待办']]
+const line5 = ([n, w]) => n ? `<div class="row">${w === '待办' ? mk('todo', G.check) : mk('school', hands(540))}<b>${n}<small class="under">${w}</small></b></div>` : `<h6>${w}</h6>`
+const more5 = (html, all, rest, open) => { const d = document.createElement('div'); d.innerHTML = html; const l = d.querySelector('.list'), p = l.querySelector('.rest'); l.innerHTML = `<div class="few5">${all.filter(r => r[0]).slice(0, 3).map(line5).join('')}</div><div class="full5" tabindex="0" role="group" aria-label="全部">${all.map(line5).join('')}</div>`; l.insertAdjacentHTML('afterend', `<button class="rest5" data-more aria-expanded="${!!open}"><span>${rest}</span><span>收起</span>${svg('<path d="M7 10l5 5 5-5"/>')}</button>`); l.classList.toggle('open5', !!open); return right5(d.innerHTML) }
 const right5 = html => { const d = document.createElement('div'); d.innerHTML = html; for (const r of d.querySelectorAll('.list .row')) { const x = /(\d\d):(\d\d)/.exec(r.querySelector('.under')?.textContent || ''); if (x) r.querySelector('.disc g').innerHTML = hands(x[1] * 60 + +x[2]) } return d.innerHTML }
-const ics = right5(looked('考试安排.ics', '<b>6</b> 项日程，<b>2</b> 条待办', EXAMS, '还有 5 项'))
-const term = right5(looked('2026 秋季课表', '<b>16</b> 周，<b>96</b> 节课，<b>1</b> 条待办', [['高等数学', '9 月 7 日 08:00'], ['概率论与数理统计', '9 月 7 日 10:00'], ['数据结构与算法', '9 月 7 日 14:00']], '还有 93 节', '<button class="pill">回去改</button>'))
+const ics5 = o => more5(looked('考试安排.ics', '<b>6</b> 项日程，<b>2</b> 条待办', EXAMS, ''), EXAMS2, '还有 5 项', o), ics = ics5()
+const term5 = o => more5(looked('2026 秋季课表', '<b>16</b> 周，<b>96</b> 节课，<b>1</b> 条待办', [['高等数学', '9 月 7 日 08:00'], ['概率论与数理统计', '9 月 7 日 10:00'], ['数据结构与算法', '9 月 7 日 14:00']], '', '<button class="pill">回去改</button>'), [...TERM, ['形势与政策', '待办']], '还有 93 节', o), term = term5()
 const FILES = [['考试安排.ics', 'ICS 文件', 'ics'], ['秋季课表.pdf', 'PDF 文件', 'pdf'], ['扫描的课表.pdf', 'PDF 文件', 'hand'], ['加了密码的课表.pdf', 'PDF 文件', 'bad']]
 const chooser = on => `<div class="chooser" role="dialog" aria-label="打开"><div class="ch"><b>打开</b><span>×</span></div><div class="cp">此电脑 › 下载</div>${FILES.map(([n, t, k]) => `<button data-pick="${k}" class="cf${on === k ? ' on' : ''}"><i></i><span>${n}</span><em>${t}</em></button>`).join('')}<div class="cb"><span>日历或课表（*.ics；*.pdf）</span><button data-cancel>取消</button></div></div>`
+let kept = ALLC
 const BODY = {
+  icsAll: () => sheet(`<div class="look6">${ics5(1)}</div>`), termAll: () => sheet(`<div class="look6">${term5(1)}</div>`), besideAll: () => two([S.school(), S.todo()], ics5(1)),
   none: () => alone(), choose: () => alone() + chooser('ics'), read: () => alone({ wait: '导入文件', say: '正在读取' }),
-  ics: () => sheet(`<div class="look6">${ics}</div>`), pdf: () => PDFS[0][1](), hand: () => PDFS[2][1](), term: () => sheet(`<div class="look6">${term}</div>`),
+  ics: () => sheet(`<div class="look6">${ics}</div>`), pdf: () => pdf({ rows: [...cls6, LAB], tail: addClass }), back: () => pdf({ rows: kept, ok: true, tail: addClass }), hand: () => PDFS[2][1](), term: () => sheet(`<div class="look6">${term}</div>`),
   bad: () => alone({ no: '导入文件', say: 'PDF 打不开，可能加了密码或超过 30 页' }),
   doneIcs: () => two([item('school', 'file', '考试安排.ics', '刚刚', { lit: 1 })], adding()), donePdf: () => two([item('school', 'file', '2026 秋季课表', '刚刚', { lit: 1 })], adding()),
   beside: () => two([S.school(), S.todo()], ics)
 }
+const WIDE = new Set(['pdf', 'back', 'hand'])
 const STEPS = [
   ['choose', '打开的是 Windows 自己的选文件窗口（这里是示意），只列出 .ics 和 PDF。按取消就回到原样'], ['read', '选好以后，原来“导入文件”的位置变成“正在读取”，右边的叉可以取消'],
-  ['ics', '日历文件：导入前看一眼，有几项、最前面三项是什么。这时还没有存'], ['doneIcs', '点“导入”：它变成左边的一个日历，亮一下；右边还能接着加'],
-  ['pdf', 'PDF 课表：先对着原件核对，没认出来的格子标红，补上才能往下走'], ['term', '点“看学期安排”：确认一共多少节，再导入；不对可以“回去改”'],
-  ['hand', 'PDF 认不出来（比如扫描的）：不报错，对着左边的原件自己填'], ['bad', '文件用不了：原因写在下面，可以马上换一份'], ['beside', '已经有别的日历时：左边不动，只在右边看一眼再导入']
+  ['ics', '日历文件：导入前看一眼，有几项、最前面三项是什么。这时还没有存'], ['icsAll', '点“还有 5 项”：在原地展开成全部 8 项，待办也列出来。同一个按钮变成“收起”，点它就收回去'], ['doneIcs', '点“导入”：它变成左边的一个日历，亮一下；右边还能接着加'],
+  ['pdf', 'PDF 课表：先对着原件核对，没认出来的格子标红，补上才能往下走'], ['term', '点“看学期安排”：确认一共多少节，再导入；不对可以“回去改”'], ['termAll', '点“还有 93 节”：按周排，太长就在里面上下滚。“收起”和“导入”一直在下面，不用滚到底'], ['back', '点“回去改”：回到核对课表，刚才补的“17:00”和改过的都还在。改完再点“看学期安排”'],
+  ['hand', 'PDF 认不出来（比如扫描的）：不报错，对着左边的原件自己填'], ['bad', '文件用不了：原因写在下面，可以马上换一份'], ['beside', '已经有别的日历时：左边不动，只在右边看一眼再导入'], ['besideAll', '右边窄，展开后是一列，在里面上下滚；“收起”也在原来的位置']
 ]
-$('steps').innerHTML = STEPS.map(([k, t], i) => `<h3><b>${i + 1}</b> ${t}</h3><div class="stage"><div class="fitted sheet dw d4 r2" data-w="${k === 'pdf' || k === 'hand' ? 1074 : 744}">${BODY[k]()}</div></div>`).join('')
+$('steps').innerHTML = STEPS.map(([k, t], i) => `<h3><b>${i + 1}</b> ${t}</h3><div class="stage"><div class="fitted sheet dw d4 r2" data-w="${WIDE.has(k) ? 1074 : 744}">${BODY[k]()}</div></div>`).join('')
 let step = 'none', wait
-const go5 = to => { clearTimeout(wait); step = to; const box = $('live5'); box.dataset.w = to === 'pdf' || to === 'hand' ? 1074 : 744; box.innerHTML = BODY[to](); box.querySelectorAll('.pdf .main').forEach(b => { b.disabled = false }); fit() }
+const go5 = to => { clearTimeout(wait); step = to; const box = $('live5'); box.dataset.w = WIDE.has(to) ? 1074 : 744; box.innerHTML = BODY[to](); if (to === 'hand') box.querySelector('.main').disabled = false; fit() }
+$('live5').addEventListener('input', e => { if (!WIDE.has(step) || step === 'hand') return; e.target.classList.toggle('bad', !e.target.value.trim()); $('live5').querySelector('.main').disabled = !!$('live5').querySelector('.grid6 .bad') })
+document.addEventListener('click', e => { const b = e.target.closest('[data-more]'); if (!b) return; const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on); b.previousElementSibling.classList.toggle('open5', on); fit() })
 $('live5').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const t = b.textContent.trim()
   if (b.dataset.pick) { const k = b.dataset.pick; go5('read'); wait = setTimeout(() => go5(k), 1100); return }
   if ('cancel' in b.dataset || b.getAttribute('aria-label') === '取消') return go5('none')
-  if ((step === 'pdf' || step === 'hand') && b.matches('.main')) return go5('term')
-  if (t === '回去改') return go5('pdf')
+  if ('more' in b.dataset) return
+  if (WIDE.has(step) && b.matches('.main')) { if (step !== 'hand') { const v = [...$('live5').querySelectorAll('.grid6 input')].map(i => i.value); kept = Array.from({ length: v.length / 6 }, (_, i) => v.slice(i * 6, i * 6 + 6)) } return go5('term') }
+  if (t === '回去改') return go5('back')
   if (t === '导入') return go5(step === 'term' ? 'donePdf' : 'doneIcs')
   if (t === '导入文件') return go5('choose')
 })

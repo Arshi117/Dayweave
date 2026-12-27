@@ -103,3 +103,23 @@ S-03.07, .08, .23, .25, .29, .30, .34. In a low window the month has to open upw
 
 Tried by script: choosing a month and a day, typing 1/15, a stretch of days, both pickers across the turn of the year; all four
 files to their end, and 取消. The owner has not said yes to the layout of the settings as a whole yet.
+
+## Fourth round, 2026-12-27
+
+**Agreed by the owner** ("可以" on each picture): the corrections of C-02, C-03, C-04, C-05 (the first way: the form stands beside
+the chosen day and the new item takes its place in the week; the second way is dropped), C-06 and C-07. Not mentioned: S-01.37.
+
+| Note | Answer |
+| --- | --- |
+| Icon: "要极简风格，学习梵高简笔画风格，创造出新图标，不是让你当裁缝，还有这是油画风格吧" | The third round was oil painting put together from parts; dropped. [Four new ones](../plans/DW-037-options/icon.html) ([picture](../evidence/dw-037-options/icon.png)), one pen stroke and one dot of colour each: the horizon curls into the sun (A, recommended), a thread through the sun, a cypress on the horizon, a flower in one line |
+| "还有五项展开是什么样呢？怎么收回呢？" (three places) | "还有 5 项" is a button: the list opens in place, scrolls inside when it is long (lessons by week), and the same button, now "收起", closes it. It stays below the list. [Import](../plans/DW-037-options/import.html), steps 4, 8 and 13 ([picture](../evidence/dw-037-options/import.png)) |
+| "点这个按钮后是什么样？" (回去改) | Back to the check of the timetable; what was filled in is kept. Step 9 |
+| "打开全天只选一天是什么样的？" | One day chosen is one day: one block on top of the week, the tick saves. Another day makes it a stretch, a third press starts again. [Date](../plans/DW-037-options/date.html) ([picture](../evidence/dw-037-options/date.png)) |
+| "箭头换年太慢了，不可以就是滑动吗？上下滑动切年份和月份" | Two columns, year and month, to slide: wheel, drag, touch pad, arrow keys. Lower than the month. The wheel over the days turns the months |
+
+The month now opens inside the form, so the tick is never covered. The notes were all on way A of the date; way B is dropped.
+The timetable in these pictures has a seventh course, so that the lessons listed are the 96 that are announced.
+
+Tried by script: wheel, drag and arrow keys on the columns; one day, a stretch, one day again; opening and closing the list; the
+missing end time blocks the button until it is filled; it is kept after 回去改; all four files to their end; no errors in the console.
+Contrast in the form, light and dark: lowest 4.77; no text under 12 px. Not tried: a real touch pad or touch screen.

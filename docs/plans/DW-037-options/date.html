@@ -8,13 +8,11 @@
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<header class="bar"><b>第三轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html">导入文件</a><a href="date.html" aria-current="page">选日期</a><a href="faults.html">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<header class="bar"><b>第四轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html">导入文件</a><a href="date.html" aria-current="page">选日期</a><a href="faults.html">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
 <main>
-<section class="dir"><h2>排时间：原来和甲</h2><p class="idea">上次甲和原来几乎一样，只多了周四 15:00 的一小块，还压在蓝色的课上看不清。重画了：要排的那一项直接占一格，和已有的课并排，淡色加边框表示还没存。</p><div class="duo"><figure><figcaption>原来：周历上什么也没有</figcaption><div class="stage"><div class="crop" id="was"></div></div></figure><figure><figcaption>甲：周四多了绿边的一格</figcaption><div class="stage"><div class="crop" id="now"></div></div></figure></div></section>
-<section class="dir"><h2>选日期</h2><p class="idea">不再一周一周地翻。两种都是活的，周历会跟着翻到你选的那一周，表单跟到那一天旁边。</p>
-<h3>A 平时只有一行，点开是一整个月（推荐）</h3><p class="idea">点月份的名字，直接换到别的月；也可以在格子里打字，比如 1/15，按回车。最多点四下就能到一年里的任何一天。</p><div class="stage"><div class="fitted wide5 dw d4 r2" data-w="834" id="A"></div></div>
-<h3>B 月历一直摊开</h3><p class="idea">少点一下，但表单高了一大截，会挡住更多周历。</p><div class="stage"><div class="fitted wide5 dw d4 r2" data-w="834" id="B"></div></div></section>
-<section class="dir"><h2>A 的每个样子</h2><div class="stage"><div class="forms5 dw d4 r2" id="forms"></div></div></section>
+<section class="dir"><h2>选日期</h2><p class="idea">这张是活的。点日期那一行，月历在表单里展开；点“2026 年 12 月”，换成年和月两列，上下滑就行（滚轮、拖动、触摸板、方向键都可以），滑好再点一下就回到日期。滚轮放在日期上，也能一个月一个月地滑。也可以直接打字，比如 1/15，按回车。</p><div class="stage"><div class="fitted wide5 dw d4 r2" data-w="834" id="A" data-live="A"></div></div></section>
+<section class="dir"><h2>全天，只选一天</h2><p class="idea">也是活的。只点一天就是一天，周历最上面出现一格，直接按勾就保存。再点另一天才会连成几天；想改回一天，再点一次就行。</p><div class="stage"><div class="fitted wide5 dw d4 r2" data-w="834" id="B" data-live="B"></div></div></section>
+<section class="dir"><h2>表单的每个样子</h2><div class="stage"><div class="forms5 dw d4 r2" id="forms"></div></div></section>
 </main>
 <script src="../DW-027-mocks/base.js"></script>
 <script src="../DW-027-mocks/screens.js"></script>
@@ -24,34 +22,46 @@ const root = document.documentElement, $ = id => document.getElementById(id)
 const TODAY0 = new Date(2026, 11, 23), DAY = 864e5, add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), same = (a, b) => a && b && a.toDateString() === b.toDateString()
 const monday = d => add(d, -((d.getDay() + 6) % 7)), wdn = d => (d.getDay() + 6) % 7, words5 = (d, wk = true) => `${d.getFullYear() === 2026 ? '' : d.getFullYear() + ' 年 '}${d.getMonth() + 1} 月 ${d.getDate()} 日${wk ? ' 周' + DAYS[wdn(d)] : ''}`
 const said5 = v => (same(v.d, v.n) ? words5(v.d) : `${words5(v.d, false)} – ${words5(v.n, false).replace(/^\d+ 年 /, '')}`)
-const month5 = v => { const first = new Date(v.y, v.m, 1), from0 = monday(first), title = `${v.y} 年 ${v.m + 1} 月`
-  const head = v.view === 'months' ? `<div class="ch6">${ctl('前一年', G.l, 'data-go5="-12"')}<b>${v.y} 年</b>${ctl('后一年', G.r, 'data-go5="12"')}</div>` : `<div class="ch6">${ctl('上个月', G.l, 'data-go5="-1"')}<button class="mt5" data-months aria-label="${title}，换月份">${title}${svg('<path d="M7 10l5 5 5-5"/>')}</button>${ctl('下个月', G.r, 'data-go5="1"')}</div>`
-  if (v.view === 'months') return `<div class="cal6">${head}<div class="ms5">${Array.from({ length: 12 }, (_, i) => `<button data-month="${i}" aria-pressed="${v.d.getFullYear() === v.y && v.d.getMonth() === i}">${i + 1} 月</button>`).join('')}</div></div>`
-  return `<div class="cal6" role="group" aria-label="${title}">${head}<div class="ds5">${DAYS.map(t => `<small>${t}</small>`).join('')}${Array.from({ length: 42 }, (_, i) => { const d = add(from0, i), on = same(d, v.d) || same(d, v.n), mid = d > v.d && d < v.n; return `<button data-date="${+d}" class="${d.getMonth() === v.m ? '' : 'far5'}${same(d, TODAY0) ? ' today5' : ''}${mid ? ' mid5' : ''}" aria-pressed="${on}" aria-label="${words5(d)}">${d.getDate()}</button>` }).join('')}</div>${v.all && same(v.d, v.n) ? '<p class="more7">再点一天，连成几天</p>' : ''}</div>` }
-const form5 = v => field('名称', v.title) + `<button class="line sw allsw" role="switch" data-all5 aria-checked="${!!v.all}"><span>全天</span><i></i></button>` + (v.kind === 'B' ? month5(v) : `<div class="date5"><label class="fld"><small>日期</small><input data-type5 value="${said5(v)}" aria-label="日期"></label>${ctl('打开月历', G.cal, `data-open5 aria-expanded="${!!v.open}"`)}${v.open ? month5(v) : ''}</div>`) + (v.all ? '' : `<div class="two" style="margin-top:9px">${field('开始', '15:00')}${field('结束', '16:00')}</div>`) + `<div class="acts4"><span></span>${ctl('取消', G.x)}${save()}</div>`
+const YEARS = Array.from({ length: 101 }, (_, i) => 2000 + i), RH = 30
+const wheel5 = (k, name, list, i, unit) => `<div class="wh5" data-wheel="${k}" data-i="${i}" role="spinbutton" tabindex="0" aria-label="${name}" aria-valuenow="${list[i]}" aria-valuetext="${list[i]} ${unit}">${list.map((x, n) => `<span data-n="${n}" class="${n === i ? 'on' : ''}">${x} ${unit}</span>`).join('')}</div>`
+const month5 = v => { const from0 = monday(new Date(v.y, v.m, 1)), title = `${v.y} 年 ${v.m + 1} 月`, months = v.view === 'months'
+  const head = `<div class="ch6">${months ? '<i></i>' : ctl('上个月', G.l, 'data-go5="-1"')}<button class="mt5" data-months aria-expanded="${months}" aria-label="${title}，${months ? '回到日期' : '换年月'}"><span>${title}</span>${svg('<path d="M7 10l5 5 5-5"/>')}</button>${months ? '<i></i>' : ctl('下个月', G.r, 'data-go5="1"')}</div>`
+  if (months) return `<div class="cal6">${head}<div class="whs5">${wheel5('y', '年', YEARS, YEARS.indexOf(v.y), '年')}${wheel5('m', '月', Array.from({ length: 12 }, (_, i) => i + 1), v.m, '月')}</div></div>`
+  return `<div class="cal6" role="group" aria-label="${title}">${head}<div class="ds5">${DAYS.map(t => `<small>${t}</small>`).join('')}${Array.from({ length: 42 }, (_, i) => { const d = add(from0, i), on = same(d, v.d) || same(d, v.n), mid = d > v.d && d < v.n; return `<button data-date="${+d}" class="${d.getMonth() === v.m ? '' : 'far5'}${same(d, TODAY0) ? ' today5' : ''}${mid ? ' mid5' : ''}" aria-pressed="${on}" aria-label="${words5(d)}">${d.getDate()}</button>` }).join('')}</div>${v.all ? `<p class="more7">${same(v.d, v.n) ? '再点一天，就连成几天' : `共 ${Math.round((v.n - v.d) / DAY) + 1} 天。再点一次，重新选`}</p>` : ''}</div>` }
+const form5 = v => field('名称', v.title) + `<button class="line sw allsw" role="switch" data-all5 aria-checked="${!!v.all}"><span>全天</span><i></i></button><div class="date5"><label class="fld"><small>日期</small><input data-type5 value="${said5(v)}" aria-label="日期"></label>${ctl(v.open ? '收起月历' : '打开月历', G.cal, `data-open5 aria-expanded="${!!v.open}"`)}</div>${v.open ? month5(v) : ''}` + (v.all ? '' : `<div class="two" style="margin-top:9px">${field('开始', '15:00')}${field('结束', '16:00')}</div>`) + `<div class="acts4"><span></span>${ctl('取消', G.x)}${save()}</div>`
 const start5 = (o = {}) => ({ title: '英语演讲稿第二版', d: new Date(2026, 11, 24), n: new Date(2026, 11, 24), y: 2026, m: 11, view: 'days', open: false, all: false, ...o })
 // The week that is shown follows the day; the new item takes its place beside what is there.
 const scene5 = v => { const mon = monday(v.d), k = Math.round((mon - monday(TODAY0)) / (7 * DAY)), i = wdn(v.d), src = k === 0 ? WEEK : k === 1 ? NEXT : WEEK.map(d => d.filter(e => !OWN.has(e.title))), dates = DAYS.map((_, j) => add(mon, j).getDate()), end = add(mon, 6), a = mon.getMonth() + 1, b = end.getMonth() + 1
   const data = src.map((d, j) => (j === i && !v.all ? [...d, { ...E('15:00', '16:00', v.title, ''), src: 'own' }].sort((x, y) => x.s - y.s) : d)), all = v.all ? [{ ...AD('n', v.title, i, Math.min(6, i + Math.round((v.n - v.d) / DAY)), 'own') }] : null
-  return week({ data, dates, month: `${a === b ? a : a + ' – ' + b} <small>月</small>`, today: k === 0 ? 2 : k < 0 ? 9 : -1, faint: v.title, all, extra: at => box(at, i, 780, 244, v.kind === 'B' ? 448 : 388, form5(v), 'free5', '给待办排时间') }) }
-const crop = (el, html, k = .76) => { el.style.cssText = `width:${560 * k}px;height:${530 * k}px`; el.innerHTML = `<div class="dw d4 r2" style="left:${-200 * k}px;top:${-60 * k}px;transform:scale(${k})">${html}</div>` }
-crop($('was'), WEEKS[22][1]()); crop($('now'), week({ data: WEEK.map((d, j) => (j === 3 ? [...d, { ...E('15:00', '16:00', '英语演讲稿第二版', ''), src: 'own' }] : d)), faint: '英语演讲稿第二版', extra: at => box(at, 3, 660, 244, 262, edit('英语演讲稿第二版', '12 月 24 日 周四', '15:00', '16:00', 1), '', '给待办排时间') }))
-const V = { A: start5({ kind: 'A', open: true }), B: start5({ kind: 'B' }) }
-const draw5 = k => { $(k).innerHTML = scene5(V[k]); fit() }
+  return week({ data, dates, month: `${a === b ? a : a + ' – ' + b} <small>月</small>`, today: k === 0 ? 2 : k < 0 ? 9 : -1, faint: v.title, all, extra: at => box(at, i, 780, 244, 270, form5(v), 'free5', '给待办排时间') }) }
+const V = { A: start5({ open: true }), B: start5({ title: '交实验报告', all: true, open: true }) }
+const settle = el => { for (const w of el.querySelectorAll('.wh5')) w.scrollTop = w.dataset.i * RH }
+// The form grows upwards when it would leave the week.
+const draw5 = k => { const el = $(k); el.innerHTML = scene5(V[k]); const p = el.querySelector('.pop'); p.style.top = Math.max(66, Math.min(parseFloat(p.style.top), 598 - p.offsetHeight)) + 'px'; settle(el); fit() }
 const pop5 = (name, v) => `<figure><div class="pop free5">${form5(v)}</div><figcaption>${name}</figcaption></figure>`
-$('forms').innerHTML = [pop5('平时：只有一行', start5()), pop5('点开：一整个月。圈着的是今天，实心的是选中', start5({ open: true })), pop5('点月份的名字：直接挑月，箭头换年', start5({ open: true, view: 'months', y: 2027 })), pop5('打开“全天”：点头一天，再点最后一天', start5({ open: true, all: true, title: '回家', d: new Date(2026, 11, 30), n: new Date(2027, 0, 3) }))].join('')
+$('forms').innerHTML = [pop5('平时：只有一行', start5()), pop5('点开：一整个月。圈着的是今天，实心的是选中', start5({ open: true })), pop5('点“2026 年 12 月”：上下滑动选年和月，比月历矮一截', start5({ open: true, view: 'months' })), pop5('全天，只选一天', start5({ open: true, all: true, title: '交实验报告' })), pop5('全天，连着几天', start5({ open: true, all: true, title: '回家', d: new Date(2026, 11, 30), n: new Date(2027, 0, 3) }))].join('')
+settle($('forms'))
+// A wheel: one notch, one row; it can also be dragged, pressed or moved with the arrow keys.
+const turn5 = (w, i) => { const all = w.children, n = Math.max(0, Math.min(all.length - 1, i)), k = w.closest('[data-live]')?.id; if (n === +w.dataset.i) return w.scrollTo({ top: n * RH, behavior: 'smooth' }); all[w.dataset.i].className = ''; all[n].className = 'on'; w.dataset.i = n; w.setAttribute('aria-valuenow', parseInt(all[n].textContent)); w.setAttribute('aria-valuetext', all[n].textContent); w.scrollTo({ top: n * RH, behavior: 'smooth' }); if (!k) return; const v = V[k]; if (w.dataset.wheel === 'y') v.y = YEARS[n]; else v.m = n; w.closest('.cal6').querySelector('.mt5 span').textContent = `${v.y} 年 ${v.m + 1} 月` }
+let sum = 0, last = 0, drag = null
+const notch = e => { if (e.timeStamp - last > 250) sum = 0; last = e.timeStamp; sum += e.deltaMode ? e.deltaY * 40 : e.deltaY; const n = Math.trunc(sum / 60); if (n) sum = 0; return Math.sign(n) }
+document.addEventListener('wheel', e => { const w = e.target.closest('.wh5'), g = e.target.closest('[data-live] .ds5'); if (!w && !g) return; e.preventDefault(); const n = notch(e); if (!n) return; if (w) return turn5(w, +w.dataset.i + n); const k = g.closest('[data-live]').id; shift5(V[k], n); draw5(k) }, { passive: false })
+document.addEventListener('pointerdown', e => { const w = e.target.closest('.wh5'); if (w) { drag = { w, y: e.clientY, i: +w.dataset.i, far: 0, n: e.target.dataset.n }; e.preventDefault(); w.focus({ preventScroll: true }) } })
+document.addEventListener('pointermove', e => { if (!drag) return; const d = drag.y - e.clientY; drag.far = Math.max(drag.far, Math.abs(d)); turn5(drag.w, drag.i + Math.round(d / RH)) })
+document.addEventListener('pointerup', () => { if (drag && drag.far < 5 && drag.n != null) turn5(drag.w, +drag.n); drag = null })
+const shift5 = (v, n) => { const d = new Date(v.y, v.m + n, 1); v.y = d.getFullYear(); v.m = d.getMonth() }
 const read5 = s => { const x = /(?:(\d{4})\D+)?(\d{1,2})\D+(\d{1,2})/.exec(s); if (!x) return null; const mo = +x[2] - 1, y = +(x[1] || (mo < 10 ? 2027 : 2026)), d = new Date(y, mo, +x[3]); return d.getMonth() === mo ? d : null }
-const to5 = (v, d) => { if (v.all && same(v.d, v.n) && !same(d, v.d)) { if (d < v.d) v.d = d; else v.n = d } else { v.d = v.n = d } v.y = d.getFullYear(); v.m = d.getMonth(); if (!v.all) v.open = false }
-document.addEventListener('click', e => { const b = e.target.closest('#A button, #B button'); if (!b) return; const k = b.closest('#A') ? 'A' : 'B', v = V[k], s = b.dataset
-  if ('open5' in s) v.open = !v.open
-  else if (s.go5) { const n = new Date(v.y, v.m + +s.go5, 1); v.y = n.getFullYear(); v.m = n.getMonth() }
-  else if ('months' in s) v.view = 'months'
-  else if (s.month) { v.m = +s.month; v.view = 'days' }
+const to5 = (v, d) => { if (v.all && same(v.d, v.n) && !same(d, v.d)) { if (d < v.d) v.d = d; else v.n = d } else { v.d = v.n = d } v.y = d.getFullYear(); v.m = d.getMonth(); v.view = 'days'; if (!v.all) v.open = false }
+document.addEventListener('click', e => { const b = e.target.closest('[data-live] button'); if (!b) return; const k = b.closest('[data-live]').id, v = V[k], s = b.dataset
+  if ('open5' in s) { v.open = !v.open; v.view = 'days'; v.y = v.d.getFullYear(); v.m = v.d.getMonth() }
+  else if (s.go5) shift5(v, +s.go5)
+  else if ('months' in s) v.view = v.view === 'months' ? 'days' : 'months'
   else if (s.date) to5(v, new Date(+s.date))
   else if ('all5' in s) { v.all = !v.all; v.n = v.d; v.open = v.all || v.open }
   else return
   draw5(k) })
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#A [data-type5]')) { const d = read5(e.target.value); if (d) { V.A.n = V.A.d; to5(V.A, d) } draw5('A') } })
+document.addEventListener('keydown', e => { const w = e.target.closest?.('.wh5'); if (w && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); return turn5(w, +w.dataset.i + (e.key === 'ArrowUp' ? -1 : 1)) }
+  if (e.key === 'Enter' && e.target.matches('[data-live] [data-type5]')) { const k = e.target.closest('[data-live]').id, d = read5(e.target.value); if (d) { V[k].d = V[k].n = d; to5(V[k], d) } draw5(k) } })
 function fit() { for (const d of document.querySelectorAll('.fitted')) { const w = +d.dataset.w, k = Math.min(1, d.parentElement.clientWidth / w); d.style.width = w + 'px'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginBottom = d.offsetHeight * (k - 1) + 'px'; d.style.marginRight = w * (k - 1) + 'px'; d.style.marginLeft = Math.max(0, (d.parentElement.clientWidth - w) / 2) + 'px' } }
 addEventListener('resize', fit)
 draw5('A'); draw5('B')
