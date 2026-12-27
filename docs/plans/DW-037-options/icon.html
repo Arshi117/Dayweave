@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-wall="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW-037 应用图标</title>
+<link rel="stylesheet" href="../DW-027-mocks/mocks.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<header class="bar"><b>第二轮</b><span class="links"><a href="settings.html">设置</a><a href="faults.html">六处小错</a><a href="icon.html" aria-current="page">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<main>
+<section class="dir"><h2>应用图标</h2><p class="idea">用在桌面快捷方式、开始菜单、安装程序和 Windows 的应用列表里。右下角那只会走的小表不变，它要显示进度。每个下面依次是 48、32、24、16 的实际大小；16 的那个单独加粗过。</p><div class="icons" id="set"></div></section>
+<section class="dir"><h2>放在一起看</h2><p class="idea">和别的图标排在一起，浅色和深色的任务栏各一条。</p><div class="use5" id="use"></div></section>
+</main>
+<script>
+const root = document.documentElement, $ = id => document.getElementById(id)
+let n = 0
+const tile = (fill, inner, s) => { const id = 'g' + ++n, r = s <= 16 ? 14 : 15, i = s >= 48 ? 2 : 0; return `<svg viewBox="0 0 64 64" width="${s}" height="${s}" role="img"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${fill[0]}"/><stop offset="1" stop-color="${fill[1]}"/></linearGradient></defs><rect x="${i}" y="${i}" width="${64 - 2 * i}" height="${64 - 2 * i}" rx="${r}" fill="url(#${id})"/>${inner}</svg>` }
+const P = (d, c, w, o = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`
+const ICON = {
+  now: ['现在的', '字母 D 里放一格时间。颜色和新界面对不上了。', s => tile(['#2b2c27', '#2b2c27'], '<path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="#fbf9f5"/><rect x="26" y="27" width="13" height="10" rx="3" fill="#e0a878"/>', s)],
+  A: ['A 小表（推荐）', '和右下角的小图标是同一只表：外圈走了多少，今天就过了多少。一看就知道是同一个应用。缺点是和别的时钟类应用有点像。', s => { const w = s <= 16 ? 8 : s <= 24 ? 6.5 : 5; return tile(['#4a86f7', '#1f4fc0'], `<circle cx="32" cy="32" r="18.5" fill="none" stroke="#fff" stroke-width="${w}" opacity=".34"/>` + P('M32 13.5A18.500 18.500 0 1 1 15.200 39.700', '#fff', w) + P(s <= 16 ? 'M32 24v8.500l6 3.500' : 'M32 22.500V32l7 4.600', '#fff', w), s) }],
+  B: ['B 织', '名字里的“织”：两条竖的、两条横的，一上一下编在一起。三种颜色就是课表、自己加的和待办。缺点是缩到 16 有点碎。', s => { const a = s <= 16 ? 12 : 10, x1 = 24 - a / 2, x2 = 40 - a / 2, bar = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${s <= 16 ? 3 : 4}" fill="${c}"/>`, blue = '#6ba6ff', teal = '#4fd0bd', vio = '#b9a0ff', ink = '#1a2033', L = 40, o = 12
+    const over = (x, y, c, up) => (up ? `<rect x="${x - 1.500}" y="${y - 3}" width="${a + 3}" height="${a + 6}" fill="${ink}"/><rect x="${x}" y="${y - 4}" width="${a}" height="${a + 8}" fill="${c}"/>` : `<rect x="${x - 3}" y="${y - 1.500}" width="${a + 6}" height="${a + 3}" fill="${ink}"/><rect x="${x - 4}" y="${y}" width="${a + 8}" height="${a}" fill="${c}"/>`)
+    return tile(['#262d45', '#131823'], bar(x1, o, a, L, blue) + bar(x2, o, a, L, vio) + bar(o, x1, L, a, teal) + bar(o, x2, L, a, '#f3f5f8') + over(x1, x1, blue, 1) + over(x2, x1, teal, 0) + over(x1, x2, '#f3f5f8', 0) + over(x2, x2, vio, 1), s) }],
+  C: ['C 新的 D', '留住字母 D：竖的一笔是今天，弯的一笔是走过的时间，中间一格是正在做的事。缺点是白底在浅色任务栏上不显眼。', s => { const w = s <= 16 ? 9 : 7; return tile(['#ffffff', '#e3e9f6'], P('M20 15.500v33', '#131823', w) + P('M31 15.500a16.500 16.500 0 0 1 0 33', '#2a62d8', w, .28) + P('M31 15.500a16.500 16.500 0 0 1 15.500 22', '#2a62d8', w) + (s <= 16 ? '' : '<rect x="28.500" y="26.500" width="9.500" height="11" rx="3" fill="#0a9c8c"/>'), s) }]
+}
+$('set').innerHTML = Object.values(ICON).map(([name, text, draw]) => `<article>${draw(128)}<div class="sizes5">${[48, 32, 24, 16].map(draw).join('')}</div><h3>${name}</h3><p>${text}</p></article>`).join('')
+$('use').innerHTML = [['#e8ecf0', '#22272d', '浅色任务栏'], ['#1b1f24', '#e6e9ec', '深色任务栏'], ['linear-gradient(90deg,#ffc3b0,#8a7bea,#3f7fe0)', '#fff', '桌面']].map(([b, c, n]) => `<div class="tb5" style="background:${b};color:${c}"><span>${n}</span>${Object.values(ICON).map(x => '<i></i>' + x[2](n === '桌面' ? 32 : 24)).join('')}<i></i></div>`).join('')
+const look = to => { root.dataset.mode = to; root.dataset.wall = to === 'dark' ? 'dark' : 'bright'; $('mode').textContent = to === 'dark' ? '浅色' : '深色' }
+$('mode').addEventListener('click', () => look(root.dataset.mode === 'dark' ? 'light' : 'dark'))
+look(new URLSearchParams(location.search).get('mode') === 'dark' ? 'dark' : 'light')
+</script>
+</body>
+</html>

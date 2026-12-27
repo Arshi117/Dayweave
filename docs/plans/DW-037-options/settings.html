@@ -17,12 +17,12 @@
 </style>
 </head>
 <body>
-<header class="bar"><b>设置的排版</b><nav><a href="#where">位置</a><a href="#two">两页</a><a href="#states">各种情况</a><a href="#nums">尺寸</a></nav>
+<header class="bar"><b>第二轮</b><span class="links"><a href="settings.html" aria-current="page">设置</a><a href="faults.html">六处小错</a><a href="icon.html">应用图标</a></span>
 <span class="tools"><label class="file">用我的壁纸看<input type="file" id="pic" accept="image/*"></label><button id="wall">换壁纸</button><button id="mode">深色</button></span></header>
 <main>
 <section class="dir" id="where"><h2>在屏幕上的位置</h2><p class="idea">点面板下方第二个图标，设置从面板旁边滑出来，再点一次收回。图里打开了“在任务栏显示文字”，所以任务栏左边有字。</p><div class="stage"><div class="fitted desk scene" data-w="1144" style="height:580px" id="desk"></div></div></section>
-<section class="dir" id="two"><h2>两页</h2><p class="idea">右上角切换。两页一样高，切换时窗口不跳。</p><div id="pagesOf"></div></section>
-<section class="dir" id="states"><h2>各种情况</h2><p class="idea">正在添加、改名、移除前确认、导入文件这些，都还是现在的样子，放在“日历”这一页里。</p><div id="cases"></div></section>
+<section class="dir" id="two"><h2>三页</h2><p class="idea">右上角切换。三页一样高，切换时窗口不跳。每张图都能点、能拖，只改它自己。</p><div id="pagesOf"></div></section>
+<section class="dir" id="states"><h2>各种情况</h2><p class="idea">改名、移除前确认、导入文件这些，都还是现在的样子，放在“日历”这一页里。</p><div id="cases"></div></section>
 <section class="dir" id="nums"><h2>尺寸和规则</h2><div id="table"></div></section>
 </main>
 <script src="../DW-027-mocks/base.js"></script>
@@ -30,41 +30,59 @@
 <script src="../DW-027-mocks/states.js"></script>
 <script src="../DW-027-mocks/spec.js"></script>
 <script>
-const root = document.documentElement, $ = id => document.getElementById(id), START = { clear: 64, tone: 40 }
-const vars = v => `--cover:${100 - 0.22 * v.clear}%;--sat:${1 + 0.015 * v.tone}`
+const root = document.documentElement, $ = id => document.getElementById(id), START = { clear: 50, tone: 50 }
+// The middle is today's look. Ends from the experiment docs/architecture/prototype/2026-12-27-range-of-the-sliders.md.
+const ENDS = { light: { mid: 86, end: 64, m: 36, w: 36, k: 36 }, dark: { mid: 84, end: 74, m: 32, w: 34, k: 42 } }
+const values = v => { const e = ENDS[root.dataset.mode], far = Math.max(0, (v.clear - 50) / 50); return { '--cover': (v.clear <= 50 ? 100 - (100 - e.mid) * v.clear / 50 : e.mid - (e.mid - e.end) * far) + '%', '--sat': v.tone <= 50 ? 1.6 * v.tone / 50 : 1.6 + 1.4 * (v.tone - 50) / 50, '--fm': e.m * far + '%', '--fw': e.w * far + '%', '--fk': e.k * far + '%' } }
+const put = (el, v) => { for (const [k, x] of Object.entries(values(v))) el.style.setProperty(k, x) }
 const seg = (name, items, attr, on, tab, dot) => `<div class="seg" role="${tab ? 'tablist' : 'group'}" aria-label="${name}">${items.map(([v, t]) => `<button ${tab ? 'role="tab" ' : ''}data-${attr}="${v}" ${tab ? 'aria-selected' : 'aria-pressed'}="${v === on}" ${v === dot ? 'data-dot aria-label="' + t + '，有日历没更新"' : ''}>${t}</button>`).join('')}</div>`
-const slide = (name, key, v, off) => `<div class="srow${off ? ' gone' : ''}"><span>${name}</span>${ctl('改回默认的' + name, G.back, `data-reset="${key}" ${off || v[key] === START[key] ? 'disabled' : ''}`)}<output>${v.off ? '' : v[key] + '%'}</output><input type="range" min="0" max="100" step="2" value="${v.off ? 0 : v[key]}" style="--v:${v.off ? 0 : v[key] / 100}" data-key="${key}" aria-label="${name}" ${off ? 'disabled' : ''}></div>`
-const looks = v => `<div class="srow"><span>在任务栏显示文字</span><button class="sw" role="switch" data-sw aria-checked="${!!v.words}" aria-label="在任务栏显示文字"><i></i></button></div><div class="srow"><span>主题</span>${seg('主题', [['light', '浅色'], ['dark', '深色']], 'to', root.dataset.mode)}</div>${slide('透明度', 'clear', v, v.off)}${slide('颜色浓淡', 'tone', v, v.off || !v.clear)}${v.off ? '<p class="why">Windows 关掉了透明效果</p>' : ''}`
-const srcs = rows => `<div class="conns"><div class="conl">${rows.join('')}</div><div class="conr">${adding()}</div></div>`
+const slide = (name, key, v, off) => `<div class="srow${off ? ' gone' : ''}"><span>${name}</span><output>${v[key]}%</output><span class="mid"><input type="range" min="0" max="100" step="2" value="${off ? 0 : v[key]}" style="--v:${off ? 0 : v[key] / 100}" data-key="${key}" aria-label="${name}" ${off ? 'disabled' : ''}></span></div>`
+const sw = (name, key, on) => `<div class="srow"><span>${name}</span><button class="sw" role="switch" data-sw="${key}" aria-checked="${!!on}" aria-label="${name}"><i></i></button></div>`
+const help = (title, text, btn) => `<div class="help" role="status"><p><b>${title}</b><span>${text}</span></p><button class="pill">${btn}</button></div>`
+const moved = v => !v.off && (v.clear !== START.clear || v.tone !== START.tone)
+const looks = v => `${sw('在任务栏显示文字', 'words', v.words)}<div class="srow"><span>主题</span>${seg('主题', [['light', '浅色'], ['dark', '深色']], 'to', root.dataset.mode)}</div>${slide('透明度', 'clear', v, v.off)}${slide('颜色浓淡', 'tone', v, v.off || !v.clear)}${v.off ? help('Windows 关掉了透明效果', '在 Windows 的“设置 › 个性化 › 颜色”里，打开“透明效果”', '去打开') : `<div class="undo"><button class="pill" data-undo ${moved(v) ? '' : 'hidden'}>恢复默认</button></div>`}`
+const NEWS = { ok: ['已经是最新', '检查更新'], new: ['有新版本 0.4.0', '更新'], get: ['正在下载 40%', ''], fail: ['没连上，稍后再试', '重试'] }
+const general = v => { const [say, btn] = NEWS[v.news || 'ok']; return sw('开机时启动', 'boot', v.boot && !v.blocked) + (v.blocked ? help('Windows 不让它开机启动', '在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave', '去打开') : '') + sw('自动更新', 'auto', v.auto) + `<div class="srow"><span>版本 0.3.0</span><span class="news5${v.news === 'fail' ? ' bad' : ''}">${say}</span>${btn ? `<button class="${v.news === 'new' ? 'main' : 'pill'}">${btn}</button>` : ''}</div>` }
+const srcs = rows => `<div class="conns"><div class="conl${rows.length > 5 ? ' many5' : ''}">${rows.join('')}</div><div class="conr">${rows.length > 9 ? '<h5>添加</h5><p>最多 10 个，先移除不用的</p>' : adding()}</div></div>`
 const none5 = `<div class="alone5">${adding()}</div>`
 const FULL = all5(), BROKEN = [S.school(), S.google({ late: 1, cals: null, msg: say5('先显示昨天读到的安排', main5('重新登录')) }, '要重新登录'), S.file(), S.todo()]
-// `o.tab`, `o.rows`, `o.dot`, and the values of 外观.
-const sheet = o => `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${seg('设置的两页', [['cal', '日历'], ['look', '外观']], 'tab', o.tab, true, o.dot && 'cal')}</span></div><div class="pages"><div ${o.tab === 'cal' ? '' : 'data-off'}>${o.rows ? srcs(o.rows) : none5}</div><div ${o.tab === 'look' ? '' : 'data-off'}>${looks(o)}</div></div></div>`
-const base5 = { ...START, tab: 'cal', rows: FULL }
+// `o.tab`, `o.rows`, `o.dot`, and the values of 外观 and 通用.
+const PAGES5 = [['cal', '日历'], ['look', '外观'], ['more', '通用']]
+const sheet = o => `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${seg('设置的三页', PAGES5, 'tab', o.tab, true, o.dot && 'cal')}</span></div><div class="pages">${[['cal', o.rows ? srcs(o.rows) : none5], ['look', looks(o)], ['more', general(o)]].map(([k, html]) => `<div ${o.tab === k ? '' : 'data-off'}>${html}</div>`).join('')}</div></div>`
+const extra = [['cal', '社团日历'], ['cal', '图书馆讲座'], ['web', 'Google 日历 2'], ['file', '校历.ics'], ['cal', '实习安排'], ['file', '校队训练.ics']].map(([g, n]) => item('school', g, n, g === 'file' ? '文件' : '8 分钟前', {}))
+const EIGHT = [...FULL, ...extra.slice(0, 4)], TEN = [...FULL, ...extra]
+const base5 = { ...START, tab: 'cal', rows: FULL, boot: false, auto: true }
 const ALL5 = {
   desk: { ...base5, tab: 'look', words: true },
   cal: { ...base5, name: '<b>1</b> “日历”：和现在的日历设置一样，点第二个图标先看到这一页' },
-  look: { ...base5, tab: 'look', name: '<b>2</b> “外观”：文字、主题、透明度、颜色浓淡，一行一项' },
-  none: { ...base5, rows: null, name: '<b>3</b> 还没有日历：只有添加，三种办法排成一行' },
-  bad: { ...base5, rows: BROKEN, name: '<b>4</b> 有个日历坏了：原因和按钮就在那一行下面' },
-  dot: { ...base5, rows: BROKEN, tab: 'look', dot: true, name: '<b>5</b> 停在“外观”时有日历坏了：“日历”两个字旁边多一个红点' },
-  clear: { ...base5, tab: 'look', clear: 100, tone: 100, name: '<b>6</b> 拖到最透、颜色最浓：改过的那一行多一个弯箭头，点了回到默认' },
-  solid: { ...base5, tab: 'look', clear: 0, name: '<b>7</b> 透明度拖到 0：完全不透明，“颜色浓淡”用不上，变灰' },
-  off: { ...base5, tab: 'look', off: true, clear: 0, name: '<b>8</b> Windows 关掉了透明效果：两个滑块变灰，写一句原因' }
+  look: { ...base5, tab: 'look', name: '<b>2</b> “外观”：滑块下面的小竖线是默认位置' },
+  more: { ...base5, tab: 'more', name: '<b>3</b> “通用”（新）：开机时启动、自动更新、版本' },
+  many: { ...base5, rows: EIGHT, name: '<b>4</b> 日历很多：左边一列自己滚动，旁边有拉条；标题和“添加”不动' },
+  ten: { ...base5, rows: TEN, end: true, name: '<b>5</b> 到了 10 个，拉到最下面' },
+  none: { ...base5, rows: null, name: '<b>6</b> 还没有日历' },
+  bad: { ...base5, rows: BROKEN, name: '<b>7</b> 有个日历坏了' },
+  dot: { ...base5, rows: BROKEN, tab: 'look', dot: true, name: '<b>8</b> 停在别的页时有日历坏了：“日历”旁边多一个红点' },
+  clear: { ...base5, tab: 'look', clear: 100, tone: 100, name: '<b>9</b> 两个都拖到头。改过以后才出现“恢复默认”' },
+  solid: { ...base5, tab: 'look', clear: 0, name: '<b>10</b> 透明度拖到 0：完全不透明，“颜色浓淡”用不上，变灰' },
+  off: { ...base5, tab: 'look', off: true, clear: 0, name: '<b>11</b> Windows 关掉了透明效果：说清楚在哪里打开，按一下直接到那一页' },
+  fresh: { ...base5, tab: 'more', boot: true, news: 'new', name: '<b>12</b> 有新版本' },
+  blocked: { ...base5, tab: 'more', boot: true, blocked: true, news: 'fail', name: '<b>13</b> 开机启动被 Windows 关掉；检查更新没连上' }
 }
-const holder = k => `<h3>${ALL5[k].name}</h3><div class="stage"><div class="fitted sheet dw d4" data-w="744" data-of="${k}"></div></div>`
-$('pagesOf').innerHTML = ['cal', 'look'].map(holder).join(''); $('cases').innerHTML = ['none', 'bad', 'dot', 'clear', 'solid', 'off'].map(holder).join('')
+const holder = k => `<h3>${ALL5[k].name}</h3><div class="stage"><div class="fitted sheet dw d4 r2" data-w="744" data-of="${k}"></div></div>`
+$('pagesOf').innerHTML = ['cal', 'look', 'more'].map(holder).join(''); $('cases').innerHTML = Object.keys(ALL5).slice(4).map(holder).join('')
 $('table').innerHTML = table(['部位', '数值'], [
   ['窗口', '宽 680，圆角 18，和现在的日历设置一样；离面板 10，下边和面板对齐'], ['标题一行', '高 60；左边“设置”20 / 600，右边是切换'], ['切换', '每格宽 84、高 26，外框高 32；选中的那格是浮起来的一块'],
-  ['外观的一行', '高 46；名称在左，控件在右，左右各空 18；指上去整行亮一点'], ['滑块', '长 168，圆钮直径 18；左边写百分比，改过才出现弯箭头'],
-  ['透明度', '0% 是完全不透明；100% 是文字在任何桌面上都还看得清的极限，不能更透；默认 64%：浅色和现在一样，深色比现在实一点（盖住 86%，原来 84%）'], ['颜色浓淡', '桌面颜色透过来时有多浓；默认 40%，就是现在的样子'],
-  ['什么时候生效', '拖动时马上变，不用保存；面板、周历和设置一起变'], ['先看到哪一页', '每次点图标都先到“日历”'], ['键盘', 'Tab 到切换，左右键换页；滑块用左右键，每次 2%；Esc 收回']
+  ['外观、通用的一行', '高 46；名称在左，控件在右，左右各空 18；指上去整行亮一点'], ['滑块', '长 168，圆钮直径 18；左边写百分比；正中间下面有一条 2 × 5 的小竖线，是默认位置'],
+  ['透明度', '0% 完全不透明；50% 是现在的样子；100% 是测出来的极限（浅色盖住 64%，深色盖住 74%）。过了一半，次要的文字和图标颜色跟着变深（深色时变浅），所以放在任何桌面上都看得清'], ['颜色浓淡', '0% 桌面透过来没有颜色，只有明暗；50% 是现在的样子；100% 约是现在的两倍，再浓就看不出差别了'],
+  ['恢复默认', '两个滑块里改过一个才出现，点一下两个都回到 50%'], ['拉条', '日历超过 5 个，或者放不下时出现；粗 6，和文字一样的颜色，淡一半；窗口高度不变。滚轮、触摸板、拖动、上下键都能滚'],
+  ['开机时启动', '默认关。开机后只出现小图标，面板不自己打开'], ['自动更新', '默认开。每天看一次，悄悄下载，退出应用时装上；关掉后只在按“检查更新”时才看。按“更新”马上装：应用会关掉，装好再自己打开'],
+  ['什么时候生效', '马上变，不用保存；面板、周历和设置一起变'], ['先看到哪一页', '每次点图标都先到“日历”'], ['键盘', 'Tab 到切换，左右键换页；滑块用左右键，每次 2%；Esc 收回']
 ])
 
 const V5 = { desk: { ...ALL5.desk } }
 function draw() {
-  for (const el of document.querySelectorAll('[data-of]')) { const o = ALL5[el.dataset.of]; el.style.cssText += ';' + vars(o); el.innerHTML = sheet(o) }
-  const o = V5.desk; $('desk').innerHTML = taskbar({ p: 44, on: 1, text: o.words ? NOW : null }) + `<div class="dw d4 corner" data-of5 style="${vars(o)}"><div class="pair">${back(nowIs(D, 642), rest(), list(TODO.map(t => job(t))), foot(false, { src: 1 }))}${sheet(o)}</div></div>`
+  for (const el of document.querySelectorAll('[data-of]')) { const o = ALL5[el.dataset.of], was = el.querySelector('.many5')?.scrollTop; put(el, o); el.innerHTML = sheet(o); const l = el.querySelector('.many5'); if (l) { const mark = () => l.classList.toggle('end', l.scrollTop + l.clientHeight >= l.scrollHeight - 24); l.addEventListener('scroll', mark); l.tabIndex = 0; l.scrollTop = was ?? (o.end ? 9999 : 0); mark() } }
+  const o = V5.desk; $('desk').innerHTML = taskbar({ p: 44, on: 1, text: o.words ? NOW : null }) + `<div class="dw d4 r2 corner" data-of5><div class="pair">${back(nowIs(D, 642), rest(), list(TODO.map(t => job(t))), foot(false, { src: 1 }))}${sheet(o)}</div></div>`; put($('desk').querySelector('[data-of5]'), o)
   $('desk').querySelectorAll('.foot [data-words], .foot [data-look]').forEach(b => b.remove())
   $('mode').textContent = root.dataset.mode === 'dark' ? '浅色' : '深色'; fit()
 }
@@ -73,9 +91,9 @@ const look = to => { root.dataset.mode = to; if (!own) root.dataset.wall = to ==
 const valueOf = el => { const k = el.closest('[data-of]')?.dataset.of; return k ? ALL5[k] : el.closest('#desk') ? V5.desk : null }
 document.addEventListener('input', e => {
   const k = e.target.dataset.key, o = k && valueOf(e.target); if (!o) return
-  o[k] = +e.target.value; e.target.style.setProperty('--v', o[k] / 100); const r = e.target.closest('.srow'); r.querySelector('output').textContent = o[k] + '%'; r.querySelector('[data-reset]').disabled = o[k] === START[k]
-  if (k === 'clear') { const tone = r.nextElementSibling; tone.classList.toggle('gone', !o.clear); tone.querySelector('input').disabled = !o.clear; tone.querySelector('[data-reset]').disabled = !o.clear || o.tone === START.tone }
-  const d = e.target.closest('[data-of], [data-of5]'); d.style.setProperty('--cover', 100 - 0.22 * o.clear + '%'); d.style.setProperty('--sat', 1 + 0.015 * o.tone)
+  o[k] = +e.target.value; e.target.style.setProperty('--v', o[k] / 100); const r = e.target.closest('.srow'), d = e.target.closest('[data-of], [data-of5]'); r.querySelector('output').textContent = o[k] + '%'; d.querySelector('[data-undo]').hidden = !moved(o)
+  if (k === 'clear') { const tone = r.nextElementSibling, i = tone.querySelector('input'); tone.classList.toggle('gone', !o.clear); i.disabled = !o.clear; i.value = o.clear ? o.tone : 0; i.style.setProperty('--v', o.clear ? o.tone / 100 : 0) }
+  put(d, o)
 })
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const o = valueOf(b)
@@ -84,8 +102,8 @@ document.addEventListener('click', e => {
   if (b.dataset.to) return look(b.dataset.to)
   if (!o) return
   if (b.dataset.tab) o.tab = b.dataset.tab
-  else if ('sw' in b.dataset) o.words = !o.words
-  else if (b.dataset.reset) o[b.dataset.reset] = START[b.dataset.reset]
+  else if (b.dataset.sw) o[b.dataset.sw] = !o[b.dataset.sw]
+  else if ('undo' in b.dataset) Object.assign(o, START)
   else return
   draw()
 })
