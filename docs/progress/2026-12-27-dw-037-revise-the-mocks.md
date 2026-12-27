@@ -9,9 +9,19 @@ topics: [design, mocks, settings, glass]
 
 # DW-037 · Revise the mocks from the owner's notes
 
-Branch: `dw-037-revise-the-mocks`. The final mocks are unchanged so far. Pictures:
-[light](../evidence/dw-037-options/light.png), [dark](../evidence/dw-037-options/dark.png). Waiting for the owner's choice between the
-[options](../plans/DW-037-options/index.html) (open over http, or the scripts of the mocks do not load in every browser).
+Branch: `dw-037-revise-the-mocks`. The final mocks are unchanged so far.
+
+## Choices of the owner, 2026-12-27
+
+- Overlap: option A, two bars on one scale of time ("选这种").
+- Settings: option A, two pages ("选这个"), "但是设置排版要展开给我看，我同意后才能改稿". The whole layout is drawn in
+  [settings.html](../plans/DW-037-options/settings.html) ([light](../evidence/dw-037-options/settings-light.png),
+  [dark](../evidence/dw-037-options/settings-dark.png)). **Waiting for the owner's yes; no mock changes before it.**
+- First run: the icon in the taskbar at once, no hint ("可以").
+- Not answered, so kept or left alone: the start values of the sliders (64 %, 40 %); C-02 to C-07 and S-01.37.
+
+The options they were chosen from: [page](../plans/DW-037-options/index.html), [light](../evidence/dw-037-options/light.png),
+[dark](../evidence/dw-037-options/dark.png). Open the pages over http.
 
 ## The owner's notes, 2026-12-27, and what is proposed
 

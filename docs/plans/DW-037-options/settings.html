@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-wall="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW-037 设置的排版</title>
+<link rel="stylesheet" href="../DW-027-mocks/mocks.css">
+<link rel="stylesheet" href="options.css">
+<style>
+/* 设置, option A, laid out in full. Every state of today's 日历设置 (S-04) stays as it is, inside the page 日历. */
+.sheet { width: 744px; padding: 28px 32px; }
+.d4 .seg [data-dot] { position: relative; } .d4 .seg [data-dot]::after { content: ''; position: absolute; top: 3px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--w); }
+.d4 .srow input:disabled { opacity: .4; } .d4 .srow.gone > span:first-child { color: var(--m); } .d4 .why { margin: 2px 18px 0; color: var(--m); }
+.desk .dw.corner .pair { flex-direction: row-reverse; }
+/* Without a source the page has one task: the field on top, the three ways in a row. */
+.d4 .alone5 { padding: 2px 18px 0; } .d4 .alone5 h5 { display: none; } .d4 .alone5 .paste { margin: 0; } .d4 .alone5 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; } .d4 .alone5 .ways .row { width: 100%; margin: 0; }
+</style>
+</head>
+<body>
+<header class="bar"><b>设置的排版</b><nav><a href="#where">位置</a><a href="#two">两页</a><a href="#states">各种情况</a><a href="#nums">尺寸</a></nav>
+<span class="tools"><label class="file">用我的壁纸看<input type="file" id="pic" accept="image/*"></label><button id="wall">换壁纸</button><button id="mode">深色</button></span></header>
+<main>
+<section class="dir" id="where"><h2>在屏幕上的位置</h2><p class="idea">点面板下方第二个图标，设置从面板旁边滑出来，再点一次收回。图里打开了“在任务栏显示文字”，所以任务栏左边有字。</p><div class="stage"><div class="fitted desk scene" data-w="1144" style="height:580px" id="desk"></div></div></section>
+<section class="dir" id="two"><h2>两页</h2><p class="idea">右上角切换。两页一样高，切换时窗口不跳。</p><div id="pagesOf"></div></section>
+<section class="dir" id="states"><h2>各种情况</h2><p class="idea">正在添加、改名、移除前确认、导入文件这些，都还是现在的样子，放在“日历”这一页里。</p><div id="cases"></div></section>
+<section class="dir" id="nums"><h2>尺寸和规则</h2><div id="table"></div></section>
+</main>
+<script src="../DW-027-mocks/base.js"></script>
+<script src="../DW-027-mocks/screens.js"></script>
+<script src="../DW-027-mocks/states.js"></script>
+<script src="../DW-027-mocks/spec.js"></script>
+<script>
+const root = document.documentElement, $ = id => document.getElementById(id), START = { clear: 64, tone: 40 }
+const vars = v => `--cover:${100 - 0.22 * v.clear}%;--sat:${1 + 0.015 * v.tone}`
+const seg = (name, items, attr, on, tab, dot) => `<div class="seg" role="${tab ? 'tablist' : 'group'}" aria-label="${name}">${items.map(([v, t]) => `<button ${tab ? 'role="tab" ' : ''}data-${attr}="${v}" ${tab ? 'aria-selected' : 'aria-pressed'}="${v === on}" ${v === dot ? 'data-dot aria-label="' + t + '，有日历没更新"' : ''}>${t}</button>`).join('')}</div>`
+const slide = (name, key, v, off) => `<div class="srow${off ? ' gone' : ''}"><span>${name}</span>${ctl('改回默认的' + name, G.back, `data-reset="${key}" ${off || v[key] === START[key] ? 'disabled' : ''}`)}<output>${v.off ? '' : v[key] + '%'}</output><input type="range" min="0" max="100" step="2" value="${v.off ? 0 : v[key]}" style="--v:${v.off ? 0 : v[key] / 100}" data-key="${key}" aria-label="${name}" ${off ? 'disabled' : ''}></div>`
+const looks = v => `<div class="srow"><span>在任务栏显示文字</span><button class="sw" role="switch" data-sw aria-checked="${!!v.words}" aria-label="在任务栏显示文字"><i></i></button></div><div class="srow"><span>主题</span>${seg('主题', [['light', '浅色'], ['dark', '深色']], 'to', root.dataset.mode)}</div>${slide('透明度', 'clear', v, v.off)}${slide('颜色浓淡', 'tone', v, v.off || !v.clear)}${v.off ? '<p class="why">Windows 关掉了透明效果</p>' : ''}`
+const srcs = rows => `<div class="conns"><div class="conl">${rows.join('')}</div><div class="conr">${adding()}</div></div>`
+const none5 = `<div class="alone5">${adding()}</div>`
+const FULL = all5(), BROKEN = [S.school(), S.google({ late: 1, cals: null, msg: say5('先显示昨天读到的安排', main5('重新登录')) }, '要重新登录'), S.file(), S.todo()]
+// `o.tab`, `o.rows`, `o.dot`, and the values of 外观.
+const sheet = o => `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${seg('设置的两页', [['cal', '日历'], ['look', '外观']], 'tab', o.tab, true, o.dot && 'cal')}</span></div><div class="pages"><div ${o.tab === 'cal' ? '' : 'data-off'}>${o.rows ? srcs(o.rows) : none5}</div><div ${o.tab === 'look' ? '' : 'data-off'}>${looks(o)}</div></div></div>`
+const base5 = { ...START, tab: 'cal', rows: FULL }
+const ALL5 = {
+  desk: { ...base5, tab: 'look', words: true },
+  cal: { ...base5, name: '<b>1</b> “日历”：和现在的日历设置一样，点第二个图标先看到这一页' },
+  look: { ...base5, tab: 'look', name: '<b>2</b> “外观”：文字、主题、透明度、颜色浓淡，一行一项' },
+  none: { ...base5, rows: null, name: '<b>3</b> 还没有日历：只有添加，三种办法排成一行' },
+  bad: { ...base5, rows: BROKEN, name: '<b>4</b> 有个日历坏了：原因和按钮就在那一行下面' },
+  dot: { ...base5, rows: BROKEN, tab: 'look', dot: true, name: '<b>5</b> 停在“外观”时有日历坏了：“日历”两个字旁边多一个红点' },
+  clear: { ...base5, tab: 'look', clear: 100, tone: 100, name: '<b>6</b> 拖到最透、颜色最浓：改过的那一行多一个弯箭头，点了回到默认' },
+  solid: { ...base5, tab: 'look', clear: 0, name: '<b>7</b> 透明度拖到 0：完全不透明，“颜色浓淡”用不上，变灰' },
+  off: { ...base5, tab: 'look', off: true, clear: 0, name: '<b>8</b> Windows 关掉了透明效果：两个滑块变灰，写一句原因' }
+}
+const holder = k => `<h3>${ALL5[k].name}</h3><div class="stage"><div class="fitted sheet dw d4" data-w="744" data-of="${k}"></div></div>`
+$('pagesOf').innerHTML = ['cal', 'look'].map(holder).join(''); $('cases').innerHTML = ['none', 'bad', 'dot', 'clear', 'solid', 'off'].map(holder).join('')
+$('table').innerHTML = table(['部位', '数值'], [
+  ['窗口', '宽 680，圆角 18，和现在的日历设置一样；离面板 10，下边和面板对齐'], ['标题一行', '高 60；左边“设置”20 / 600，右边是切换'], ['切换', '每格宽 84、高 26，外框高 32；选中的那格是浮起来的一块'],
+  ['外观的一行', '高 46；名称在左，控件在右，左右各空 18；指上去整行亮一点'], ['滑块', '长 168，圆钮直径 18；左边写百分比，改过才出现弯箭头'],
+  ['透明度', '0% 是完全不透明；100% 是文字在任何桌面上都还看得清的极限，不能更透；默认 64%：浅色和现在一样，深色比现在实一点（盖住 86%，原来 84%）'], ['颜色浓淡', '桌面颜色透过来时有多浓；默认 40%，就是现在的样子'],
+  ['什么时候生效', '拖动时马上变，不用保存；面板、周历和设置一起变'], ['先看到哪一页', '每次点图标都先到“日历”'], ['键盘', 'Tab 到切换，左右键换页；滑块用左右键，每次 2%；Esc 收回']
+])
+
+const V5 = { desk: { ...ALL5.desk } }
+function draw() {
+  for (const el of document.querySelectorAll('[data-of]')) { const o = ALL5[el.dataset.of]; el.style.cssText += ';' + vars(o); el.innerHTML = sheet(o) }
+  const o = V5.desk; $('desk').innerHTML = taskbar({ p: 44, on: 1, text: o.words ? NOW : null }) + `<div class="dw d4 corner" data-of5 style="${vars(o)}"><div class="pair">${back(nowIs(D, 642), rest(), list(TODO.map(t => job(t))), foot(false, { src: 1 }))}${sheet(o)}</div></div>`
+  $('desk').querySelectorAll('.foot [data-words], .foot [data-look]').forEach(b => b.remove())
+  $('mode').textContent = root.dataset.mode === 'dark' ? '浅色' : '深色'; fit()
+}
+const look = to => { root.dataset.mode = to; if (!own) root.dataset.wall = to === 'dark' ? 'dark' : 'bright'; draw() }
+// Every picture can be tried, and changes only itself.
+const valueOf = el => { const k = el.closest('[data-of]')?.dataset.of; return k ? ALL5[k] : el.closest('#desk') ? V5.desk : null }
+document.addEventListener('input', e => {
+  const k = e.target.dataset.key, o = k && valueOf(e.target); if (!o) return
+  o[k] = +e.target.value; e.target.style.setProperty('--v', o[k] / 100); const r = e.target.closest('.srow'); r.querySelector('output').textContent = o[k] + '%'; r.querySelector('[data-reset]').disabled = o[k] === START[k]
+  if (k === 'clear') { const tone = r.nextElementSibling; tone.classList.toggle('gone', !o.clear); tone.querySelector('input').disabled = !o.clear; tone.querySelector('[data-reset]').disabled = !o.clear || o.tone === START.tone }
+  const d = e.target.closest('[data-of], [data-of5]'); d.style.setProperty('--cover', 100 - 0.22 * o.clear + '%'); d.style.setProperty('--sat', 1 + 0.015 * o.tone)
+})
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const o = valueOf(b)
+  if (b.id === 'mode') return look(root.dataset.mode === 'dark' ? 'light' : 'dark')
+  if (b.id === 'wall') { own = false; root.style.removeProperty('--wall4'); root.dataset.wall = root.dataset.wall === 'dark' ? 'bright' : 'dark'; return }
+  if (b.dataset.to) return look(b.dataset.to)
+  if (!o) return
+  if (b.dataset.tab) o.tab = b.dataset.tab
+  else if ('sw' in b.dataset) o.words = !o.words
+  else if (b.dataset.reset) o[b.dataset.reset] = START[b.dataset.reset]
+  else return
+  draw()
+})
+let own = false
+// The picture stays in this page: nothing is saved or sent.
+$('pic').addEventListener('change', e => { const f = e.target.files[0]; if (f) { own = true; root.style.setProperty('--wall4', `url("${URL.createObjectURL(f)}")`) } })
+function fit() { for (const d of document.querySelectorAll('.fitted')) { const w = +d.dataset.w, k = Math.min(1, d.parentElement.clientWidth / w); d.style.width = w + 'px'; d.style.transform = k < 1 ? `scale(${k})` : ''; d.style.marginBottom = d.offsetHeight * (k - 1) + 'px'; d.style.marginRight = w * (k - 1) + 'px'; if (!d.classList.contains('desk')) d.style.marginLeft = Math.max(0, (d.parentElement.clientWidth - w) / 2) + 'px' } }
+addEventListener('resize', fit); if (new URLSearchParams(location.search).get('mode') === 'dark') look('dark'); else draw()
+</script>
+</body>
+</html>
