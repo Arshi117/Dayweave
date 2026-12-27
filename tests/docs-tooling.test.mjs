@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { claim, listedIds, nextId } from '../scripts/task-id.mjs'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { claim, listedIds, nextId, openTask, overview, readStatus } from '../scripts/task-id.mjs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import {
@@ -26,16 +27,17 @@ test('the next task ID follows the highest listed, not the last row', () => {
   assert.deepEqual(listedIds(INDEX), [1, 13, 4])
   assert.equal(nextId(INDEX), 'DW-014')
   assert.equal(nextId('# empty\n'), 'DW-001')
+  assert.equal(nextId(INDEX, '| DW-020 | on another branch |'), 'DW-021')
 })
 
-test('claiming appends one open row and names the branch and record', () => {
+test('claiming appends one row and names the branch and record', () => {
   const result = claim(INDEX, { title: 'Split files', slug: 'split-files', date: '2026-12-17' })
   assert.equal(result.id, 'DW-014')
   assert.equal(result.branch, 'dw-014-split-files')
   assert.equal(result.record, 'docs/progress/2026-12-17-dw-014-split-files.md')
   assert.ok(
     result.text.endsWith(
-      '| DW-014 | 2026-12-17 | Split files | dw-014-split-files | 2026-12-17-dw-014-split-files.md | open |\n'
+      '| DW-014 | 2026-12-17 | Split files | dw-014-split-files | 2026-12-17-dw-014-split-files.md | - |\n'
     )
   )
   assert.equal(nextId(result.text), 'DW-015')
@@ -45,6 +47,91 @@ test('claiming rejects titles and slugs that would break the table or paths', ()
   assert.throws(() => claim(INDEX, { title: 'a | b', slug: 'ok', date: '2026-12-17' }))
   assert.throws(() => claim(INDEX, { title: 'ok', slug: 'Bad Slug', date: '2026-12-17' }))
   assert.throws(() => claim(INDEX, { title: 'ok', slug: 'ok', date: '17/12/2026' }))
+})
+
+test('a branch is open while it has unmerged commits or changed files, and can go once merged', () => {
+  const branch = (name, ahead) => ({ name, ahead })
+  const { open, done, loose } = overview(
+    [
+      branch('a-merged', 0),
+      branch('b-working', 2),
+      branch('c-just-begun', 0),
+      branch('gh-pages', 9),
+      branch('origin/b-working', 1),
+      branch('backup/x', 3)
+    ],
+    [
+      { path: '/c', branch: 'c-just-begun', changes: 1 },
+      { path: '/a', branch: 'a-merged', changes: 0 },
+      { path: '/lost', changes: 133 }
+    ]
+  )
+  assert.deepEqual(
+    open.map(({ name }) => name),
+    ['b-working', 'c-just-begun']
+  )
+  assert.deepEqual(
+    done.map(({ name }) => name),
+    ['a-merged']
+  )
+  assert.deepEqual(
+    loose.map(({ path }) => path),
+    ['/lost']
+  )
+})
+
+test('tasks opened side by side get their own number and folder, and start from the newest master', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dayweave-tasks-'))
+  try {
+    const run = (folder, ...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+        cwd: folder,
+        encoding: 'utf8',
+        stdio: 'pipe'
+      }).trim()
+    const [remote, here] = ['remote.git', 'here'].map(name => join(root, name))
+    run(root, 'init', '-q', '--bare', '-b', 'master', remote)
+    run(root, 'clone', '-q', remote, here)
+    run(here, 'checkout', '-q', '-b', 'master')
+    mkdirSync(join(here, 'docs/progress'), { recursive: true })
+    writeFileSync(join(here, 'docs/progress/task-index.md'), INDEX)
+    writeFileSync(join(here, '.gitignore'), '.claude/worktrees\n')
+    run(here, 'add', '.')
+    run(here, 'commit', '-q', '-m', 'start')
+    run(here, 'push', '-q', 'origin', 'master')
+    const newest = run(here, 'rev-parse', 'HEAD')
+    // Unmerged work in the main folder does not get into a new task.
+    run(here, 'checkout', '-q', '-b', 'dw-013-unmerged')
+    run(here, 'commit', '-q', '--allow-empty', '-m', 'not merged')
+
+    const open = (slug, on) => openTask({ title: slug, slug, date: '2026-12-27', folder: here, on })
+    const [first, second] = [open('first'), open('second')]
+    assert.deepEqual([first.id, second.id], ['DW-014', 'DW-015'])
+    for (const { tree, branch } of [first, second]) {
+      assert.equal(run(tree, 'rev-parse', 'HEAD'), newest)
+      assert.equal(run(tree, 'branch', '--show-current'), branch)
+    }
+    assert.deepEqual(listedIds(readFileSync(join(second.tree, 'docs/progress/task-index.md'), 'utf8')), [1, 13, 4, 15])
+    assert.ok(!existsSync(join(first.tree, 'docs/progress/task-index.md.tmp')))
+
+    const third = open('third', 'dw-013-unmerged')
+    run(third.tree, 'commit', '-q', '--allow-empty', '-m', 'on top')
+    const status = readStatus(here)
+    assert.deepEqual(
+      status.open.map(({ name }) => name).sort(),
+      ['dw-013-unmerged', first.branch, second.branch, third.branch].sort()
+    )
+    assert.deepEqual(status.open.find(({ name }) => name === third.branch).on, 'dw-013-unmerged')
+    assert.deepEqual(status.done, [])
+
+    run(here, 'push', '-q', 'origin', 'dw-013-unmerged:master')
+    assert.deepEqual(
+      readStatus(here).done.map(({ name }) => name),
+      ['dw-013-unmerged']
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('record names must match the index', () => {
