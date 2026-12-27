@@ -9,7 +9,8 @@ topics: [design, mocks, settings, glass]
 
 # DW-037 · Revise the mocks from the owner's notes
 
-Branch: `dw-037-revise-the-mocks`. The final mocks are unchanged so far.
+Branch: `dw-037-revise-the-mocks`. All agreed changes are in the final mocks since the sixth
+round below; the owner has not called them final yet.
 
 ## Choices of the owner, 2026-12-27
 
@@ -53,7 +54,7 @@ The owner looked at the first layout of the settings. Drawn again: [settings](..
 ([light](../evidence/dw-037-options/settings-light.png), [dark](../evidence/dw-037-options/settings-dark.png)),
 [faults](../plans/DW-037-options/faults.html) ([picture](../evidence/dw-037-options/faults.png)),
 and the app icon.
-**Waiting for the owner's yes; no mock changes before it.**
+The owner agreed in the sixth round.
 
 | Note | Answer |
 | --- | --- |
@@ -132,3 +133,45 @@ Contrast in the form, light and dark: lowest 4.77; no text under 12 px. Not trie
 - **"如果有80项呢？还有有一个拉条吧？"** Yes: the window stops growing, the list scrolls inside with the same bar as the list of
   calendars, grouped by month; "收起" and "导入" stay below. [Import](../plans/DW-037-options/import.html), steps 5 and 6
   ([picture](../evidence/dw-037-options/import.png)). Tried by script: 80 rows, the last one can be reached, closes again, imports.
+
+## Sixth round, 2026-12-27: the final mocks are changed
+
+The owner said yes to the layout of the settings and to the rest ("可以，改进定稿"). Before and after, light and dark:
+
+| Subject | Light | Dark |
+| --- | --- | --- |
+| Icon, panel, overlap, first run | [light](../evidence/dw-037-final/panel-light.png) | [dark](../evidence/dw-037-final/panel-dark.png) |
+| Week, form, date | [light](../evidence/dw-037-final/date-light.png) | [dark](../evidence/dw-037-final/date-dark.png) |
+| Settings | [light](../evidence/dw-037-final/settings-light.png) | [dark](../evidence/dw-037-final/settings-dark.png) |
+| Import | [light](../evidence/dw-037-final/import-light.png) | [dark](../evidence/dw-037-final/import-dark.png) |
+
+- **New numbers:** S-02.23, S-03.37 to .40, S-04.27 to .40, S-04.P5. **Retired:** none.
+- **Changed only by the foot of two buttons:** every state with the panel that is not listed below.
+- **Changed only by the title 设置 and its pages:** S-04.02 to .26, except .10, .20 and .25.
+- **Changed more:** S-01.21 to .25 (C-02), S-01.28, S-02.02, S-02.16 (C-07), S-03.01 (C-06, only the pointer), S-03.07, .08, .23
+  (C-05), .25, .29, .30, .34 (date), S-03.20 (C-04), S-04.01, S-04.10 and .25 (C-03 and the list), S-04.20, S-04.P1 and .P4 (seventh course).
+- **Rules:** FL-01, 02, 03, 07 to 10 changed, FL-11 to 13 new; ACT-04, 05, 24, 25, 31 changed, ACT-32 to 37 new.
+- **New, not seen by the owner before:** S-03.40. In a low window the other rows of the form give way while the month is open.
+- The darker text colours of the second round ("Small change to colours") were dropped: at the start values today's colours stay
+  exactly as they are, so nothing moves for people who never touch the sliders.
+- Dark, sliders at the clear end: the tint of past events goes from 24 to 12 %, and the button of a hint gets lighter cover. Without
+  that, white text fell to 4.01.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Every state before and after, pixel by pixel | Only the states above differ |
+| The working part, driven step by step by script | 55 checks right, no errors in the page. Found and put right: after a date that cannot be read, no day could be chosen; "全天" could open on another month; a long list grew over the taskbar |
+| Contrast of text and marks, light and dark, glass and opaque, black or white desktop, sliders in steps of 4 % | All new and changed states: text at least 4.5, marks at least 3. Two misses, both in the original as well: S-02.10 (the hollow tick, 2.74) and dark S-04.14 (留着, 4.42) |
+| Text under 12 px | None |
+| Over the desktop picture that comes with Windows, light and dark | Looked at with the sliders at 50 and at 100 % |
+| `npm run check`, run as its parts | Documents, format, lint, types, 220 tests and build pass, `design-colours` and `stage` among them |
+| `npm run verify:design` | **Fails, as expected**, see below |
+
+`verify:design` stops at once: its correction for S-01.37 looks for the button 显示文字, which is gone. The scripts are not changed. A copy
+outside the repository, without the corrections and going on when a part is missing, reported 202 differences and 20 new states that nothing
+compares. All come from the agreed changes: the foot, the settings, the date, the overlap, the first run. S-04.25 fails there because the
+check fills in the timetable with six courses.
+
+Not checked: the app's own window and real glass (nothing is built yet), the owner's wallpaper, a real touch pad or touch screen, a Mac.

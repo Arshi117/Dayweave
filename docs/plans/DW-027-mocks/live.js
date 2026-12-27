@@ -1,12 +1,16 @@
 // ---- #try: the design working, with made-up data. Not app code. ----
-const L = { mac: false, now: 642, words: false, open: false, wk: null, view: 'main', done: new Set(), jobs: TODO.map(t => [...t]), fin: [], ext: {}, pick: '', row: '', setp: false, bad: false, sel: '', edit: null, menu: null, a: 480, look: 'auto', src: false, con: {}, srcs: [{ src: 'school', g: 'cal', name: '学校课表', t: '3 分钟前', key: 'school' }, { src: 'school', g: 'web', name: 'Google 日历', t: '3 分钟前', key: 'google', cals: GCAL.map(c => [...c]) }, { src: 'school', g: 'file', name: '考试安排.ics', t: '文件' }, { src: 'todo', g: 'check', name: 'Microsoft To Do', t: '1 分钟前', key: 'todo', cals: MLIST.map(c => [...c]) }], left: false, px: null, py: null }
+const L = { mac: false, now: 642, words: false, open: false, wk: null, view: 'main', done: new Set(), jobs: TODO.map(t => [...t]), fin: [], ext: {}, pick: '', row: '', setp: false, bad: false, sel: '', edit: null, menu: null, a: 480, look: 'auto', src: false, tab: 'cal', clear: 50, tone: 50, boot: false, auto: true, news: 'ok', ver: '0.3.0', con: {}, srcs: [{ src: 'school', g: 'cal', name: '学校课表', t: '3 分钟前', key: 'school' }, { src: 'school', g: 'web', name: 'Google 日历', t: '3 分钟前', key: 'google', cals: GCAL.map(c => [...c]) }, { src: 'school', g: 'file', name: '考试安排.ics', t: '文件' }, { src: 'todo', g: 'check', name: 'Microsoft To Do', t: '1 分钟前', key: 'todo', cals: MLIST.map(c => [...c]) }], left: false, px: null, py: null }
 let uid = 0
 const copy = w => w.map(d => d.map(e => ({ ...e, id: 'e' + ++uid })))
 const PAST = { data: copy(NEXT), all: [], dates: [14, 15, 16, 17, 18, 19, 20], month: '12 <small>月</small>', no: 51, today: 7 }, WKS = { '-1': PAST, 0: { data: copy(WEEK), all: [...ALLDAY[1]] }, 1: { ...other, data: copy(NEXT), all: [...ALLDAY[0]] } }
+// Any other week is made when it is looked at: the lessons as long as the term lasts, and the own all-day events that reach into it.
+const MON0 = monday(TODAY0), SPANS = [], EMPTY6 = [[], [], [], [], [], [], []], dayNo = d => apart(MON0, d), rel = d => dayNo(d) - 7 * L.wk
+const inWeek = (x, k) => (x.first < k * 7 + 7 && x.last >= k * 7 ? [{ ...x, d: Math.max(0, x.first - k * 7), n: Math.min(6, x.last - k * 7) }] : [])
+const goWk = k => { L.wk = k; if (WKS[k]) return; const mon = later(MON0, 7 * k), a = mon.getMonth() + 1, b = later(mon, 6).getMonth() + 1; WKS[k] = { mon, data: copy(k >= -15 && k <= 2 ? WEEK.map(d => d.filter(e => !OWN.has(e.title))) : EMPTY6), all: SPANS.flatMap(x => inWeek(x, k)), dates: DAYS.map((_, i) => later(mon, i).getDate()), month: `${a === b ? a : a + ' – ' + b} <small>月</small>`, today: k < 0 ? 7 : -1 } }
 const hold = '<div class="dw d4" id="live"></div>'
 const liveHtml = `<div class="ctrls"><span class="os" role="group" aria-label="系统"><button data-os="win" aria-pressed="true">Windows</button><button data-os="mac" aria-pressed="false">Mac</button></span><label>把时间拖一拖 <input type="range" id="clock" min="0" max="1438" value="642" aria-label="时间"></label><output id="clockv">10:42</output><label><input type="checkbox" id="broken"> 假装有个日历坏了</label><label><input type="checkbox" id="calm"> 减少动画</label><button id="again">重新开始</button></div><div class="stage"><div class="desk big">${taskbar({ live: 1, p: 44 })}${hold}</div></div>`
 const stop = e => L.ext[e.id] || e.e, nowDay = () => WKS[0].data[TODAY].filter(e => !L.done.has(e.id) && seen(e)).sort((a, b) => a.s - b.s)
-// Switched off or removed in 日历设置: gone from the week, the lists and the taskbar.
+// Switched off or removed in 设置: gone from the week, the lists and the taskbar.
 const hid = key => { const s = L.srcs.find(s => s.key === key); return !s || !!s.off }, seen = e => srcOf(e) !== 'school' || !hid('school'), jobs = () => (hid('todo') ? [] : L.jobs)
 const root4 = () => document.getElementById('live'), calmed = () => document.documentElement.dataset.calm != null || matchMedia('(prefers-reduced-motion: reduce)').matches
 function liveNow() {
@@ -22,22 +26,49 @@ function liveSays() {
 }
 function liveBack() {
   if (L.view === 'fin') return finPage(L.fin.map(f => [f.name, f.src]))
-  const { on, next, job } = liveNow(), j = jobs().find(x => x[0] === L.pick) || job, top = on.map(e => nowIs({ ...e, src: srcOf(e) }, L.now, L.ext[e.id])); let rest = next
+  const { on, next, job } = liveNow(), j = jobs().find(x => x[0] === L.pick) || job, top = on.map(e => nowIs({ ...e, src: srcOf(e) }, L.now, L.ext[e.id], next[0])); let rest = next
   if (j) top.push(`<div class="nowb" ${L.pick ? 'data-pick="' + j[0] + '"' : ''}>${lead('todo', G.todo, null, j[0]).replace('<div class="lead"', L.pick ? `<div class="lead" tabindex="0" role="button" aria-label="收回 ${j[0]}"` : '$&')}${where(j[1] || '', ctl('完成', G.check))}</div>`)
   if (!top.length) { const e = next[0]; rest = next.slice(1); top.push(e ? lead(srcOf(e), hands(e.s), null, e.title) + where(`<b>${hm(e.s)}</b> 起${e.place ? '<br>' + e.place : ''}`) : hid('school') ? none : lead('school', hands(480), null, '大学英语') + where('明天 <b>08:00</b> 起<br>教学楼 C301')) }
-  const late = Math.max(0, ...on.filter(e => L.ext[e.id]).map(stop)), hit = e => Math.max(0, late - e.s)
-  return back(...top, `<div class="scroll live">${list(rest.map(e => row(e, L.now, { open: L.row === e.id, hit: hit(e) })))}${list([...jobs().filter(x => x !== j).map(t => jobRow(t)), ...(L.fin.length ? [doneRow(L.fin.length)] : [])])}</div>`, foot(L.wk !== null, { bad: L.bad, src: L.src, words: L.words }))
+  return back(...top, `<div class="scroll live">${list(rest.map(e => row(e, L.now, { open: L.row === e.id })))}${list([...jobs().filter(x => x !== j).map(t => jobRow(t)), ...(L.fin.length ? [doneRow(L.fin.length)] : [])])}</div>`, foot(L.wk !== null, { bad: L.bad, src: L.src }))
 }
 const jobRow = t => job(t)
 const clockOf = v => { const m = /^(\d{1,2})[:：](\d{2})$/.exec(v.trim()); return m && +m[1] * 60 + +m[2] <= 1440 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null }
-const dayName = d => { const w = WKS[L.wk], n = w.dates?.[d] ?? 21 + d; return `${n < 10 ? 1 : 12} 月 ${n} 日 周${DAYS[d]}` }
+// 1/15, 1 月 15 日 or 2027-1-15. Without a year: the next one, or one that has just passed.
+const read6 = s => { const x = /^\s*(?:(\d{4})\D+)?(\d{1,2})\D+(\d{1,2})\D*$/.exec(s); if (!x) return null; const at = y => new Date(y, x[2] - 1, +x[3]), d = at(+(x[1] || (at(2026) < later(TODAY0, -60) ? 2027 : 2026))); return d.getMonth() === x[2] - 1 ? d : null }
 function liveConn() {
   const c = L.con, rows = L.srcs.map(s => {
     const bad = L.bad && s.key === 'google', msg = c.ask === s ? say5(s.key ? '里面的安排也会从周历上消失' : '里面的 6 项日程也会从周历上消失', '<button class="pill">留着</button><button class="main danger">移除</button>', false) : bad ? say5('先显示昨天读到的安排', main5('重新登录')) : ''
     return item(s.src, s.g, s.name, bad ? '要重新登录' : s.t, { ...s, late: bad, cals: bad ? null : s.cals, msg, ren: c.ren === s, lit: c.lit === s })
   })
   if (c.busy) rows.push(item('', 'cal', '新的日历', '正在读取', { busy: 1 }))
-  return conn(rows.length ? rows : null, c.look ? looked('期末安排.ics', '<b>6</b> 项日程，<b>2</b> 条待办', EXAMS, '还有 5 项') : adding(c))
+  return conn(rows.length ? rows : null, c.look ? FILES[c.look][2]() : rows.length > 9 ? '<h5>添加</h5><p>最多 10 个，先移除不用的</p>' : adding(c), '', { ...L, off: 'solid' in root.dataset, dot: L.bad && L.tab !== 'cal' })
+}
+// The system's own window to open a file, made up. The PDF steps are pictures only (S-04.P1 to P5): this desktop is too narrow for them.
+const FILES = { '期末安排.ics': ['ICS 文件', 'file', () => exams(false, '期末安排.ics')], '下学期活动.ics': ['ICS 文件，80 项', 'file', () => term2(false)], '加了密码的课表.pdf': ['PDF 文件'] }
+const chooser = () => `<div class="chooser" role="dialog" aria-label="打开"><div class="ch"><b>打开</b></div><div class="cp">此电脑 › 下载</div>${Object.entries(FILES).map(([n, [t]]) => `<button data-file="${n}" class="cf"><i></i><span>${n}</span><em>${t}</em></button>`).join('')}<div class="cb"><span>日历或课表（*.ics；*.pdf）</span><button data-file="">取消</button></div></div>`
+function takeFile(name) {
+  L.con = name ? { wait: '导入文件', say: '正在读取' } : {}; live(); if (!name) return
+  const c = L.con; setTimeout(() => { if (L.con !== c) return; L.con = L.srcs.some(s => s.name === name) ? { no: '导入文件', say: '这份文件已经导入过' } : FILES[name][2] ? { look: name } : { no: '导入文件', say: 'PDF 打不开，可能加了密码或超过 30 页' }; if (L.src) live() }, 900)
+}
+// A slider moves: its own row, 恢复默认, and 颜色浓淡, which has no use without 透明度.
+function slid(i) {
+  const p = i.closest('.pages'), [clear, tone] = p.querySelectorAll('[data-key]'), show = (x, v) => { x.value = v; x.style.setProperty('--v', v / 100) }
+  show(i, i.value); i.closest('.srow').querySelector('output').textContent = i.value + '%'
+  const none = clear.value === '0', row = tone.closest('.srow'); if (none !== tone.disabled) { if (none) row.dataset.kept = tone.value; tone.disabled = none; show(tone, none ? 0 : row.dataset.kept ?? parseInt(row.querySelector('output').textContent)); row.classList.toggle('gone', none) }
+  p.querySelector('[data-undo]').hidden = clear.value === '50' && (none || tone.value === '50')
+}
+// What belongs to the app and not to a calendar: 外观 and 通用.
+function pressSet(b) {
+  const d = b.dataset
+  if (d.page6) { L.tab = d.page6; return live() }
+  // A switch leaves open what is open, with one exception: what was opened from the text goes with the text.
+  if (d.sw === 'words') { L.words = !L.words; if (L.words || !L.byText) return live(); L.byText = false; root4().querySelector('.tbt')?.setAttribute('inert', ''); return shut() }
+  if (d.sw) { L[d.sw] = !L[d.sw]; return live() }
+  // Back on the system's own look it follows the system again.
+  if (d.to) { const sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; L.look = d.to === sys ? 'auto' : d.to; mode(d.to); set('wall', d.to === 'dark' ? 'dark' : 'bright'); return live() }
+  if ('undo' in d) { L.clear = L.tone = 50; return live() }
+  if ('system' in d) { delete root.dataset.solid; return live() }
+  if ('news' in d) { const get = L.news === 'new'; L.news = get ? 'get' : 'ask'; live(); return void setTimeout(() => { if (get) { Object.assign(L, { news: 'ok', ver: '0.4.0' }); if (L.open) shut() } else { L.news = L.ver === '0.4.0' ? 'ok' : 'new'; if (L.src) live() } }, get ? 1600 : 900) }
 }
 function pressConn(b, n, t) {
   const c = L.con, s = L.srcs.find(s => s.name === b.closest('.con')?.dataset.src), q = sel => root4().querySelector('.conn ' + sel), done = lit => { L.con = lit ? { lit } : {}; live() }
@@ -49,23 +80,27 @@ function pressConn(b, n, t) {
   if (n.startsWith('移除 ')) { L.con = c.ask === s ? {} : { ask: s }; return live() }
   if (t === '移除') { L.srcs = L.srcs.filter(x => x !== s); return done() }
   if (t === '重新登录') { L.bad = false; return done() }
-  if (t === '导入') return add({ src: 'school', g: 'file', name: '期末安排.ics', t: '文件' })
+  if ('more' in b.dataset) { b.setAttribute('aria-expanded', b.previousElementSibling.classList.toggle('all')); return place() }
+  if (t === '导入') return add({ src: 'school', g: 'file', name: c.look, t: '文件' })
   if (n === '添加') { const v = q('[aria-label=日历链接]').value.trim(); if (!v) return q('[aria-label=日历链接]').focus(); if (!/^https:\/\/\S+$/.test(v)) { L.con = { val: v, bad: '链接不完整，请复制从 https:// 开始的整段' }; return live() } L.con = { val: v, busy: 1 }; live(); return void setTimeout(() => L.con.busy && add({ src: 'school', g: 'cal', name: '新的日历', t: '刚刚' }), 900) }
-  if (t === '导入文件' || n.startsWith('换成新文件')) { L.con = { look: 1 }; return live() }
+  if (t === '导入文件' || n.startsWith('换成新文件')) { L.con = { choose: 1 }; live(); return root4().querySelector('.chooser button').focus({ preventScroll: true }) }
   if (b.classList.contains('row')) { L.con = { wait: t, say: '请在浏览器里登录' }; return live() }
   return done() // 取消, 留着
 }
-const allOf = w => w.all.filter(x => x.src === 'own' || !hid('school'))
+// The form's own item stands in the week already, faint, where it would be saved; one that is being changed moves along with its date.
+const changed = m => !m.id || !same(m.v.d, m.was.d) || !same(m.v.n, m.was.n)
+const allOf = w => { const l = w.all.filter(x => x.src === 'own' || !hid('school')), e = L.edit; if (!e?.all || !changed(e)) return l; return [...l.filter(x => x.id !== e.id), ...inWeek({ ...AD('new', e.title, 0, 0, 'own'), first: dayNo(e.v.d), last: dayNo(e.v.n) }, L.wk)] }
+const withNew = data => { const e = L.edit; if (!e || e.all || !changed(e)) return data; const d = rel(e.v.d), s = clockOf(e.sv ?? hm(e.s)), x = clockOf(e.ev ?? hm(e.e)); return data.map((l, i) => { const own = l.filter(y => y.id !== e.id); return i === d && s != null && x > s ? [...own, { id: 'new', title: e.title, s, e: x, place: '', src: 'own' }].sort((p, q) => p.s - q.s) : own }) }
 function liveWeek() {
   const w = WKS[L.wk], all = w.data.flat(), e = all.find(x => x.id === L.sel), d = e ? w.data.findIndex(x => x.includes(e)) : 0
   const extra = at => {
-    if (L.edit) { const m = L.edit; return (m.id || m.all || m.d < 0 || m.d > 6 || m.e <= L.a || m.s >= L.a + 840 ? '' : ghost(at, m.d, m.s, Math.max(18, at(m.d, 0).y0(m.e) - at(m.d, 0).y0(m.s) - 2), 'own', '', 'faint')) + box(at, m.at0, m.top, 244, 286, edit(m.title, '', m.sv ?? hm(m.s), m.ev ?? hm(m.e), !m.id, m.err, m.ask, { on: m.all, w, d: m.d, n: m.all ? m.n : m.d }), '', m.id ? '改日程' : '新建日程') }
+    if (L.edit) { const m = L.edit; return box(at, clampN(rel(m.v.d), 0, 6), m.top, 244, 286, edit(m.title, m.v, m.sv ?? hm(m.s), m.ev ?? hm(m.e), !m.id, m.err, m.ask, { on: m.all }), 'form', m.id ? '改日程' : '新建日程') }
     if (L.menu) return at2(at, L.menu.d, L.menu.s, mi('plus', `在 ${hm(L.menu.s)} 新建`), 40, 8)
     if (L.sel[0] === '#') return allPop(at, { ...w, all: allOf(w), a: L.a }, +L.sel.slice(1))
     return e ? box(at, d, e.s, 170, 70, info(e), 'brief', e.title) : ''
   }
-  const data = w.data.map(d => d.filter(seen))
-  return week({ ...w, all: allOf(w), data, a: L.a, ...peeksOf(data, L.a), now: L.now, extra, gone: L.edit?.id || L.sel })
+  const data = withNew(w.data.map(d => d.filter(seen)))
+  return week({ ...w, all: allOf(w), data, a: L.a, ...peeksOf(data, L.a), now: L.now, extra, faint: 'new', gone: L.edit?.id || L.sel })
 }
 const scale4 = () => document.querySelector('.desk.big').getBoundingClientRect().width / 1144, DS = 1144, floor = () => (L.mac ? 692 : 692 - 48), roof = () => (L.mac ? 30 : 0)
 // Where the panel is until it is moved. On a Mac under the right end of its item, so that switching the text does not move it.
@@ -85,7 +120,7 @@ function place() {
 // Small windows slide out of what was pressed, and back into it.
 const CLIP = { right: ['-22px 0', 'inset(-40px 100% -40px -40px)'], left: ['22px 0', 'inset(-40px -40px -40px 100%)'], down: ['0 -14px', 'inset(-40px -40px 100% -40px)'] }
 const slideBox = (el, out) => {
-  const from = el.closest('.week') ? el.closest('.week').querySelector('.ev.sel, .ev.new') : null, way = el.matches('.allp') ? 'down' : from && el.getBoundingClientRect().left < from.getBoundingClientRect().left ? 'left' : 'right', [translate, clipPath] = CLIP[way]
+  const from = el.closest('.week') ? el.closest('.week').querySelector('.ev.faint') || el.closest('.week').querySelector('.ev.sel') : null, way = el.matches('.allp') ? 'down' : from && el.getBoundingClientRect().left < from.getBoundingClientRect().left ? 'left' : 'right', [translate, clipPath] = CLIP[way]
   return el.animate([{ opacity: 0, translate, clipPath }, { opacity: 1, translate: '0 0', clipPath: 'inset(-40px)' }], { duration: out ? 170 : 220, easing: 'cubic-bezier(.2,.75,.25,1)', direction: out ? 'reverse' : 'normal', fill: out ? 'forwards' : 'none' })
 }
 // The state is already changed when this is called; only the drawing waits for the slide.
@@ -101,11 +136,12 @@ function glide(was) {
 const smooth = () => { const was = spots(); live(); glide(was) }
 let shown = {}
 function live(anim) {
-  const typed = L.edit && !L.edit.fresh && [...root4().querySelectorAll('.pop input')]; if (typed?.length) Object.assign(L.edit, { title: typed[0].value }, typed[1] && { sv: typed[1].value, ev: typed[2].value })
+  if (L.edit && !L.edit.fresh) for (const i of root4().querySelectorAll('.pop.form input')) { const k = { 名称: 'title', 开始: 'sv', 结束: 'ev' }[i.getAttribute('aria-label')]; if (k) L.edit[k] = i.value; else if (i.value !== i.defaultValue) L.edit.v.typed = i.value }
   if (L.edit) L.edit.fresh = false
-  const r = root4(), lookOn = document.activeElement?.closest('#live [data-look]'), keep = document.activeElement?.closest('#live') && (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent), sc = r.querySelector('.scroll')?.scrollTop
+  const r = root4(), keep = document.activeElement?.closest('#live') && (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent), sc = r.querySelector('.scroll')?.scrollTop
   const near = r.querySelector('.panel.near')
-  r.innerHTML = (L.open ? liveBack() + (L.wk !== null ? liveWeek() : L.src ? liveConn() : '') : '') + (L.words && !L.mac ? liveText() : '') + (L.setp ? `<div class="osmenu alone" role="menu">${OSMENU}</div>` : '')
+  r.innerHTML = (L.open ? liveBack() + (L.wk !== null ? liveWeek() : L.src ? liveConn() : '') : '') + (L.words && !L.mac ? liveText() : '') + (L.setp ? `<div class="osmenu alone" role="menu">${OSMENU}</div>` : '') + (L.open && L.src && L.con.choose ? chooser() : '')
+  r.classList.toggle('tuned', moved(L)); r.style.setProperty('--clear', L.clear / 100); r.style.setProperty('--tone', L.tone / 100); settle(r)
   if (near) r.querySelector('.panel')?.classList.add('near')
   place(); if (anim) r.querySelector(anim === 'week' ? '.week' : '.panel')?.classList.add('come')
   const ti = document.getElementById('ti'), { on, cur } = liveNow(); ti.innerHTML = tico({ p: cur ? pt(cur) : null, bad: L.bad, idle: !cur && !liveNow().next.length }) + (L.mac && L.words ? macSays() : ''); ti.classList.toggle('on', L.open || L.setp === 'icon'); ti.title = on.length ? on.map(e => `${e.title}，到 ${hm(stop(e))}`).join('\n') : 'Dayweave'; ti.setAttribute('aria-label', `Dayweave${on.length ? '，' + ti.title.replace('\n', '，') : ''}${L.bad ? '，有日历没更新' : ''}`)
@@ -114,8 +150,7 @@ function live(anim) {
   const now = { week: L.edit ? 'e' + (L.edit.id || '') : L.sel ? 's' + L.sel : L.menu ? 'm' : '' }
   if (now.week && now.week !== shown.week && !calmed()) { const el = r.querySelector('.week .pop'); if (el) slideBox(el) }
   shown = now
-  if (lookOn) r.querySelector('[data-look]')?.focus({ preventScroll: true })
-  else if (keep) { const b = [...r.querySelectorAll('button,input,[tabindex]')].find(b => (b.getAttribute('aria-label') || b.textContent) === keep) || (L.last && r.querySelector(`[data-id="${L.last}"]`)) || r.querySelector('.panel .foot button'); b?.focus({ preventScroll: true }) }
+  if (keep) { const b = [...r.querySelectorAll('button,input,[tabindex]')].find(b => (b.getAttribute('aria-label') || b.textContent) === keep) || (L.last && r.querySelector(`[data-id="${L.last}"]`)) || r.querySelector('.panel .foot button'); b?.focus({ preventScroll: true }) }
   dress(); showTip(null)
 }
 const flash = id => root4().querySelector(`[data-id="${id}"]`)?.classList.add('fresh')
@@ -138,19 +173,34 @@ function flip(to, then = () => {}) {
 }
 const turn = way => { const had = document.activeElement?.closest('[data-page]'); flip(PAGES[PAGES.indexOf(L.a) + way]); if (had) (root4().querySelector(`[data-page="${way}"]`) || root4().querySelector('[data-page]')).focus({ preventScroll: true }) }
 const reveal = id => { const f = find(id); if (!f || inView(f.e.s, f.e.e)) return flash(id); flip(toA(f.e.s, f.e.e), () => flash(id)) }
-const openWeek = () => { L.src = false; L.con = {}; L.wk = 0; L.a = startAt(); live('week') }
+const openWeek = () => { L.src = false; L.con = {}; goWk(0); L.a = startAt(); live('week') }
 const shutWeek = () => leave('week', () => { Object.assign(L, { wk: null, src: false, con: {}, sel: '', edit: null, menu: null }); live() })
 const find = id => { const w = WKS[L.wk ?? 0], d = w.data.findIndex(x => x.some(e => e.id === id)); return d < 0 ? null : { d, e: w.data[d].find(e => e.id === id), w } }
 const put = (d, e) => { const a = WKS[L.wk].data; a[d] = [...a[d], e].sort((p, q) => p.s - q.s) }
-const wipe = id => { for (const w of Object.values(WKS)) { w.data = w.data.map(d => d.filter(e => e.id !== id)); w.all = w.all.filter(x => x.id !== id) } }
+const wipe = id => { const i = SPANS.findIndex(x => x.id === id); if (i >= 0) SPANS.splice(i, 1); for (const w of Object.values(WKS)) { w.data = w.data.map(d => d.filter(e => e.id !== id)); w.all = w.all.filter(x => x.id !== id) } }
 const cutOut = id => { const f = find(id); f.w.data[f.d] = f.w.data[f.d].filter(e => e.id !== id); return f }
-const startEdit = m => { L.sel = ''; L.menu = null; L.edit = { n: m.d, at0: m.d, top: m.s, ...m, fresh: true }; if (!m.all && !inView(m.s, m.e)) L.a = toA(m.s, m.e); live(); root4().querySelector('.pop input')?.focus({ preventScroll: true }) }
+const startEdit = m => { const day = i => later(MON0, 7 * L.wk + i), d = day(m.d), n = day(m.n ?? m.d); L.sel = ''; L.menu = null; L.edit = { top: m.s, ...m, was: { d, n }, v: { d, n, y: d.getFullYear(), m: d.getMonth(), view: 'days', open: false }, fresh: true }; if (!m.all && !inView(m.s, m.e)) L.a = toA(m.s, m.e); live(); root4().querySelector('.pop input')?.focus({ preventScroll: true }) }
+// A day is chosen: the week and the form go there. All day, a second day makes it a stretch, and a third starts again.
+function toDay(d) {
+  const m = L.edit, v = m.v, i = root4().querySelector('.date input'); i.value = i.defaultValue; delete v.typed; if (m.err?.startsWith('日期')) m.err = ''
+  Object.assign(v, m.all && same(v.d, v.n) && !same(d, v.d) ? (d < v.d ? { d } : { n: d }) : { d, n: d }, { y: d.getFullYear(), m: d.getMonth(), view: 'days', open: !!m.all }); goWk(Math.floor(dayNo(v.d) / 7)); live()
+  ;(root4().querySelector(`.mdays [data-date="${+d}"]`) || root4().querySelector('.date input')).focus({ preventScroll: true })
+}
+const turnMonth = n => { const v = L.edit.v, d = new Date(v.y, v.m + n, 1); v.y = d.getFullYear(); v.m = d.getMonth(); live() }
+// The columns for year and month: a notch or a key moves one row; they can also be dragged or pressed.
+function roll(w, i) {
+  const v = L.edit?.v, n = clampN(i, 0, w.children.length - 1); if (!v) return; if (n !== +w.dataset.i) { w.children[w.dataset.i].className = ''; w.children[n].className = 'on'; w.dataset.i = n; w.setAttribute('aria-valuenow', parseInt(w.children[n].textContent)); w.setAttribute('aria-valuetext', w.children[n].textContent) }
+  w.scrollTo({ top: n * ROW6, behavior: calmed() ? 'instant' : 'smooth' }); if (w.dataset.wheel === 'y') v.y = YEARS[n]; else v.m = n; w.closest('.month').querySelector('.mname span').textContent = `${v.y} 年 ${v.m + 1} 月`
+}
 function finish(name) { const i = L.jobs.findIndex(j => j[0] === name), j = L.jobs[i]; L.jobs.splice(i, 1); L.fin.unshift({ name, src: 'todo', back: () => L.jobs.splice(i, 0, j) }); if (L.pick === name) L.pick = ''; smooth() }
 function saveEdit() {
-  const v = n => root4().querySelector(`.pop input[aria-label=${n}]`).value, m = L.edit, title = v('名称').trim(), first = L.wk * 7 + m.d, last = L.wk * 7 + m.n, there = () => { wipe(m.id); L.wk = Math.floor(first / 7); L.edit = null }
+  const v = n => root4().querySelector(`.pop input[aria-label=${n}]`).value, m = L.edit, title = v('名称').trim(), said = v('日期'), typed = said !== said6(m.v), day = typed && read6(said)
+  if (typed && !day) { m.err = '日期写成 1/15 这样'; return live() }
+  if (day) { Object.assign(m.v, { d: day, n: day, typed: undefined }); const i = root4().querySelector('.date input'); i.value = i.defaultValue }
+  const first = dayNo(m.v.d), last = dayNo(m.v.n), there = () => { wipe(m.id); goWk(Math.floor(first / 7)); L.edit = null }
   if (m.all) {
     m.title = title; m.err = title ? '' : '写个名称'; if (m.err) return live(); there(); const id = m.id || 'e' + ++uid; L.last = id
-    for (const k in WKS) if (first < k * 7 + 7 && last >= k * 7) WKS[k].all.push({ ...AD(id, title, Math.max(0, first - k * 7), Math.min(6, last - k * 7), 'own'), first, last })
+    SPANS.push({ ...AD(id, title, 0, 0, 'own'), first, last }); for (const k in WKS) WKS[k].all.push(...inWeek(SPANS.at(-1), k))
     const x = WKS[L.wk].all.at(-1)
     return fold('.week .pop', () => { x.lit = 1; live(); setTimeout(() => { delete x.lit; if (L.wk !== null && !L.edit) live() }, 1600) })
   }
@@ -162,23 +212,21 @@ function press(b) {
   const n = b.getAttribute('aria-label') || '', t = b.textContent.trim(), inNow = b.closest('.nowb'), cur = inNow && liveNow().on.find(e => e.id === inNow.dataset.now)
   if (b.dataset.peek) return reveal(b.dataset.peek)
   if (b.dataset.page) return turn(+b.dataset.page)
-  if (!L.edit && b.matches('.allsw, .d7, [data-wk]')) return // the form is on its way out
-  if (b.classList.contains('allsw')) { const m = L.edit; Object.assign(m, { all: !m.all, n: m.d, err: '', ask: false }); return live() }
-  if (b.dataset.d7) { const m = L.edit, i = +b.dataset.d7; Object.assign(m, m.all && m.d === m.n ? { d: Math.min(m.d, i), n: Math.max(m.d, i) } : { d: i, n: i }); return live() }
-  // Turning the week while the form is open: the form stays, for a day in another week or a stretch over two.
-  if (b.dataset.wk || (L.edit && /^[上下]一周$/.test(n))) { const m = L.edit, k = +b.dataset.wk || (n === '上一周' ? -1 : 1); if (WKS[L.wk + k]) { L.wk += k; m.d -= 7 * k; m.n -= 7 * k; live() } return }
-  const own1 = x => startEdit({ id: x.id, all: true, d: x.first == null ? x.d : x.first - L.wk * 7, n: x.last == null ? x.n : x.last - L.wk * 7, s: 540, e: 600, at0: x.d, top: L.a, title: x.title }), dayAll = d => bars(allOf(WKS[L.wk])).find(x => x.d <= d && d <= x.n).l
-  if (b.dataset.add) return startEdit({ all: true, d: +b.dataset.add, n: +b.dataset.add, s: 540, e: 600, at0: +b.dataset.add, top: L.a, title: '' })
+  if ('file' in b.dataset) return takeFile(b.dataset.file)
+  if (b.matches('[data-page6], [data-sw], [data-to], [data-undo], [data-system], [data-news]')) return pressSet(b)
+  if (!L.edit && b.matches('.allsw, .date *, .month *')) return // the form is on its way out
+  if (b.classList.contains('allsw')) { const m = L.edit; Object.assign(m.v, { n: m.v.d, open: !m.all, view: 'days', y: m.v.d.getFullYear(), m: m.v.d.getMonth() }); Object.assign(m, { all: !m.all, err: '', ask: false }); return live() }
+  if ('month' in b.dataset) { const v = L.edit.v; Object.assign(v, { open: !v.open, view: 'days', y: v.d.getFullYear(), m: v.d.getMonth() }); return live() }
+  if (b.dataset.turn) return turnMonth(+b.dataset.turn)
+  if ('months' in b.dataset) { const v = L.edit.v; v.view = v.view === 'months' ? 'days' : 'months'; live(); return root4().querySelector('.mname').focus({ preventScroll: true }) }
+  if (b.dataset.date) return toDay(new Date(+b.dataset.date))
+  const own1 = x => startEdit({ id: x.id, all: true, d: x.first == null ? x.d : x.first - L.wk * 7, n: x.last == null ? x.n : x.last - L.wk * 7, s: 540, e: 600, top: L.a, title: x.title }), dayAll = d => bars(allOf(WKS[L.wk])).find(x => x.d <= d && d <= x.n).l
+  if (b.dataset.add) return startEdit({ all: true, d: +b.dataset.add, n: +b.dataset.add, s: 540, e: 600, top: L.a, title: '' })
   if (b.dataset.alter) return own1(WKS[L.wk].all.find(x => x.id === b.dataset.alter))
   if (b.dataset.all) { const l = dayAll(+b.dataset.all); if (L.edit && l.some(x => x.id === L.edit.id)) { L.edit = null; return fold('.week .pop') } if (l.length === 1 && l[0].src === 'own') return own1(l[0]) } if (b.dataset.all) { const k = '#' + b.dataset.all; if (L.sel === k) { L.sel = ''; return fold('.week .pop') } L.edit = L.menu = null; L.sel = k; return live() }
-  // Settings switch in place: whatever is open stays open.
-  // What was opened from the text goes with the text; what was opened from the icon stays.
-  if ('words' in b.dataset) { L.words = !L.words; if (L.words || !L.byText) return live(); L.byText = false; root4().querySelector('.tbt')?.setAttribute('inert', ''); return shut() }
-  // Two looks, so every press shows. Back on the system's own look it follows the system again.
-  if (b.dataset.look) { const sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', to = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'; L.look = to === sys ? 'auto' : to; mode(to); set('wall', to === 'dark' ? 'dark' : 'bright'); return live() }
   if (b.dataset.go) { L.setp = false; return L.open ? shut() : live() }
   if (b.closest('.conn')) return pressConn(b, n, t)
-  if (n.startsWith('日历设置')) { if (L.src) return shutWeek(); Object.assign(L, { wk: null, sel: '', edit: null, menu: null, con: {}, src: true }); return live('week') }
+  if (n.startsWith('设置')) { if (L.src) return shutWeek(); Object.assign(L, { wk: null, sel: '', edit: null, menu: null, con: {}, src: true, tab: 'cal' }); return live('week') }
   if (b.dataset.row && b.classList.contains('row')) { L.row = L.row === b.dataset.row ? '' : b.dataset.row; return smooth() }
   if (b.closest('.pop') && L.edit) { if (n === '保存') return saveEdit(); if (n === '取消') { L.edit = null; return fold('.week .pop') } if (n === '删除') { L.edit.ask = performance.now(); return live() } if (t === '删除') { if (performance.now() - L.edit.ask < 350) return; const { id } = L.edit; wipe(id); L.edit = null; return fold('.week .pop') } }
   if (b.role === 'menuitem') return startEdit({ d: L.menu.d, s: L.menu.s, e: Math.min(1440, L.menu.s + 60), title: '' })
@@ -191,9 +239,9 @@ function press(b) {
   if (n === '完成') { if (!cur) return finish((L.jobs.find(x => x[0] === L.pick) || liveNow().job)[0]); L.done.add(cur.id); L.fin.unshift({ name: cur.title, src: srcOf(cur), back: () => L.done.delete(cur.id) }); return live() }
   if (n.startsWith('完成 ')) return finish(n.slice(3))
   if (n.startsWith('放回去 ')) { const i = L.fin.findIndex(f => f.name === n.slice(4)); L.fin.splice(i, 1)[0].back(); if (!L.fin.length) L.view = 'main'; return live() }
-  if (n.startsWith('给 ')) { const name = n.slice(2, -4), d = b.dataset.d ? +b.dataset.d : L.wk ? 0 : TODAY, s = b.dataset.d && (L.wk || d !== TODAY) ? 540 : Math.min(1380, Math.ceil(L.now / 60) * 60); if (L.wk === null) { L.wk = 0; L.a = startAt(); L.src = false } return startEdit({ d, s, e: s + 60, title: name }) }
+  if (n.startsWith('给 ')) { const name = n.slice(2, -4), d = b.dataset.d ? +b.dataset.d : L.wk ? 0 : TODAY, s = b.dataset.d && (L.wk || d !== TODAY) ? 540 : Math.min(1380, Math.ceil(L.now / 60) * 60); if (L.wk === null) { goWk(0); L.a = startAt(); L.src = false } return startEdit({ d, s, e: s + 60, title: name }) }
   if (b.classList.contains('fin')) { L.view = 'fin'; return live() }
-  if (n === '上一周' || n === '下一周') { const to = L.wk + (n === '上一周' ? -1 : 1); if (WKS[to]) { Object.assign(L, { wk: to, sel: '', edit: null, menu: null }); live() } return }
+  if (n === '上一周' || n === '下一周') { goWk(L.wk + (n === '上一周' ? -1 : 1)); Object.assign(L, { sel: '', edit: null, menu: null }); return live() }
   if (t === '今天') { Object.assign(L, { wk: 0, a: startAt(), sel: '', edit: null }); return live() }
   if (n === '新建日程' && L.edit && !L.edit.id) { L.edit = null; return fold('.week .pop') }
   if (n === '新建日程') { const s = Math.min(1380, Math.ceil(L.now / 60) * 60); return startEdit({ d: L.wk ? 0 : TODAY, s, e: s + 60, title: '' }) }
@@ -219,7 +267,6 @@ function startLive() {
   const menu = on => { L.setp = L.setp === on ? false : on; live(); r.querySelector('.alone button')?.focus({ preventScroll: true }) }
   document.addEventListener('pointermove', e => { const p = e.target.closest?.('.panel'); for (const q of document.querySelectorAll('.panel.near')) if (q !== p && !q.closest('.states')) q.classList.remove('near'); if (p && !p.closest('.states')) p.classList.toggle('near', !g && (e.clientY - p.getBoundingClientRect().top) / (p.closest('#live') ? scale4() : 1) < 40) })
   ti.addEventListener('click', e => { if (L.setp) L.setp = false; L.open ? shut() : openUp(!e.detail) })
-  ti.addEventListener('dblclick', () => { L.open = true; L.byText = false; L.wk = 0; L.a = startAt(); live() })
   ti.addEventListener('contextmenu', e => { e.preventDefault(); menu('icon') })
   document.addEventListener('pointerdown', e => { if (L.setp && !e.target.closest('.alone, #ti, .tbt')) { L.setp = false; r.querySelector('.alone')?.remove(); ti.classList.toggle('on', L.open) } })
   document.addEventListener('pointerdown', () => (skip = false), true)
@@ -231,6 +278,16 @@ function startLive() {
   for (const b of document.querySelectorAll('[data-os]')) b.addEventListener('click', () => setOs(b.dataset.os === 'mac'))
   document.getElementById('again').addEventListener('click', () => location.reload())
   r.addEventListener('dragstart', e => e.preventDefault())
+  r.addEventListener('input', e => { const k = e.target.dataset.key; if (!k) return; slid(e.target); L[k] = +e.target.value; r.style.setProperty('--' + k, L[k] / 100); r.classList.toggle('tuned', moved(L)) })
+  let turned = 0, last = 0, held = null
+  r.addEventListener('wheel', e => {
+    const w = e.target.closest('.wheel'); if (!w && !e.target.closest('.mdays')) return; e.preventDefault()
+    if (e.timeStamp - last > 250) turned = 0; last = e.timeStamp; turned += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(turned) < 60) return
+    const n = Math.sign(turned); turned = 0; w ? roll(w, +w.dataset.i + n) : turnMonth(n)
+  }, { passive: false })
+  r.addEventListener('pointerdown', e => { const w = e.target.closest('.wheel'); if (w && !e.button) { held = { w, y: e.clientY, i: +w.dataset.i, far: 0, n: e.target.dataset.n }; e.preventDefault(); w.focus({ preventScroll: true }) } })
+  addEventListener('pointermove', e => { if (!held) return; const d = (held.y - e.clientY) / scale4(); held.far = Math.max(held.far, Math.abs(d)); roll(held.w, held.i + Math.round(d / ROW6)) })
+  addEventListener('pointerup', () => { if (held && held.far < 5 && held.n != null) roll(held.w, +held.n); held = null })
   r.addEventListener('click', e => {
     e.stopPropagation(); if (skip) { skip = false; return }
     const b = e.target.closest('button')
@@ -243,6 +300,12 @@ function startLive() {
     if (e.target.closest('.week') && !e.target.closest('.pop') && (L.sel || L.menu)) { L.sel = ''; L.menu = null; fold('.week .pop') }
   })
   for (const x of [r, ti]) x.addEventListener('keydown', e => {
+    const w = e.target.closest('.wheel'), page = e.target.closest('[data-page6]'), to = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+    if (w && Math.abs(to) === 7) { e.preventDefault(); return roll(w, +w.dataset.i + to / 7) }
+    if (page && Math.abs(to) === 1) { e.preventDefault(); const l = [...r.querySelectorAll('[data-page6]')]; L.tab = l[(l.indexOf(page) + to + 3) % 3].dataset.page6; live(); return r.querySelector(`[data-page6=${L.tab}]`).focus({ preventScroll: true }) }
+    if (to && e.target.dataset.date) { e.preventDefault(); const d = later(new Date(+e.target.dataset.date), to), v = L.edit.v; if (!r.querySelector(`[data-date="${+d}"]`)) { v.y = d.getFullYear(); v.m = d.getMonth(); live() } return r.querySelector(`[data-date="${+d}"]`).focus({ preventScroll: true }) }
+    if (e.key === 'Enter' && e.target.matches('.date input') && e.target.value !== said6(L.edit.v)) { e.preventDefault(); const d = read6(e.target.value); if (d) { L.edit.v.n = L.edit.v.d; if (L.edit.all) L.edit.v.d = L.edit.v.n = d; return toDay(d) } L.edit.err = '日期写成 1/15 这样'; return live() }
+    if (e.key === 'Escape' && L.edit?.v.open) { L.edit.v.open = false; live(); return r.querySelector('.date input').focus({ preventScroll: true }) }
     if (/^Page(Up|Down)$/.test(e.key) && L.wk !== null && !L.edit) { e.preventDefault(); L.sel = ''; L.menu = null; return turn(e.key === 'PageUp' ? -1 : 1) }
     const way = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key], p = r.querySelector('.panel')
     if (way && (e.ctrlKey || (L.mac && e.metaKey)) && p && !e.target.matches('input')) { e.preventDefault(); L.px = clampN(p.offsetLeft + way[0], 6, DS - 306); L.py = clampN(p.offsetTop + way[1], roof() + 6, floor() - 60); return place() }
@@ -260,7 +323,7 @@ function startLive() {
   r.addEventListener('contextmenu', e => { if (e.target.closest('.tbt')) { e.preventDefault(); return menu('text') } const s = slot(e); if (!s) return; e.preventDefault(); if (e.target.closest('.ev')) return; L.edit = null; L.sel = ''; L.menu = { d: s.d, s: clampN(Math.floor(s.m / 15) * 15, 0, 1380) }; live(); r.querySelector('.menu button')?.focus({ preventScroll: true }) })
   r.addEventListener('pointerdown', e => {
     skip = false; if (e.button || e.target.closest('input,.pop,.whead,.ad')) return
-    const j = e.target.closest('[data-job]'), v = e.target.closest('.ev[data-own]'), grip = e.target.closest('.grip'), day = e.target.closest('.day'), base = { px: e.clientX, py: e.clientY }
+    const j = e.target.closest('[data-job]'), v = e.target.closest('.ev[data-own]:not(.faint)'), grip = e.target.closest('.grip'), day = e.target.closest('.day'), base = { px: e.clientX, py: e.clientY }
     if (e.target.closest('.tbt')) return
     if (e.target.closest('.panel') && !e.target.closest('button,[data-job],.scroll')) { const p = r.querySelector('.panel'); g = { ...base, kind: 'panel', x0: p.offsetLeft, y0: p.offsetTop } }
     else if (j && L.wk !== null && !e.target.closest('button')) g = { ...base, kind: 'job', name: j.dataset.job }
