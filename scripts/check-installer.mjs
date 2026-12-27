@@ -80,10 +80,7 @@ async function start(what) {
   const link = shortcuts().find(({ file }) => file.includes('Start Menu'))
   check(what + ': the Start menu leads to it', link?.target.toLowerCase() === program().toLowerCase(), link?.target)
   if (!link) return
-  spawn('cmd.exe', ['/c', 'start', '""', `"${link.file}"`], {
-    windowsVerbatimArguments: true,
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333' }
-  })
+  spawn('cmd.exe', ['/c', 'start', '""', `"${link.file}"`], { windowsVerbatimArguments: true })
   const panel = await inPage(9333, 'http://tauri.localhost/', `document.querySelector('.panel')?.innerText`)
   check(what + ': it starts and draws the panel', panel, 'no panel')
   check(what + ': one copy runs', running(program()) >= 1)
@@ -107,6 +104,12 @@ const before = [...DATA, OLD_DATA].filter(existsSync)
 if (before.length || registry(OLD_KEY, 'UninstallString') || registry(NEW_KEY, 'UninstallString'))
   throw Error('Dayweave was used here; this check would destroy it.')
 console.log(powershell(`(Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version`))
+
+// Opens the page to this check. The engine does not take it from the environment of a program that
+// runs as administrator, as everything does on GitHub's runners.
+const POLICY = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'
+const port = ['/v', 'dayweave.exe', '/t', 'REG_SZ', '/d', '--remote-debugging-port=9333', '/f']
+execFileSync('reg.exe', ['add', POLICY, ...port], { stdio: 'ignore' })
 
 // ---- a computer that never had it ----
 check('new: the installer ends well', install() === 0)
@@ -157,6 +160,8 @@ if (oldInstaller) {
   await start('update')
   const carried = await inPage(9333, 'http://tauri.localhost/', get)
   check('update: the event came along', carried?.includes('安装检查'), carried)
+  // Fixed words and numbers only (src-tauri/src/log.rs).
+  console.log(readFileSync(join(DATA[0], 'logs/main.log'), 'utf8').trim())
   await pause(4000)
   picture('3-update')
   await stop(program())
