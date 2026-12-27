@@ -12,7 +12,7 @@ const places = PLACES.map(([n, t, c, p, w]) => `<figure><div class="mini"><i cla
 const scene = (id, name, inner, o = {}) => `<h3 id="${id}"><b>${id}</b> ${name}</h3><div class="stage"><div class="desk scene" style="height:${o.h || 560}px">${taskbar({ p: 44, on: 1, ...o })}<div class="dw d4 ${o.at || 'corner'}">${inner}</div></div></div>`
 const swatch = m => `<div data-mode="${m}" class="d4 sws">${TOKENS.map(([n, v, c]) => `<div class="${c || ''}"><i style="background:var(${v})"></i><span>${n}</span><code data-v="${v}"></code></div>`).join('')}</div>`
 document.getElementById('page').innerHTML =
-  sec('try', '试用', '这一块是活的。左边第一个开关换 Windows 和 Mac。点小图标，面板就出来；再点面板下方的第二个图标，就到了设置，里面的开关和滑块都是活的。Tab、回车、空格和 Esc 也能用。', liveHtml) +
+  sec('try', '试用', '这一块是活的。左边第一个开关换 Windows 和 Mac。点小图标，面板就出来；再点面板下方的第二个图标，就到了设置，里面的开关和滑块都是活的。左上角三个文件是假的，可以拖到面板、周历或设置上。Tab、回车、空格和 Esc 也能用。', liveHtml) +
   sec('s1', '入口', '默认是任务栏右下角的一个小图标，和 Wi-Fi、输入法在一排。点一下出来，再点一下收起。想一直看到名称，就在“设置 › 外观”里打开“在任务栏显示文字”，正在做的事会写在任务栏左边，小图标不变。', `<h3>小图标：左边是放大的，右边是实际大小</h3><div class="stage"><div class="states">${figs('S-01', TRAYS, 20)}</div></div>
     ${scene('S-01.26', '点一下小图标：面板立刻出现在右下角', BACKS[0][1]())}
     ${scene('S-01.27', '右键点小图标：和别的应用一样，只有“退出”', `<div class="osmenu" role="menu">${OSMENU}</div>`, { h: 150, at: 'corner osm' })}

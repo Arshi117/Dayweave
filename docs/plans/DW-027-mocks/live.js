@@ -8,7 +8,7 @@ const MON0 = monday(TODAY0), SPANS = [], EMPTY6 = [[], [], [], [], [], [], []], 
 const inWeek = (x, k) => (x.first < k * 7 + 7 && x.last >= k * 7 ? [{ ...x, d: Math.max(0, x.first - k * 7), n: Math.min(6, x.last - k * 7) }] : [])
 const goWk = k => { L.wk = k; if (WKS[k]) return; const mon = later(MON0, 7 * k), a = mon.getMonth() + 1, b = later(mon, 6).getMonth() + 1; WKS[k] = { mon, data: copy(k >= -15 && k <= 2 ? WEEK.map(d => d.filter(e => !OWN.has(e.title))) : EMPTY6), all: SPANS.flatMap(x => inWeek(x, k)), dates: DAYS.map((_, i) => later(mon, i).getDate()), month: `${a === b ? a : a + ' – ' + b} <small>月</small>`, today: k < 0 ? 7 : -1 } }
 const hold = '<div class="dw d4" id="live"></div>'
-const liveHtml = `<div class="ctrls"><span class="os" role="group" aria-label="系统"><button data-os="win" aria-pressed="true">Windows</button><button data-os="mac" aria-pressed="false">Mac</button></span><label>把时间拖一拖 <input type="range" id="clock" min="0" max="1438" value="642" aria-label="时间"></label><output id="clockv">10:42</output><label><input type="checkbox" id="broken"> 假装有个日历坏了</label><label><input type="checkbox" id="calm"> 减少动画</label><button id="again">重新开始</button></div><div class="stage"><div class="desk big">${taskbar({ live: 1, p: 44 })}${hold}</div></div>`
+const liveHtml = `<div class="ctrls"><span class="os" role="group" aria-label="系统"><button data-os="win" aria-pressed="true">Windows</button><button data-os="mac" aria-pressed="false">Mac</button></span><label>把时间拖一拖 <input type="range" id="clock" min="0" max="1438" value="642" aria-label="时间"></label><output id="clockv">10:42</output><label><input type="checkbox" id="broken"> 假装有个日历坏了</label><label><input type="checkbox" id="calm"> 减少动画</label><button id="again">重新开始</button></div><div class="stage"><div class="desk big">${taskbar({ live: 1, p: 44 })}${['期末安排.ics', '下学期活动.ics', '作业.docx'].map((n, i) => deskfile(n, `data-drag="${n}" style="left:12px;top:${44 + i * 82}px"`)).join('')}${hold}</div></div>`
 const stop = e => L.ext[e.id] || e.e, nowDay = () => WKS[0].data[TODAY].filter(e => !L.done.has(e.id) && seen(e)).sort((a, b) => a.s - b.s)
 // Switched off or removed in 设置: gone from the week, the lists and the taskbar.
 const hid = key => { const s = L.srcs.find(s => s.key === key); return !s || !!s.off }, seen = e => srcOf(e) !== 'school' || !hid('school'), jobs = () => (hid('todo') ? [] : L.jobs)
@@ -47,8 +47,16 @@ function liveConn() {
 const FILES = { '期末安排.ics': ['ICS 文件', 'file', () => exams(false, '期末安排.ics')], '下学期活动.ics': ['ICS 文件，80 项', 'file', () => term2(false)], '加了密码的课表.pdf': ['PDF 文件'] }
 const chooser = () => `<div class="chooser" role="dialog" aria-label="打开"><div class="ch"><b>打开</b></div><div class="cp">此电脑 › 下载</div>${Object.entries(FILES).map(([n, [t]]) => `<button data-file="${n}" class="cf"><i></i><span>${n}</span><em>${t}</em></button>`).join('')}<div class="cb"><span>日历或课表（*.ics；*.pdf）</span><button data-file="">取消</button></div></div>`
 function takeFile(name) {
-  L.con = name ? { wait: '导入文件', say: '正在读取' } : {}; live(); if (!name) return
+  if (name && !/\.(ics|pdf)$/i.test(name)) { L.con = { no: '导入文件', say: '这不是日历文件。请选 .ics 或 PDF 课表' }; return live() }
+  L.con = name ? { wait: '导入文件', say: '正在读取' } : {}; live(); if (!name) return toRow()
   const c = L.con; setTimeout(() => { if (L.con !== c) return; L.con = L.srcs.some(s => s.name === name) ? { no: '导入文件', say: '这份文件已经导入过' } : FILES[name][2] ? { look: name } : { no: '导入文件', say: 'PDF 打不开，可能加了密码或超过 30 页' }; if (L.src) live() }, 900)
+}
+const toRow = () => root4().querySelector('.ways button')?.focus({ preventScroll: true })
+// A file is let go over the panel, the week or 设置: 设置 opens at 日历 and reads it.
+function laidDown(name, many) {
+  if (L.srcs.length > 9) return; const was = L.src; Object.assign(L, { wk: null, sel: '', edit: null, menu: null, src: true, tab: 'cal', con: {} })
+  if (many) { L.con = { no: '导入文件', say: '一次放一个文件' }; live() } else takeFile(name)
+  if (!was) live('week')
 }
 // A slider moves: its own row, 恢复默认, and 颜色浓淡, which has no use without 透明度.
 function slid(i) {
@@ -60,7 +68,7 @@ function slid(i) {
 // What belongs to the app and not to a calendar: 外观 and 通用.
 function pressSet(b) {
   const d = b.dataset
-  if (d.page6) { L.tab = d.page6; return live() }
+  if (d.page6) { L.tab = d.page6; if (L.con.choose) L.con = {}; return live() }
   // A switch leaves open what is open, with one exception: what was opened from the text goes with the text.
   if (d.sw === 'words') { L.words = !L.words; if (L.words || !L.byText) return live(); L.byText = false; root4().querySelector('.tbt')?.setAttribute('inert', ''); return shut() }
   if (d.sw) { L[d.sw] = !L[d.sw]; return live() }
@@ -83,7 +91,7 @@ function pressConn(b, n, t) {
   if ('more' in b.dataset) { b.setAttribute('aria-expanded', b.previousElementSibling.classList.toggle('all')); return place() }
   if (t === '导入') return add({ src: 'school', g: 'file', name: c.look, t: '文件' })
   if (n === '添加') { const v = q('[aria-label=日历链接]').value.trim(); if (!v) return q('[aria-label=日历链接]').focus(); if (!/^https:\/\/\S+$/.test(v)) { L.con = { val: v, bad: '链接不完整，请复制从 https:// 开始的整段' }; return live() } L.con = { val: v, busy: 1 }; live(); return void setTimeout(() => L.con.busy && add({ src: 'school', g: 'cal', name: '新的日历', t: '刚刚' }), 900) }
-  if (t === '导入文件' || n.startsWith('换成新文件')) { L.con = { choose: 1 }; live(); return root4().querySelector('.chooser button').focus({ preventScroll: true }) }
+  if (t.startsWith('导入文件') || n.startsWith('换成新文件')) { const shown = c.choose === (n || 1); L.con = shown ? {} : { choose: n || 1 }; live(); if (shown) return n ? undefined : toRow(); return root4().querySelector('.chooser button').focus({ preventScroll: true }) }
   if (b.classList.contains('row')) { L.con = { wait: t, say: '请在浏览器里登录' }; return live() }
   return done() // 取消, 留着
 }
@@ -278,6 +286,20 @@ function startLive() {
   for (const b of document.querySelectorAll('[data-os]')) b.addEventListener('click', () => setOs(b.dataset.os === 'mac'))
   document.getElementById('again').addEventListener('click', () => location.reload())
   r.addEventListener('dragstart', e => e.preventDefault())
+  // A made-up file from the desktop, or a real one from outside: that one is not read, a made-up one stands in for it.
+  let file = null
+  const sheet = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#live :is(.panel, .week)'), cover = on => { for (const o of r.querySelectorAll('.over6')) if (o.parentElement !== on) o.remove(); if (on && !on.querySelector('.over6')) on.insertAdjacentHTML('beforeend', over6(L.srcs.length > 9)) }
+  const desk = document.querySelector('.desk.big'), endFile = () => { file?.el?.remove(); file = null; cover(null) }
+  desk.addEventListener('pointerdown', e => { const f = e.target.closest('[data-drag]'); if (f && !e.button) { e.preventDefault(); file = { f, x: e.clientX, y: e.clientY } } })
+  addEventListener('pointermove', e => {
+    if (!file) return; if (!file.el) { if (Math.hypot(e.clientX - file.x, e.clientY - file.y) < 4) return; file.el = file.f.cloneNode(true); file.el.classList.add('held7'); document.body.append(file.el) }
+    Object.assign(file.el.style, { left: e.clientX - 42 + 'px', top: e.clientY - 24 + 'px' }); cover(sheet(e))
+  })
+  addEventListener('pointerup', e => { if (!file) return; const name = file.f.dataset.drag, on = file.el && sheet(e); endFile(); if (on) laidDown(name) })
+  addEventListener('pointercancel', endFile); addEventListener('keydown', e => { if (e.key === 'Escape' && file) { e.stopPropagation(); endFile() } }, true)
+  desk.addEventListener('dragover', e => { e.preventDefault(); const on = sheet(e); e.dataTransfer.dropEffect = on && L.srcs.length < 10 ? 'copy' : 'none'; cover(on) })
+  desk.addEventListener('dragleave', e => { if (!desk.contains(e.relatedTarget)) cover(null) })
+  desk.addEventListener('drop', e => { e.preventDefault(); const l = e.dataTransfer.files, on = sheet(e); cover(null); if (on && l.length) laidDown(/\.pdf$/i.test(l[0].name) ? '加了密码的课表.pdf' : /\.(ics|ical)$/i.test(l[0].name) ? '期末安排.ics' : l[0].name, l.length > 1) })
   r.addEventListener('input', e => { const k = e.target.dataset.key; if (!k) return; slid(e.target); L[k] = +e.target.value; r.style.setProperty('--' + k, L[k] / 100); r.classList.toggle('tuned', moved(L)) })
   let turned = 0, last = 0, held = null
   r.addEventListener('wheel', e => {
