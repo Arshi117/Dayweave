@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-26
 task: DW-035
 scope: The differences between the app's page and the final mocks, taken out one cause at a time
@@ -9,7 +9,7 @@ topics: [design, renderer, verification]
 
 # DW-035 · Make the app match the mocks (ADR 0008 step 5)
 
-Branch: `dw-035-work-off-the-differences`, on top of DW-034 · local, not pushed
+Branch: `dw-035-work-off-the-differences`
 
 ## Request
 
@@ -20,7 +20,8 @@ mocks. Not part of it: the installer and the end of Electron (step 6).
 ## Result
 
 322 differences became none, in 104 pictures and in the working part, and `scripts/design/approved.json` is empty.
-[The checks](../evidence/2026-12-26-dw-035-design-differences.txt). The owner still has to compare app and mocks.
+[The checks](../evidence/2026-12-26-dw-035-design-differences.txt). The owner marked the task as done
+on 2026-12-27 ("DW-35标记为完成"), with the glass as the mocks have it.
 
 ## Where the mocks disagree with themselves
 
@@ -83,7 +84,8 @@ comparison nor the app knew. The app follows them now, and `verify:design` holds
 
 - The panel looks milky over a real wallpaper. The app draws the mocks' values exactly; the mocks were only ever seen on
   a bright made-up wallpaper. [Clearer glass](../architecture/prototype/2026-12-27-clearer-glass.md): inconclusive until
-  it is seen on the screen. Mocks and app are unchanged; the new values are the owner's to approve.
+  it is seen on the screen. Mocks and app are unchanged. No other values were chosen when this
+  task was closed; choosing them is a task of its own.
 
 ## Not checked
 

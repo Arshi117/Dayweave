@@ -29,9 +29,10 @@ Updated: 2026-12-27 (DW-036)
   not tried.
 - DW-034 (step 4): the first start of the Tauri app takes over what the owner added in the Electron app; accepted
   2026-12-26. A copy of the owner's real folder was opened; the record says what it showed.
-- DW-035 (step 5) is built: of 322 differences none is left and none is accepted; where the mocks disagree with
-  themselves, the written documents decided (C-01 to C-08 in its record). The owner still compares app and mocks and
-  tries a clearer glass (`docs/architecture/prototype/2026-12-27-clearer-glass.md`). Next: step 6.
+- DW-035 (step 5) is done (owner, 2026-12-27): of 322 differences none is left and none is accepted; where the mocks disagree with
+  themselves, the written documents decided (C-01 to C-08 in its record). Next: step 6.
+- Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
+  inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Electron verifiers and Mac checks are listed in `docs/validation.md`.
 - Product: `docs/product/2026-12-23-product-v2.md` P-01–P-16, N-01–N-07 and
