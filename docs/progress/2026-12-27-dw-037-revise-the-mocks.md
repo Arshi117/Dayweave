@@ -123,3 +123,12 @@ The timetable in these pictures has a seventh course, so that the lessons listed
 Tried by script: wheel, drag and arrow keys on the columns; one day, a stretch, one day again; opening and closing the list; the
 missing end time blocks the button until it is filled; it is kept after 回去改; all four files to their end; no errors in the console.
 Contrast in the form, light and dark: lowest 4.77; no text under 12 px. Not tried: a real touch pad or touch screen.
+
+## Fifth round, 2026-12-27
+
+- **App icon chosen by the owner:** B, the thread through the sun ("这个吧"), on white ("白底的"). [Drawn at every size and place](../plans/DW-037-options/icon.html)
+  ([picture](../evidence/dw-037-options/icon.png)): 32, 24 and 16 are drawn for themselves, with thicker lines; a faint rim keeps the
+  white tile visible on white. `build/icon.*` and `scripts/create-icon.ps1` follow in the app's own task. The other three are in 2c8fdd3.
+- **"如果有80项呢？还有有一个拉条吧？"** Yes: the window stops growing, the list scrolls inside with the same bar as the list of
+  calendars, grouped by month; "收起" and "导入" stay below. [Import](../plans/DW-037-options/import.html), steps 5 and 6
+  ([picture](../evidence/dw-037-options/import.png)). Tried by script: 80 rows, the last one can be reached, closes again, imports.
