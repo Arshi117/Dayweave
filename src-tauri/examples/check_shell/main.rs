@@ -307,7 +307,7 @@ impl App {
     /// As if the shortcut was pressed: 1 opens and closes the panel, 2 the week.
     fn shortcut(&self, which: usize) {
         unsafe {
-            let ear = FindWindowW(w!("DayweaveTauriShell"), None).expect("the app's hidden window");
+            let ear = FindWindowW(w!("DayweaveShell"), None).expect("the app's hidden window");
             PostMessageW(Some(ear), WM_HOTKEY, WPARAM(which), LPARAM(0)).unwrap();
         }
     }

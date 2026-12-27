@@ -1,6 +1,6 @@
 {
   "name": "dayweave-desktop",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "A calm, always-visible desktop planner.",
   "main": "out/main/index.js",
@@ -19,8 +19,7 @@
     "format:check": "prettier --check .",
     "check:docs": "node scripts/check-docs.mjs",
     "task-id": "node scripts/task-id.mjs",
-    "dist:win": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --win --x64 --publish never",
-    "pack:win": "node scripts/prepare-release.cjs && npm run typecheck && npm run build && electron-builder --win --x64 --dir --publish never",
+    "dist:win": "node scripts/dist.mjs",
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
     "test:imports-ui": "npm run build && electron scripts/verify-calendar-imports.cjs",
     "test:csp-ui": "npm run build && electron scripts/verify-renderer-csp.cjs",
@@ -31,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

@@ -1,12 +1,27 @@
 {
-  "productName": "Dayweave Tauri",
-  "version": "0.0.1",
-  "identifier": "dayweave.tauri.step1",
+  "productName": "Dayweave",
+  "version": "../package.json",
+  "identifier": "dayweave.windows",
   "build": { "frontendDist": "page" },
   "app": {
     "windows": [],
     "withGlobalTauri": true,
     "security": { "csp": null, "capabilities": ["page"] }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "Dayweave",
+    "shortDescription": "Dayweave",
+    "useLocalToolsDir": true,
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["SimpChinese", "English"],
+        "installerHooks": "installer.nsh"
+      }
+    }
+  }
 }

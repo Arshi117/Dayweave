@@ -1,11 +1,11 @@
 [package]
 name = "dayweave"
-version = "0.0.1"
+version = "0.0.1" # Not shown anywhere: the app's version is that of package.json.
 edition = "2021"
 publish = false
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 base64 = "0.23"

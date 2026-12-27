@@ -1,6 +1,6 @@
 # DW-038 Windows installer, and Electron and the Mac build removed (ADR 0008 step 6)
 
-Status: proposed, 2026-12-27. Nothing is deleted before the owner approves this plan. D-01 to D-06 need an answer.
+Status: approved by the owner on 2026-12-27 ("全部批准"): the plan and D-01 to D-06 as recommended.
 
 ## Goal
 
