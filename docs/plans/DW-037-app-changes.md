@@ -1,10 +1,12 @@
 # DW-037 · What the app has to change
 
 The mocks in `DW-027-mocks/` are final again (owner, 2026-12-27, "定稿"). This lists what the app needs to match them. Nothing of
-it is built, and it is not a plan with slices yet: that is a task of its own, after the decisions below are approved.
+it is built, and it is not a plan with slices yet: that is a task of its own.
 Pictures and notes: [record](../progress/2026-12-27-dw-037-revise-the-mocks.md).
 
-## Decisions to approve first (all `proposed`)
+## Decisions behind it
+
+Approved by the owner, 2026-12-27: [settings, date and icon](../product/2026-12-27-settings-date-and-icon.md).
 
 | ID | Today | New |
 | --- | --- | --- |

@@ -10,7 +10,8 @@ topics: [design, mocks, settings, glass]
 # DW-037 · Revise the mocks from the owner's notes
 
 Branch: `dw-037-revise-the-mocks`. The mocks are final again (owner, 2026-12-27, "定稿").
-The `proposed` decisions still need the owner's word by ID. What the app has to change: [list](../plans/DW-037-app-changes.md).
+The decisions are approved, P-05, P-10, P-13, P-14, N-06, P-17 and P-18 ("全部批准"): [product](../product/2026-12-27-settings-date-and-icon.md).
+Where this record says `proposed` about them, it was written before. What the app has to change: [list](../plans/DW-037-app-changes.md).
 The branch is not ready to merge until the app follows.
 
 ## Choices of the owner, 2026-12-27
