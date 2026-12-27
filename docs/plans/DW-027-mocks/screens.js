@@ -149,7 +149,7 @@ const WAYS = [['web', 'Google 日历', '用浏览器登录'], ['check', 'Microso
 // The box to drop a file into; a press on it chooses one.
 const box6 = o => (o.wait === '导入文件' ? `<div class="box6 busy">${mk('', G.file)}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="box6" data-tip=".ics 或 PDF 课表">${mk('', G.file)}<b>导入文件</b></button>`) + no6(o, '导入文件')
 const no6 = (o, t) => (o.no === t ? `<p class="err" role="alert">${o.say}</p>` : '')
-const adding = (o = {}) => `<h5>添加</h5>${paste(o)}<div class="list ways">${WAYS.map(([g, t, tip]) => (o.wait === t ? `<div class="row">${mk('', G[g])}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="row" data-tip="${tip}">${mk('', G[g])}<b>${t}</b></button>`) + no6(o, t)).join('')}</div>${box6(o)}`
+const adding = (o = {}) => `<h5>添加</h5>${paste(o)}${box6(o)}<div class="list ways">${WAYS.map(([g, t, tip]) => (o.wait === t ? `<div class="row">${mk('', G[g])}<b>${o.say}</b>${ctl('取消', G.x)}</div>` : `<button class="row" data-tip="${tip}">${mk('', G[g])}<b>${t}</b></button>`) + no6(o, t)).join('')}</div>`
 // A file held over the panel, the week or 设置: all of it takes the file. `laid` puts this on the last sheet of a picture.
 const over6 = full => `<div class="over6${full ? ' full' : ''}" role="status">${mk('', G[full ? 'x' : 'file'])}<b>${full ? '最多 10 个，先移除不用的' : '松手，先看一眼再导入'}</b></div>`
 const deskfile = (name, more = '') => `<div class="deskf" ${more}><i></i><span>${name}</span></div>`

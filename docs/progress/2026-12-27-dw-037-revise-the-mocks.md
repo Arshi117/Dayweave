@@ -209,7 +209,13 @@ For the app (`proposed`, P-10; not tried):
 
 ## Tenth round, 2026-12-27
 
-- "我想要你画一个方框，让使用者知道可以拖文件进来": 导入文件 is now a dashed box, 84 high and as wide as the field for links, under the two accounts;
+- "我想要你画一个方框，让使用者知道可以拖文件进来": 导入文件 is now a dashed box, 84 high and as wide as the field for links;
   the small sign of the ninth round is gone. A press on it chooses a file, and a file can be dropped on it or anywhere on the sheet. 正在读取 and
   the reason for a file that cannot be used stand in it and under it. Settings with few calendars are up to 58 higher.
 - Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
+
+## Eleventh round, 2026-12-27
+
+- "google 和 microsoft往下放": the order under 添加 is now the field for links, the box, Google 日历, Microsoft To Do; the same with no calendar yet.
+- Trial, contrast and all other states checked again: no errors, no new misses, nothing else changed.
+- Seen, not changed: the reason under a wrong link (S-04.07) is grey, all other reasons are red. It was so in the first final mocks.
