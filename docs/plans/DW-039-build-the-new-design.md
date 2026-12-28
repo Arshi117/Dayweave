@@ -1,6 +1,6 @@
 # DW-039 Build the new design in the app
 
-Status: `proposed`, waits for the owner. Nothing under `src/` or `src-tauri/` changes before that.
+Status: approved by the owner on 2026-12-28 ("全部批准"): the plan and D-01 to D-04 as recommended.
 
 ## Goal
 
@@ -20,7 +20,7 @@ unmerged (owner's word, 2026-12-28). **They have to be merged into `master` befo
 | D-03 | Version of the installer built at the end | 0.3.0, so that it stands apart from the installed 0.2.0. Nothing is published or installed by this |
 | D-04 | An installer that can sign in to Google needs `build/desktop-clients.json`, which lies git-ignored in the folder of DW-038 | Copy it into this task's folder, unread and still git-ignored |
 
-Approving the plan approves these as recommended, unless the owner says otherwise.
+All four are approved as recommended (2026-12-28).
 
 ## What was found (2026-12-28, on 7bd2435)
 
