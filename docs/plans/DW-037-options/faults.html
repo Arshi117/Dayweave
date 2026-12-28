@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-wall="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW-037 六处小错</title>
+<link rel="stylesheet" href="../DW-027-mocks/mocks.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<header class="bar"><b>第五轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html">导入文件</a><a href="date.html">选日期</a><a href="faults.html" aria-current="page">六处小错</a><a href="icon.html">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<main>
+<div id="all"></div>
+</main>
+<script src="../DW-027-mocks/base.js"></script>
+<script src="../DW-027-mocks/screens.js"></script>
+<script src="../DW-027-mocks/states.js"></script>
+<script>
+const root = document.documentElement, $ = id => document.getElementById(id)
+// Left: the final mocks as they are. Right: the same drawing, put right as in `mend` of scripts/design/states.mjs.
+const wide = (770 - 52) / 7, at = (day, minute) => ({ x: 38 + wide * day, y: 94 + ((minute - 480) / 840) * 504, cw: wide })
+const HAND = '<svg class="hand5" viewBox="0 0 24 24"><path fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round" d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V10l5.6 1.2a2 2 0 0 1 1.6 2.3l-.8 4.6a3.6 3.6 0 0 1-3.5 3h-3.6a3.6 3.6 0 0 1-3-1.6l-3.6-5.4c-.9-1.4.9-2.8 2.1-1.8z"/></svg>'
+const GRAB = '<svg class="hand5" viewBox="0 0 24 24"><path fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round" d="M6.6 13V7.2a1.4 1.4 0 0 1 2.8 0V5a1.4 1.4 0 0 1 2.8 0v-.6a1.4 1.4 0 0 1 2.8 0V6a1.4 1.4 0 0 1 2.8 0v8.6a6.4 6.4 0 0 1-6.4 6.4c-3 0-4.600-1.400-5.800-3.600l-2.200-4a1.500 1.500 0 0 1 2.500-1.600z"/></svg>'
+// [id, state, title, before, after, why, the state, how to mend it, crop x, y, w, h, scale]
+const F = [
+  ['C-02', 'S-01.21 到 .25', '小图标的圆环细了一点', '圆环粗 1.3', '圆环粗 1.4', '尺寸表写的是 1.4，“试用”里也是 1.4。差别很小，这里放大了', () => TRAYS[1][1]().replace('class="taskbar"', 'class="taskbar" hidden style="display:none"'), b => (b.querySelector('.big .tico').style.strokeWidth = '1.4px'), 0, 0, 48, 48, 4],
+  ['C-03', 'S-04.10、S-04.25', '小表的指针不对', '三只小表都指着 9:00', '指针跟着旁边写的时间：9:00、14:00、9:00', '定过的规则是“指针是开始时间”', SOURCES[9][1], b => { for (const r of b.querySelectorAll('.conr .list .row')) { const x = /(\d\d):(\d\d)/.exec(r.querySelector('.under').textContent); r.querySelector('.disc g').innerHTML = hands(x[1] * 60 + +x[2]) } }, 390, 44, 290, 214, 1.45],
+  ['C-04', 'S-03.20', '小窗不在点的地方', '点的是周四 14:00 的实验课，小窗却在 11:00 旁边', '小窗和点的那一块上边对齐', '动效表写的是“小窗从点的地方滑出来”', WEEKS[19][1], b => (b.querySelector('.pop').style.top = 94 + parseFloat(b.querySelector('.ev.sel').style.top) + 'px'), 240, 60, 510, 530, .82],
+  ['C-05', 'S-03.23', '排时间时，看不出会排到哪里', '周历上没有标出 15:00 – 16:00 这一段；表单在周四右边', '表单在选中那天的旁边，周四多了一格绿边的“英语演讲稿”，和已有的课并排', '新建日程时本来就有这块框。“换一天，表单不动”改成“换一天，表单跟到那天旁边”，应用也跟着改。表单里选日期的新样子在“选日期”那页', WEEKS[22][1], b => { const p = b.querySelector('.pop'); b.innerHTML = week({ data: WEEK.map((d, j) => (j === 3 ? [...d, { ...E('15:00', '16:00', '英语演讲稿第二版', ''), src: 'own' }] : d)), faint: '英语演讲稿第二版', extra: () => p.outerHTML }) }, 200, 60, 560, 530, .76],
+  ['C-06', 'S-03.01', '指着自己加的日程，指针不对', '指针是点按的手指，看不出能拖', '指针是张开的手，表示能拖走', '操作表写的是“直接拖动”，“试用”里也是张开的手', WEEKS[0][1], b => b.querySelectorAll('.ev[data-own]').forEach(e => (e.style.cursor = 'grab')), 520, 60, 250, 250, 1.6, [HAND, GRAB, 640, 200]],
+  ['C-07', 'S-02.16', '三件事同时进行，顺序乱', '从上到下是 15:00、14:00、14:30', '从上到下是 15:00、14:30、14:00：刚开始的在最上面', 'S-02.03 和“试用”都是刚开始的在上面', BACKS[15][1], b => { const [, two, three] = b.querySelectorAll('.nowb'); two.before(three) }, 0, 0, 300, 420, 1.1]
+]
+$('all').innerHTML = F.map(([id, st, title, was, now, why, draw, , x, y, w, h, k, cur]) => `<section class="dir" id="${id}"><h2>${title} <span class="yes5">已同意</span></h2><p class="idea">${st}。依据：${why}。</p><div class="duo">${[['原来', was], ['改成', now]].map(([n, text], i) => `<figure><figcaption>${n}：${text}</figcaption><div class="stage"><div class="crop" style="width:${w * k}px;height:${h * k}px"><div class="dw d4" data-f="${id}" data-i="${i}" style="left:${-x * k}px;top:${-y * k}px;transform:scale(${k})">${draw()}${cur ? cur[i].replace('<svg ', `<svg style="left:${cur[2]}px;top:${cur[3]}px" `) : ''}</div></div></div></figure>`).join('')}</div></section>`).join('') + '<section class="dir"><h2>第七处不用单独改</h2><p class="idea">S-01.37：文字已经显示在任务栏上，面板下方的“显示文字”却画成没打开。“显示文字”要搬进设置，这个按钮会从面板上拿掉，错误跟着消失。</p></section>'
+for (const f of F) f[7](document.querySelector(`[data-f="${f[0]}"][data-i="1"]`))
+const look = to => { root.dataset.mode = to; root.dataset.wall = to === 'dark' ? 'dark' : 'bright'; $('mode').textContent = to === 'dark' ? '浅色' : '深色' }
+$('mode').addEventListener('click', () => look(root.dataset.mode === 'dark' ? 'light' : 'dark'))
+look(new URLSearchParams(location.search).get('mode') === 'dark' ? 'dark' : 'light')
+</script>
+</body>
+</html>
