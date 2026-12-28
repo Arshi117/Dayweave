@@ -44,3 +44,4 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-035 | 2026-12-26 | Make the app match the mocks (ADR 0008 step 5) | dw-035-work-off-the-differences | 2026-12-26-dw-035-work-off-the-differences.md | - |
 | DW-036 | 2026-12-27 | Close every task, and let tasks run side by side | dw-036-close-and-parallel | 2026-12-27-dw-036-close-and-parallel.md | - |
 | DW-038 | 2026-12-27 | Windows installer, and Electron and the Mac build removed | dw-038-windows-installer | 2026-12-27-dw-038-windows-installer.md | - |
+| DW-039 | 2026-12-28 | Build the new design in the app | dw-039-build-the-new-design | 2026-12-28-dw-039-build-the-new-design.md | - |
