@@ -65,7 +65,6 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function shellControls(): Pick<
   FocusControls,
-  | 'oneWindow'
   | 'setView'
   | 'setStatus'
   | 'sizeText'
@@ -420,7 +419,6 @@ export function shellControls(): Pick<
   )
 
   return {
-    oneWindow: true,
     setView(next) {
       if (!next.open || (view.open && next.opener !== view.opener)) settledAt = null
       view = next

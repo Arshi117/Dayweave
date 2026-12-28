@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
-import { cspPlugin, pdfResourcePlugin } from './electron.vite.config'
+import { cspPlugin, pdfResourcePlugin } from './vite.plugins'
 
-// The page of the Tauri app (ADR 0008), into the folder src-tauri/tauri.conf.json names.
+// The page of the app (ADR 0008), into the folder src-tauri/tauri.conf.json names.
 export default defineConfig({
   root: resolve(__dirname, 'src/tauri'),
   base: './',

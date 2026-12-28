@@ -1,25 +1,19 @@
 # Dayweave
 
-Dayweave keeps what you planned for right now in sight while you work, on Windows and macOS. It reads the calendars and to-do lists you already use. A small clock icon sits by the system's clock and, on Windows 11, the name of the current event can stand in the taskbar. Click either for the panel; the week and the calendar settings open beside it.
+Dayweave keeps what you planned for right now in sight while you work, on Windows. It reads the calendars and to-do lists you already use. A small clock icon sits by the system's clock and, on Windows 11, the name of the current event can stand in the taskbar. Click either for the panel; the week and the calendar settings open beside it.
 
-## Launch
+## Install
 
-The second public release is [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2): [Windows x64](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-Setup-0.1.2-x64.exe), [Mac Apple Silicon](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-arm64.zip), [Mac Intel](https://github.com/Arshi117/Dayweave/releases/download/v0.1.2/Dayweave-0.1.2-mac-x64.zip). The intermediate local test versions are consolidated into this release. See `CHANGELOG.md` and `docs/MAC_TESTING.md` for changes and platform-specific notes.
+Dayweave is made for Windows 11; on Windows 10 it has not been tried. The installer needs no administrator, makes a shortcut in the Start menu, and takes an older Dayweave (0.1) away first. What you added there comes along at the first start; Google and Microsoft accounts are connected once more. Windows may warn of an unknown publisher, because the installer is not signed.
 
-The published 0.1.2 packages still show the older floating strip. Everything below describes the current source.
-
-For day-to-day development, double-click `scripts/Open Dayweave Dev.vbs`, or run `npm run dev:desktop`. This starts the current checkout with renderer hot reload and native/preload rebuilds. It uses `%APPDATA%/dayweave-dev` and a separate instance lock, so an installed release cannot intercept the launch. Logs are in `node_modules/.cache/dayweave-dev/development.log`.
-
-`npm run preview:ui` shows the interface in a browser with made-up data, at `http://127.0.0.1:5174/?preview`. Add `=empty` for a first run, `&at=10:20` for another time of day. It is a simulation: windows, glass and the taskbar exist only in the desktop app.
-
-For an installed release, use the desktop or Start menu shortcut. The Windows x64 installer is generated as `release/Dayweave-Setup-<version>-x64.exe`; see `docs/RELEASING.md`.
+The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2), with the older floating strip. **Everything below describes the source here**, which is not published yet: build its installer with `npm run dist:win` (see `docs/RELEASING.md`). Version 0.1.2 is also the last one for the Mac; there is no newer Mac version for now.
 
 ## Icon and taskbar text
 
 - The icon is a small clock. Its ring fills as the current event goes by; a red dot means a source could not be read. Click it to open or close the panel; right-click it for 退出, the only entry.
 - **显示文字** in the panel puts the event's name and time in the Windows taskbar, in free space clear of the icons. When there is no room, when the places of the icons cannot be read, or under a full-screen app, the text is hidden and the icon stays. Dayweave asks Windows only where the taskbar's parts are, never their names, which hold window titles.
 - Windows puts new icons behind **^**; a hint on the first run shows how to drag it out.
-- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week. On a Mac use Command+Option.
+- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week.
 
 ## Panel
 
@@ -28,7 +22,7 @@ For an installed release, use the desktop or Start menu shortcut. The Windows x6
 - Press a task to put it first; drag it onto the week, or use 排时间, to give it a time. It becomes an event of your own and the task stays.
 - Drag the panel anywhere; its place is kept. Arrow keys with Ctrl move it. Esc closes what was opened last.
 - The moon button switches between light and dark; choosing the one the system has follows the system again.
-- On Windows 11 (22H2 or later) and macOS the windows are glass. With transparency off, with high contrast, or on older Windows they are solid and work the same.
+- On Windows 11 the panel and the week are glass. With transparency off, with high contrast, or on older Windows they are solid and work the same.
 
 ## Week
 
@@ -51,35 +45,35 @@ Setup for developers: `docs/GOOGLE_SETUP.md` and `docs/IMPORTS_SETUP.md`. Passwo
 
 ## Data
 
-Everything is in the profile folder (`%APPDATA%/dayweave-desktop`, on a Mac `~/Library/Application Support/dayweave-desktop`); there is no server. Feed addresses, sign-in tokens and imported files are encrypted with the system's secure storage. Your own events, completed items, names and switches are in the page's local storage under `dayweave.*.v1`; the place of the panel, the size of the week and the look are in `panel-window.v1.json`.
+Everything is on this computer; there is no server. `%APPDATA%\dayweave.windows` holds the sources, and the place of the panel, the size of the week and the look (`panel-window.v1.json`). Feed addresses, sign-in tokens and imported files are encrypted for your Windows account. Your own events, completed items, names and switches are in the page's local storage under `dayweave.*.v1`, in `%LOCALAPPDATA%\dayweave.windows`. Removing Dayweave keeps both folders unless you tick the box that deletes them.
 
-The main process writes a redacted JSON-lines diagnostic log to `logs/main.log`, rotated at about 1 MB. Feed addresses, tokens, email addresses and user names are removed before writing. See `docs/architecture/0003-diagnostics-logging.md`.
+The folder of version 0.1, `%APPDATA%\dayweave-desktop`, is only read, once, and never changed.
+
+A diagnostic log is in `logs/main.log`, rotated at about 1 MB. It takes only words that stand in the program, and numbers, so no address, name or title can get in. See `docs/architecture/0003-diagnostics-logging.md`.
 
 ## Development
 
 ```powershell
-npm install
-npm run dev
-npm run check   # docs check, Prettier, ESLint, typecheck, tests, build; CI runs the same command
-npm start
+npm ci
+npm run preview:ui    # the interface in a browser, with made-up data
+npm run check         # docs check, Prettier, ESLint, types, tests, build; CI runs the same command
+npm run build:tauri   # the app: src-tauri/target/release/dayweave.exe (needs Rust)
+npm run dist:win      # the installer
 ```
+
+The preview is at `http://127.0.0.1:5174/?preview`; `=empty` shows a first run, `&at=10:20` another time of day. Windows, glass and the taskbar exist only in the app. A built app uses the same data as the installed one; set `DAYWEAVE_PROFILE` to an absolute folder to keep them apart.
 
 Contributors and coding agents start with `AGENTS.md` (rules) and `docs/` (project profile, product decisions, architecture decisions, dated work records with `DW-NNN` task IDs). Claim a task ID with `npm run task-id -- claim --title … --slug …`; commit subjects carry it, for example `[DW-001]`. Checks that open real windows are listed in `docs/validation.md`.
 
 The app icon (`build/icon.ico`, `build/icon.png`) is the letter D holding a time block, generated by `scripts/create-icon.ps1`. The clock by the system's clock is drawn at runtime by `src/shared/tray-icon.ts`.
 
-The project uses Electron, React, TypeScript, electron-vite and node-ical. See `THIRD_PARTY_NOTICES.md` for dependency notices.
+The project uses Tauri, Rust, React, TypeScript and Vite. See `THIRD_PARTY_NOTICES.md` for dependency notices.
 
 ## Main files
 
-- `src/main/index.ts`: start-up, shortcuts, one running copy.
-- `src/main/panel-window.ts`: the three windows; it only carries out what `src/shared/screen.ts` and `src/shared/panel-place.ts` compute. `glass.ts`, `tray.ts`, `taskbar-text.ts` and `taskbar-reader.ts` do one native thing each.
-- `src/main/ipc-routes.ts` and `src/shared/ipc.ts`: every channel between the page and the main process, with argument checks.
-- `src/main/sources.ts`: the calendar and task providers; `google-calendar.ts`, `microsoft-todo.ts`, `calendar-subscription.ts`, `calendar-links.ts` and `calendar-file.ts` are one each.
-- `src/main/atomic-file.ts` and `secure-store.ts`: all file writes and encryption. `logger.ts` and `src/shared/redact.ts`: the log.
+- `src-tauri/src/main.rs`: start-up, one running copy.
+- `src-tauri/src/shell/`: the window, the glass, the tray icon, the taskbar text, shortcuts. It does as `src/tauri/shell.ts` tells it, which carries out what `src/shared/screen.ts`, `panel-place.ts` and `stage.ts` compute.
+- `src-tauri/src/sources/`: calendars, tasks and accounts, all file writes and encryption. `src-tauri/src/old/`: what comes along from version 0.1.
+- `src-tauri/src/ipc.rs` with `src/shared/ipc.ts` and `shell-ipc.ts`: every message between the page and Rust, with argument checks. `src-tauri/src/log.rs`: the log.
 - `src/shared/now.ts`, `week.ts`, `own-events.ts`: what the panel and the week show, as pure functions.
-- `src/renderer/src/App.tsx`: the page that owns everything shown; `ui/` has the panel, the week, the settings and the taskbar text; `app.css` is the one style sheet.
-
-## macOS
-
-See `docs/MAC_TESTING.md` for the published packages and for what still needs a real Mac.
+- `src/renderer/src/App.tsx`: the page that owns everything shown; `ui/` has the panel, the week, the settings and the taskbar text; `app.css` is the one style sheet. `src/tauri/` is the only part of the page that knows Tauri.

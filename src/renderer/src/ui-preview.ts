@@ -32,7 +32,6 @@ export function initializeUiPreview() {
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
     preview: true,
-    oneWindow: true,
     setView(view) {
       document.documentElement.dataset.view = JSON.stringify(view)
     },

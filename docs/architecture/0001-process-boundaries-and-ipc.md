@@ -1,5 +1,8 @@
 # 0001 Process boundaries and the IPC contract
 
+> DW-038 (2026-12-27): Electron is gone. The rules hold for page and Rust: names in `src/shared/ipc.ts` and `shell-ipc.ts`, sender and
+> arguments checked in `src-tauri/src/ipc.rs`, held by `tests/shell-ipc.test.mjs`; see [ADR 0008](0008-the-design-decides-the-technology.md).
+
 Status: Accepted, 2026-12-05 (DW-001). Amended by
 [ADR 0004](0004-module-boundaries.md) A-01 (2026-12-16): `handle()`,
 `listen()`, the validators and every registration live in

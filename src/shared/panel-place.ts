@@ -1,5 +1,5 @@
 // Where the panel and the sheet beside it stand (ADR 0007 A-12). All sizes are in
-// device-independent pixels, as Electron gives them.
+// device-independent pixels.
 
 import { isLook, type Look } from './view'
 

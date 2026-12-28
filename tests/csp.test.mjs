@@ -13,7 +13,7 @@ test('production policy denies by default and never allows eval or inline code',
   assert.doesNotMatch(policy, /\bws:|\bhttps?:|\*/)
 })
 
-test('production policy keeps what PDF.js needs under file://', () => {
+test('production policy keeps what PDF.js needs', () => {
   const directives = rendererCspDirectives()
   assert.ok(directives['script-src'].includes("'wasm-unsafe-eval'"))
   assert.ok(directives['worker-src'].includes('blob:'))

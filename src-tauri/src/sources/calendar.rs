@@ -512,6 +512,33 @@ mod tests {
         assert!(names.is_empty(), "{} of {}: {:#?}", names.len(), cases.len(), &names[..names.len().min(20)]);
     }
 
+    /// What the page makes of a timetable (tests/golden.mjs): the classes stand where the page put them.
+    #[test]
+    fn a_term_written_by_the_page_is_read_as_it_was_meant() {
+        let texts: Value = serde_json::from_slice(&std::fs::read("tests/golden/timetable.json").unwrap()).unwrap();
+        let week = |name: &str, monday: &str| {
+            let from = iso_read(monday);
+            let range = Some(Range { from, to: from + 7 * DAY });
+            // A computer elsewhere: the classes stay in China's time.
+            read(texts[name].as_str().unwrap(), from, range, Provider::Ical, "L", Zone::named("Europe/Berlin").unwrap()).unwrap()
+        };
+        let term = week("term", "2026-09-06T16:00:00Z");
+        assert_eq!((term.event_count, term.task_count, term.warnings.len()), (8, 0, 0));
+        assert_eq!((iso(term.events[0].start), iso(term.events[0].end)), ("2026-09-07T00:05:00.000Z".into(), "2026-09-07T01:40:00.000Z".into()));
+        assert_eq!(term.events[0].location.as_deref(), Some("教学楼 301"));
+        assert!(!term.events.iter().any(|event| iso(event.start).starts_with("2026-09-14")), "odd weeks only");
+
+        let injected = week("injection", "2026-09-06T16:00:00Z");
+        assert_eq!((injected.event_count, injected.events[0].title.as_str()), (1, "线性代数, A;B\nBEGIN:VEVENT"));
+
+        let recognised = week("recognised", "2026-09-13T16:00:00Z");
+        assert_eq!((recognised.event_count, recognised.tasks.len()), (164, 1));
+        assert_eq!((&recognised.tasks[0].due_at, &recognised.tasks[0].due_date), (&None, &None));
+        let evening = recognised.events.iter().find(|event| event.title == "跨页晚课").unwrap();
+        assert_eq!(iso(evening.start), "2026-09-14T10:30:00.000Z");
+        assert!(evening.description.as_ref().unwrap().contains("跨页课程说明后半段"));
+    }
+
     fn event(lines: &str) -> String {
         format!("BEGIN:VEVENT\n{lines}\nEND:VEVENT")
     }

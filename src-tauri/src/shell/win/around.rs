@@ -19,7 +19,7 @@ use windows::{
     },
 };
 
-const CLASS: PCWSTR = w!("DayweaveTauriShell");
+const CLASS: PCWSTR = w!("DayweaveShell");
 const OPEN: u32 = WM_APP + 1;
 const TOGGLE: usize = 1;
 const TOGGLE_WEEK: usize = 2;
@@ -38,7 +38,7 @@ thread_local! {
 pub fn only_one(apart: bool) -> bool {
     unsafe {
         // Kept until the process ends.
-        let name = if apart { w!("Local\\dayweave.tauri.apart") } else { w!("Local\\dayweave.tauri.step1") };
+        let name = if apart { w!("Local\\dayweave.windows.apart") } else { w!("Local\\dayweave.windows") };
         let _ = CreateMutexW(None, false, name);
         if GetLastError() != ERROR_ALREADY_EXISTS {
             return true;

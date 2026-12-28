@@ -93,7 +93,7 @@ fn panel_window(app: &AppHandle, folder: Option<PathBuf>) -> tauri::Result<Webvi
         let builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()));
         let builder = folder.iter().fold(builder, |builder, folder| builder.data_directory(folder.join("page")));
         builder
-            .title("Dayweave Tauri")
+            .title("Dayweave")
             .decorations(false)
             .transparent(true)
             .shadow(false)
@@ -147,7 +147,7 @@ fn text_window(
 ) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, TEXT, WebviewUrl::External("about:blank".parse().unwrap()))
         .window_features(features)
-        .title("Dayweave Tauri")
+        .title("Dayweave")
         .decorations(false)
         .transparent(true)
         .shadow(false)

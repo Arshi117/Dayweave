@@ -1,8 +1,6 @@
-import { resolve } from 'node:path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import react from '@vitejs/plugin-react'
 import { readdirSync, readFileSync } from 'node:fs'
-import type { Plugin, UserConfig } from 'vite'
+import { resolve } from 'node:path'
+import type { Plugin } from 'vite'
 import { rendererCsp } from './src/shared/csp'
 
 // Some Chinese teaching-system PDFs refer to standard CJK fonts instead of
@@ -62,33 +60,4 @@ export const cspPlugin = ({ tauri = false } = {}): Plugin => ({
       }
     ]
   }
-})
-
-export const rendererConfig: UserConfig = {
-  server: { host: '127.0.0.1', port: 5173, strictPort: true },
-  resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-  plugins: [react(), pdfResourcePlugin, cspPlugin()]
-}
-
-export default defineConfig({
-  main: {
-    plugins: [externalizeDepsPlugin({ exclude: ['node-ical'] })],
-    build: {
-      rollupOptions: {
-        input: {
-          index: resolve(__dirname, 'src/main/index.ts'),
-          'taskbar-reader': resolve(__dirname, 'src/main/taskbar-reader.ts')
-        }
-      }
-    }
-  },
-  preload: {
-    plugins: [externalizeDepsPlugin()],
-    build: {
-      rollupOptions: {
-        input: { index: resolve(__dirname, 'src/preload/index.ts') }
-      }
-    }
-  },
-  renderer: rendererConfig
 })

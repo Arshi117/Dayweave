@@ -26,7 +26,7 @@ The downloaded file must have an `installed` object with a `client_id` ending in
 4. Back in Dayweave, press the calendars to show, including the school course calendar.
 5. Open the week. Imported events are read-only. Pressing one shows its time, place and notes.
 
-The browser flow uses PKCE, a random state value, and an ephemeral listener bound only to `127.0.0.1`. The browser callback page contains no authorization code or token. Client configuration and authorization tokens are encrypted with Windows secure storage in the Electron user-data directory. Tokens and private feed addresses are never returned to the renderer or written into logs. Calendar details are cached locally as ordinary app data.
+The browser flow uses PKCE, a random state value, and an ephemeral listener bound only to `127.0.0.1`. The browser callback page contains no authorization code or token. Authorization tokens are encrypted by Windows for the signed-in user, in the app's data folder; the client's registration lies beside the app. Tokens and private feed addresses never go to the page or into the log. Calendar details are cached locally as ordinary app data.
 
 ## 3. Expected behavior and limits
 

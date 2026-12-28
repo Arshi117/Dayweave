@@ -244,6 +244,12 @@ const choosePdf = async (app, base64) => {
 const pdfRead = app => app.until('the PDF is read', `Boolean(document.querySelector('.row.add'))`, 15000)
 /** What is wrong in the table is typed anew, as the user would. */
 const fillTable = async (app, rows) => {
+  // The timetable needs a larger window: Rust gives it as soon as the page asks, here `fit` does.
+  await app.until(
+    'the timetable beside the panel',
+    `document.querySelector('.pdf').getBoundingClientRect().right <= document.querySelector('.panel').getBoundingClientRect().left`
+  )
+  await app.fit()
   const cells = rows.flat(),
     now = await app.run(`[...document.querySelectorAll('.cells input')].map(input => input.value)`)
   for (const [index, value] of cells.entries())

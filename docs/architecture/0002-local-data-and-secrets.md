@@ -34,7 +34,9 @@ stays on the user's machine; there is no Dayweave server.
 - Format changes need a new key or a tested migration.
 - Diagnostics follow ADR 0003 so logs do not undo these protections.
 
-## In the Tauri app (DW-033)
+## Since DW-033, in Rust
+
+Electron and the files named above are gone (DW-038).
 
 The rules are the same; the means are Rust's. Secrets are sealed with Windows' DPAPI for the signed-in user, and the types
 `Secret` and `Sealed` (`src-tauri/src/sources/store.rs`) keep them out of logs, messages and plain files. The invariants stand
