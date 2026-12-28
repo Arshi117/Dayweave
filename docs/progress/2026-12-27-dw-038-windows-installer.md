@@ -58,6 +58,7 @@ Rust tests are in `src-tauri/src/`.
 - The owner's Windows 11, on their word, 2026-12-28, without the installer's pages (`/S`): 333 files of data copied, none different;
   0.1.2 taken away and its data unchanged; 0.2.0 listed, with shortcuts on the desktop and in the Start menu. The installed
   program differs from the built one in the 3 letters by which Tauri marks an installed one.
+  Started from its shortcut: it runs, carried nothing over twice, and read Google Calendar anew with the sign-in it was given.
 - Commands run by an agent in the Claude desktop app see and write a private copy of `%APPDATA%`, `%LOCALAPPDATA%` and HKCU. The
   copying and installing was done in the owner's terminal, where the real folder was newer than that copy.
 - [On this computer](../evidence/2026-12-27-dw-038-checks.txt), with the code as it is now: `npm run check` with 149 tests, 109 Rust
@@ -71,7 +72,7 @@ Rust tests are in `src-tauri/src/`.
 - **A clean Windows 11 with a person in front of it.** GitHub's computers are Windows Server 2025, work as administrator and have
   WebView2 already. So not seen: Windows' warning about an unknown publisher, the download of WebView2, the installer's
   own pages, and how the glass looks there. A second real computer is still wanted before a release.
-- The app installed on the owner's Windows 11 has not been started yet (see Evidence).
+- What the installed app looks like on the owner's Windows 11: they look at it themselves.
 - Signing in to real accounts with the installed app. The copy tried on GitHub had no registrations.
 - `check_shell clicks`, `glass`, `motion`, `starts`, `solid` and `text`: they take the screen and need the owner's word. In
   `src-tauri/src/shell/` only the window's title and the names of its class and lock changed.
