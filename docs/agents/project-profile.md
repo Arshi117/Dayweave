@@ -1,60 +1,51 @@
 # Project profile
 
-verified: c6e30e2 (2026-12-24)
+verified: 646b701 (2026-12-27)
 
 Facts only; rules live in `AGENTS.md`. Each fact names its source. Unknown
 facts go under Unknowns instead of being guessed.
 
 ## Commands
 - verify everything: `npm run check` — docs check, Prettier, ESLint,
-  typecheck, tests (205 on 2026-12-26), build (source: package.json scripts.check)
-- parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`
-  (source: package.json)
+  typecheck, tests, build of the page (source: package.json scripts.check)
+- parts: `npm run check:docs`, `format` / `format:check`, `lint`, `typecheck`,
+  `test` (source: package.json)
 - open a task, see what is not merged: `npm run task-id -- claim --title … --slug …`, `npm run task-id -- status`
   (source: package.json, scripts/task-id.mjs)
-- tests only: `npm test` → `node --import ./tests/register.mjs --test tests/*.test.mjs`
-  (source: package.json scripts.test)
-- dev with hot reload: `npm run dev:desktop`, or double-click
-  `scripts/Open Dayweave Dev.vbs` (source: package.json, README.md)
-- browser UI preview: `npm run preview:ui` (source: package.json)
-- Electron UI verification: `npm run test:imports-ui`, `test:csp-ui`,
-  `test:windows-ui`, `test:taskbar-ui`, or `npx electron scripts/verify-*.cjs` after a build
-  (source: package.json, docs/validation.md)
-- Tauri app: `npm run build:tauri`, `node scripts/cargo.mjs test`; against the mocks: `npm run verify:design` (source: docs/validation.md)
-- Renderer CSP: `src/shared/csp.ts`, injected as a meta tag by
-  `electron.vite.config.ts` (source: ADR 0005)
-- Windows installer: `npm run dist:win`; Mac zips: manual workflow
-  `.github/workflows/macos-release.yml` (source: docs/RELEASING.md)
+- the interface in a browser, made-up data, hot reload: `npm run preview:ui` (source: package.json)
+- Rust: `node scripts/cargo.mjs <cargo arguments>`, e.g. `test`; it finds cargo on
+  PATH or the project's own toolchain (source: scripts/cargo.mjs)
+- the app: `npm run build:tauri` → `src-tauri/target/release/dayweave.exe` (source: package.json)
+- the app's page against the mocks: `npm run verify:design`; other checks of the
+  built app: `docs/validation.md`
+- the installer: `npm run dist:win` → `release/` (source: docs/RELEASING.md)
+- the licences inside it, after a change of dependencies: `node scripts/notices.mjs`
 
 ## Stack
-- Electron 38, React 19, TypeScript 5 strict, electron-vite 5
-  (source: package.json devDependencies, tsconfig.json)
-- Node 24 in CI (source: .github/workflows/check.yml)
-- node-ical, pdfjs-dist; koffi for reading the taskbar (source: package.json)
+- Tauri 2, Rust 2021 (source: src-tauri/Cargo.toml); React 19, TypeScript 5
+  strict, Vite 7 (source: package.json, tsconfig.json)
+- Node 24 in CI, Windows only; Rust is not in CI (source: .github/workflows/check.yml)
+- pdfjs-dist reads timetables in the page (source: package.json)
 
 ## Layout
-- `src/main/` main process: windows, tray, taskbar text, providers, storage
-  (source: tree, ADR 0007)
-- `src/preload/index.ts` the only renderer bridge, `window.focusControls`
+- `src-tauri/src/shell/` window, glass, tray, taskbar; `sources/` calendars,
+  accounts, storage; `old/` what comes from version 0.1; `ipc.rs` every message
+  from the page; `log.rs` (source: tree, ADR 0008 A-21)
+- `src/tauri/` the page's side of Rust, the only place that calls Tauri
 - `src/renderer/src/` React UI; `src/shared/` pure logic and contracts
-- `src/shared/ipc.ts` IPC channel contract; registration and argument checks
-  in `src/main/ipc-routes.ts` (source: ADR 0001, ADR 0004)
-- `src/main/sources.ts` owns the providers; `atomic-file.ts` and
-  `secure-store.ts` do all main-process writes and encryption (source: ADR 0004)
-- `src-tauri/` Tauri app in Rust, sources and storage in `src/sources/`; `src/tauri/` its page's bridge (source: ADR 0008 A-21)
-- `tests/*.test.mjs` node:test suites importing `.ts` directly
-- `scripts/` release prep and Electron UI verifiers; `marketing/` website
-- `docs/research/` market research; `docs/product/` product decisions
+- `src/shared/ipc.ts`, `shell-ipc.ts` names of all messages; `src-tauri/build.rs`
+  makes Rust's names from them
+- `vite.plugins.ts` fonts and tables of PDF.js, Content-Security-Policy (ADR 0005)
+- `tests/*.test.mjs` node:test suites importing `.ts` directly; Rust tests stand
+  beside their code; `src-tauri/tests/golden/` is read by both
+- `scripts/` build, release and checks; `marketing/` website
 
-## Runtime data (per profile directory)
-- Profile: `%APPDATA%/dayweave-desktop` (dev: `dayweave-dev`)
-  (source: src/main/index.ts)
-- Files: `panel-window.v1.json`, `calendar-links.json`, `google-*.json`,
-  `microsoft-*.json`, encrypted feeds and files (source: src/main/*.ts)
-- Logs: `logs/main.log` + `main.log.1`, JSON lines, redacted
-  (source: src/main/logger.ts)
-- Renderer localStorage keys `dayweave.*.v1` (source: grep `dayweave\.` in src/renderer)
+## Runtime data
+- `%APPDATA%\dayweave.windows`: sources, accounts, `panel-window.v1.json`,
+  `logs/main.log`; `%LOCALAPPDATA%\dayweave.windows`: the page's local storage,
+  keys `dayweave.*.v1` (source: src-tauri/tauri.conf.json `identifier`)
+- Another folder for tries: `DAYWEAVE_PROFILE` (source: src-tauri/src/main.rs)
+- Version 0.1 kept `%APPDATA%\dayweave-desktop`; only read (source: src-tauri/src/old/)
 
 ## Unknowns
-- Whether the CI check job passes on GitHub runners (not yet run remotely).
-- Minimum supported Windows/macOS versions are not documented.
+- The oldest Windows 10 it runs on.

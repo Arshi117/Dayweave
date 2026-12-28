@@ -14,7 +14,7 @@ document goes and how it is named, so people and agents can find it by name.
 | `evidence/` | Command output, screenshots, measurements cited by a record | `YYYY-MM-DD-dw-NNN-<what>.*` |
 | `progress/` | One record per task, `task-index.md`, `current-status.md` | `YYYY-MM-DD-dw-NNN-<slug>.md` |
 | `validation.md` | What `npm run check` covers and the checks outside it | — |
-| `*.md` guides | `GOOGLE_SETUP`, `IMPORTS_SETUP`, `MAC_TESTING`, `RELEASING` | — |
+| `*.md` guides | `GOOGLE_SETUP`, `IMPORTS_SETUP`, `RELEASING` | — |
 
 Every ID (`DW-`, `R-`, `P-`, `N-`, `S-`, `Q-`, `H-`, `FL-`, `ACT-`, `A-`, `F-`, `D-`) is stable: never renumber
 or reuse one; mark a dropped item as dropped. A later decision supersedes an

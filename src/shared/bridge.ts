@@ -7,17 +7,15 @@ import type { Press, Status, Surroundings, View } from './view'
 
 type Listen<T> = (listener: (value: T) => void) => () => void
 
-/** `window.focusControls`: everything the page can ask of the app around it, Electron or Tauri. */
+/** `window.focusControls`: everything the page can ask of the app around it. */
 export interface FocusControls {
   /** The browser preview: one window, made-up data. */
   preview?: boolean
-  /** The sheet stands beside the panel in the same window (ADR 0008 A-16), not in one of its own. */
-  oneWindow?: boolean
   setView: (view: View) => void
   setStatus: (status: Status) => void
   /** How wide the text in the taskbar would like to be; its window is no wider. */
   sizeText?: (width: number) => void
-  /** The main process follows the pointer itself from `start` to `end`. */
+  /** The bridge follows the pointer itself from `start` to `end`. */
   dragPanel: (phase: 'start' | 'move' | 'end') => void
   nudgePanel: (dx: number, dy: number) => void
   sizeWeek: (dx: number, dy: number) => void

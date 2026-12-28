@@ -70,7 +70,7 @@ export const ask = <K extends keyof Asks>(what: K, value: Asks[K]['value']) =>
 export const hear = <K extends keyof Events>(what: K, listener: (value: Events[K]) => void) =>
   void tauri().event.listen(ShellEvent[what], event => listener(event.payload as Events[K]))
 
-/** What the page asks of the calendars and accounts; its names are those of the Electron app. */
+/** What the page asks of the calendars and accounts; the names are those of src/shared/ipc.ts. */
 export type SourceAsk = Exclude<keyof typeof IpcInvoke, 'surroundings'>
 export const askSource = <T>(what: SourceAsk, value: unknown = null) =>
   tauri().core.invoke('sources', { channel: IpcInvoke[what], value }) as Promise<T>

@@ -1,0 +1,29 @@
+DW-038 · on this computer, on 2026-12-27; no window was opened and nothing installed
+
+== npm run check
+docs check passed
+All matched files use Prettier code style!
+ℹ tests 149
+ℹ pass 149
+ℹ fail 0
+
+== node scripts/cargo.mjs test
+test result: ok. 109 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.85s
+
+== npm run verify:design
+0 differences (0 places, 0 of 104 pictures), 0 accepted; engine 159.0.4402.78, WebView2 159.0.4402.78; 84 s
+The state S-04.25 failed in 3 of 5 runs with the page from before this task and in 2 of 5 with the new one, as the
+check typed before the window was as large as the page had asked for. Repaired in the check; then 6 of 6 and this run.
+
+== check_shell carry <app> <made-up old profile>
+11 texts the same, links 2 connected 3 with 2 items, at the first and the second start; ALL PASS
+
+== check_shell sources <app>
+6 of 6 PASS; ALL PASS
+
+== check_shell rest <app>
+closed for 60 s, text off: 0.57 % of one core (limit 1); ALL PASS
+
+== npm run dist:win
+Dayweave-Setup-0.2.0-x64.exe, 4394600 bytes: dayweave.exe, WebView2Loader.dll, desktop-clients.json, THIRD_PARTY_NOTICES.md
+In dayweave.exe: no user name, no path of this computer, no e-mail address

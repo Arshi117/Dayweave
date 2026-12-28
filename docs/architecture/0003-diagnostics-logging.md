@@ -35,7 +35,9 @@ default for an uncaught main-process exception is a modal error dialog.
 - Redaction is pattern-based; tests in `tests/redact.test.mjs` define what it
   must remove. Add a case there when a new kind of secret appears.
 
-## In the Tauri app (DW-033)
+## Since DW-033, in Rust
+
+Electron, `logger.ts` and `redact.ts` are gone (DW-038).
 
 `src-tauri/src/log.rs` writes the same file in the same form, but takes only words that stand in the program and numbers, so
 there is nothing to redact. Of a crash it keeps file and line, not the words.

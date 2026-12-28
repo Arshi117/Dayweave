@@ -31,7 +31,7 @@ import { Panel, type Finished } from './ui/Panel'
 import { SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
-import { calm, useChildWindow, useLeaving, useNow, useSize, useTips } from './ui/windows'
+import { calm, useLeaving, useNow, useSize, useTextWindow, useTips } from './ui/windows'
 
 const HINT = 'icon'
 const LIT_MS = 1600
@@ -48,7 +48,7 @@ const NOWHERE: Surroundings = {
 const today = () => dayKey(Date.now())
 const weekStart = () => ({ today: today(), page: openingPage(minuteOf(Date.now())) })
 
-/** `(prefers-color-scheme: dark)`: the main process sets it for the whole app. */
+/** `(prefers-color-scheme: dark)`: Rust sets it for the whole app. */
 function useDark() {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   useEffect(() => {
@@ -106,12 +106,9 @@ export function App() {
   const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
-  const sheetWindow = useChildWindow('sheet'),
-    textWindow = useChildWindow('text')
-  const sheetRoot = api.oneWindow ? panelRoot : sheetWindow
+  const textWindow = useTextWindow()
   useEffect(() => setPanelRoot(root.current), [])
   useTips(panelRoot)
-  useTips(sheetWindow)
 
   const { active } = sources
   const events = [...planner.events, ...active.events],
@@ -156,7 +153,7 @@ export function App() {
   }, [donePage, finished.length])
 
   // ---- the windows ----
-  // A sheet that was not measured yet is 0 by 0; the main process waits for its size.
+  // A sheet that was not measured yet is 0 by 0; src/tauri/shell.ts waits for its size.
   const measured = sheetSize.kind === sheet?.kind ? sheetSize : { width: 0, height: 0 }
   const view = JSON.stringify(viewOf(screen, panelHeight, { width: measured.width, height: measured.height }))
   useEffect(() => {
@@ -176,14 +173,12 @@ export function App() {
     api.setStatus(JSON.parse(status))
   }, [api, status])
   useEffect(() => {
-    for (const element of [panelRoot, sheetWindow, textWindow]) {
+    for (const element of [panelRoot, textWindow]) {
       const page = element?.ownerDocument.documentElement
       page?.classList.toggle('solid', !glass)
-      page?.classList.toggle('windowed', !api.oneWindow)
-      page?.classList.toggle('clear', Boolean(api.oneWindow) && !api.preview)
-      page?.classList.toggle('win32', platform === 'win32')
+      page?.classList.toggle('clear', !api.preview)
     }
-  }, [api, glass, panelRoot, sheetWindow, textWindow])
+  }, [api, glass, panelRoot, textWindow])
 
   /** Whether the last way in was a key: then the focus shows where Tab goes on from. */
   const byKey = useRef(false)
@@ -232,19 +227,18 @@ export function App() {
   const sheetKind = sheet?.kind,
     open = screen.kind === 'open'
   useEffect(() => {
-    const page = sheetRoot?.ownerDocument
-    if (!page || !popupKey) return
-    const before = page.activeElement
-    back.current = before instanceof (page.defaultView as typeof globalThis & Window).HTMLElement ? before : null
+    if (!popupKey) return
+    const before = document.activeElement
+    back.current = before instanceof HTMLElement ? before : null
     return () => {
       // The popup had the focus: it goes back to what opened it, or to the week.
       queueMicrotask(() => {
-        if (page.activeElement && page.activeElement !== page.body) return
-        const target = back.current?.isConnected && back.current !== page.body ? back.current : null
-        ;(target ?? page.querySelector<HTMLElement>('.week'))?.focus({ preventScroll: true })
+        if (document.activeElement && document.activeElement !== document.body) return
+        const target = back.current?.isConnected && back.current !== document.body ? back.current : null
+        ;(target ?? document.querySelector<HTMLElement>('.week'))?.focus({ preventScroll: true })
       })
     }
-  }, [popupKey, sheetRoot])
+  }, [popupKey])
   // Opened: the first button by key, the panel itself by mouse. What was beside it closed: the button it came from.
   const stood = useRef({ open: false, sheetKind })
   useEffect(() => {
@@ -280,27 +274,18 @@ export function App() {
       } else return
       event.preventDefault()
     }
-    const pages = [...new Set([document, sheetWindow?.ownerDocument])].filter(page => page !== undefined)
-    for (const page of pages) page.addEventListener('keydown', onKey)
-    return () => {
-      for (const page of pages) page.removeEventListener('keydown', onKey)
-    }
-  }, [api, platform, sheetWindow])
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [api, platform])
   // A press on another program or the desktop closes what is open over the week.
   useEffect(() => {
-    const view = sheetRoot?.ownerDocument.defaultView
-    if (!view) return
     const left = () =>
       setTimeout(() => {
-        if (!view.document.hasFocus() && !document.hasFocus() && !live.current.drag) act({ type: 'close-popup' })
+        if (!document.hasFocus() && !live.current.drag) act({ type: 'close-popup' })
       }, 60)
-    view.addEventListener('blur', left)
     window.addEventListener('blur', left)
-    return () => {
-      view.removeEventListener('blur', left)
-      window.removeEventListener('blur', left)
-    }
-  }, [sheetRoot])
+    return () => window.removeEventListener('blur', left)
+  }, [])
 
   // ---- own events ----
   const { own, saveOwn } = planner
@@ -396,9 +381,9 @@ export function App() {
   /** The day column under the pointer and the minute at that height. */
   function under(at: DragPoint): { day: number; minute: number } | null {
     const shown = live.current.week
-    if (!sheetRoot || !shown) return null
-    const { x, y } = inside(at, sheetRoot.ownerDocument.defaultView!)
-    for (const column of sheetRoot.querySelectorAll<HTMLElement>('.day')) {
+    if (!panelRoot || !shown) return null
+    const { x, y } = inside(at, panelRoot.ownerDocument.defaultView!)
+    for (const column of panelRoot.querySelectorAll<HTMLElement>('.day')) {
       const box = column.getBoundingClientRect()
       if (x >= box.left - 3 && x < box.right + 3 && y > box.top - 10 && y < box.bottom + 10)
         return { day: Number(column.dataset.day), minute: shown.page + ((y - box.top) / box.height) * PAGE_MINUTES }
@@ -571,7 +556,7 @@ export function App() {
     </Sized>
   ) : null
 
-  const leaving = useLeaving(sheetContent && { kind: sheetKind, content: sheetContent }, Boolean(api.oneWindow))
+  const leaving = useLeaving(sheetContent && { kind: sheetKind, content: sheetContent })
   const beside = sheetContent ? { kind: sheetKind, content: sheetContent } : leaving
 
   return (
@@ -624,14 +609,13 @@ export function App() {
       />
       {/* Not inside the sheet where that is drawn by motion: its place would count from the sheet's corner. */}
       {panelRoot && chip(window)}
-      {sheetRoot &&
+      {panelRoot &&
         beside &&
         createPortal(
           <div className={'beside' + (calm() ? '' : ' slides')} key={beside.kind} inert={!sheetContent}>
             {beside.content}
-            {sheetContent && !api.oneWindow && chip(sheetRoot.ownerDocument.defaultView!)}
           </div>,
-          sheetRoot
+          panelRoot
         )}
       {textWindow &&
         said &&

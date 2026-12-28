@@ -7,7 +7,7 @@ scope: Which windows the new design is made of, who decides what is on screen, a
 topics: [windows, screen-state, glass, taskbar, tray]
 ---
 
-
+> DW-038 (2026-12-27): the Electron code this describes is deleted; see the [record](../progress/2026-12-27-dw-038-windows-installer.md).
 
 # 0007 Windows of the new design
 

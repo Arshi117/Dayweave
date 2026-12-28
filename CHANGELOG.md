@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- Dayweave is now a small Windows app of its own, without Electron: an installer of about 4 MB instead of 96 MB. Installing it takes version 0.1 away and keeps its data; the first start takes over your events, links, files and settings. Google and Microsoft accounts are connected once more (DW-030 to DW-038).
+- No Mac version for now; 0.1.2 is the last one.
 - New interface (DW-029). A small clock by the system's clock replaces the floating strip: its ring shows how far the current event is, a red dot that a source could not be read. Click it for a panel with the current event, what comes next and the tasks; the week and 日历设置 open beside it. On Windows 11 the event's name can stand in the taskbar (显示文字), clear of the icons.
-- Glass on Windows 11 and macOS; light and dark follow the system until one is chosen. The three appearances are gone.
+- Glass on Windows 11; light and dark follow the system until one is chosen. The three appearances are gone.
 - All-day events of your own, dragging a task from the panel onto the week, completing with a way back in 已完成.
 - Fix: opening again right after closing no longer gets lost.
 - Shorter error messages that say what to do.
@@ -12,7 +14,7 @@
 - New app icon: the letter D holding an amber time block, on the installer and the website (DW-009).
 - Security: the renderer now runs under a strict Content-Security-Policy (no eval, no inline script, no remote loads); PDF import is unchanged (DW-012, ADR 0005).
 - Let each connected source be renamed locally without changing provider data.
-- Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes, renderer errors and failed refreshes or connections. Uncaught main-process errors are logged instead of showing a modal error dialog.
+- Write a redacted diagnostic log (`logs/main.log` in the profile folder) covering start-up, crashes and failed refreshes or connections.
 - Removing a subscription or imported file now clears it atomically (DW-002).
 - Move setup, Mac testing and release guides to `docs/`, and the double-click launchers to `scripts/` (DW-003).
 

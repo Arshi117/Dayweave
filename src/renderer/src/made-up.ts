@@ -5,8 +5,8 @@ import { EMPTY_GOOGLE, type GoogleCalendarState } from '../../shared/google-cale
 import type { CalendarLinksState } from '../../shared/import-links'
 import { EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION, type MicrosoftTodoState } from '../../shared/imports'
 
-// Made-up calendars and tasks, for the browser preview and, until ADR 0008 step 3, for the
-// Tauri app. No account and no network. Never part of the Electron app.
+// Made-up calendars and tasks for the browser preview. No account and no
+// network.
 
 export const at = (day: string, clock: string) => dayStart(day)!.getTime() + minutes(clock) * 60_000
 const minutes = (clock: string) => Number(clock.split(':')[0]) * 60 + Number(clock.split(':')[1])
@@ -58,7 +58,6 @@ function classes(monday: string): FocusEvent[] {
 
 type Shell =
   | 'preview'
-  | 'oneWindow'
   | 'setView'
   | 'setStatus'
   | 'dragPanel'

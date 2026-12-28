@@ -1,9 +1,10 @@
 # Dayweave agent contract
 
-Dayweave is an Electron desktop planner: an always-visible task card with a
-weekly calendar drawer for Windows and macOS. The user's current request comes
-first, then this file, then the documents it routes to. Read a routed document
-only when its trigger applies; links are not a reading list.
+Dayweave is a desktop planner for Windows, built with Tauri: a clock icon and a
+text in the taskbar, a panel with what is planned now, and the week. The user's
+current request comes first, then this file, then the documents it routes to.
+Read a routed document only when its trigger applies; links are not a reading
+list.
 
 ## Authority
 
@@ -26,18 +27,20 @@ only when its trigger applies; links are not a reading list.
 
 - Interface text is Chinese; code, comments, docs and commit messages are
   English.
-- Every IPC channel is declared in `src/shared/ipc.ts` and registered through
-  `handle()` / `listen()` in `src/main/ipc-routes.ts`, which check the sender.
-  Validate every renderer argument in main (type, length, range).
+- Every message between page and Rust is declared in `src/shared/ipc.ts` or
+  `shell-ipc.ts` and goes through the two commands in `src-tauri/src/ipc.rs`,
+  which check the sender. Rust checks every argument (type, length, range).
+  Only `src/tauri/` calls Tauri.
 - Never log, display or persist in plain text: feed URLs, OAuth tokens or
-  client secrets, calendar file contents. Use `log` from `src/main/logger.ts`
-  (it redacts); do not call `console.*` in the main process. See ADR 0002/0003.
-- Persist main-process files atomically (write `*.tmp`, then rename). A failed
+  client secrets, calendar file contents. Rust logs only through
+  `src-tauri/src/log.rs`, which takes fixed words and numbers. See ADR 0002/0003.
+- Rust writes files only through `Store::write` (`*.tmp`, then rename). A failed
   refresh keeps the last good cache.
 - Keep storage keys and file names stable (`*.v1`); a format change needs a
-  new key or a migration plus a test.
+  new key or a migration plus a test. The same holds for `identifier` in
+  `tauri.conf.json`: it names the user's data folders.
 - Prefer pure functions in `src/shared/` for logic so it runs under
-  `node --test` without Electron.
+  `node --test` without the app.
 - Do not add a runtime dependency without an ADR.
 
 ## Tasks and records
@@ -63,9 +66,8 @@ only when its trigger applies; links are not a reading list.
 | changes user-visible behaviour | `docs/product/README.md`, `README.md` | breaking an approved promise or a screen state |
 | touches an area an ADR covers, adds a module, layer or dependency | `docs/architecture/README.md` and that ADR | undoing an accepted decision |
 | is large or unclear | `docs/intent/README.md` | building a guess |
-| verifies or reports done | `docs/validation.md` | false "done", unrun UI or Mac checks |
+| verifies or reports done | `docs/validation.md` | false "done", unrun UI checks |
 | builds or publishes a release | `docs/RELEASING.md` | unverified packages, leaked app registration |
-| changes Mac behaviour | `docs/MAC_TESTING.md` | regressions nobody can see on Windows |
 | needs the doc layout or naming | `docs/README.md` | files nobody (or no agent) can find |
 
 ## Validation

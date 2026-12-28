@@ -1,5 +1,5 @@
 /* The look of docs/plans/DW-027-mocks/mocks.css, for the panel, the sheet beside it and the
-   text in the taskbar. The main process sets the colour scheme for the whole app. */
+   text in the taskbar. Rust sets the colour scheme for the whole app. */
 :root {
   --ui:
     'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
@@ -147,22 +147,12 @@ i {
 .nobridge {
   padding: 40px;
 }
-/* The light line inside the edge of the glass, along the round corner that Windows cuts. */
-.windowed.win32:not(.solid) :is(.panel, .week)::after {
-  content: '';
-  position: absolute;
-  z-index: 40;
-  inset: 0;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--edge);
-  pointer-events: none;
-}
 .panel:focus,
 .week:focus {
   outline: none;
 }
 
-/* The windows. Glass, the round corners and the shadow are the system's; a page only tints them. */
+/* The glass lies under the page, which only tints it. */
 .panel,
 .week {
   background: var(--veil);
@@ -170,12 +160,6 @@ i {
 .solid .panel,
 .solid .week {
   background: var(--opaque);
-}
-.windowed.solid body {
-  background: var(--opaque);
-}
-.windowed.solid body.is-text {
-  background: transparent;
 }
 @media (prefers-reduced-transparency: reduce) {
   .panel,
@@ -193,12 +177,6 @@ i {
 }
 .week {
   position: relative;
-}
-.windowed .beside:has(> .week) {
-  height: 100vh;
-}
-.windowed .beside > .week {
-  height: 100%;
 }
 .sized {
   width: max-content;

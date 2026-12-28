@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { toBgra, trayPixels } from '../src/shared/tray-icon.ts'
+import { trayPixels } from '../src/shared/tray-icon.ts'
 
 const size = 64,
   at = (pixels, x, y) => {
@@ -34,7 +34,4 @@ test('a problem adds a red dot, readable on both taskbars; the Mac form has no c
 test('light on a dark taskbar, dark on a light one', () => {
   assert.deepEqual(at(icon({}, true), 14.6, 8).slice(0, 3), [230, 233, 236])
   assert.deepEqual(at(icon({}, false), 14.6, 8).slice(0, 3), [34, 39, 45])
-})
-test('pixels for Electron are premultiplied and in its order', () => {
-  assert.deepEqual([...toBgra(new Uint8Array([200, 100, 50, 128, 0, 0, 0, 0]))], [25, 50, 100, 128, 0, 0, 0, 0])
 })

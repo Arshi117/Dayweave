@@ -1,7 +1,7 @@
 name: Check
 
 # The single verification gate (docs/agents/project-profile.md): every push to
-# master and every pull request must pass `npm run check` on both platforms.
+# master and every pull request must pass `npm run check`.
 on:
   push:
     branches: [master]
@@ -16,12 +16,9 @@ concurrency:
 
 jobs:
   check:
-    name: check (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    # The name GitHub's rule for master asks for.
+    name: check (windows-latest)
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

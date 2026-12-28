@@ -85,3 +85,30 @@ pub fn while_last_shows(words: &str, has_last: bool) -> String {
         words.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_words_tell_what_the_user_can_do() {
+        for (fault, start) in [
+            (Fault::Page, "这是网页"),
+            (Fault::Format, "链接里不是日历"),
+            (Fault::Http(404), "链接已经失效"),
+            (Fault::Http(403), "没有权限"),
+            (Fault::Http(500), "服务器没有回应"),
+            (Fault::Slow, "服务器没有回应"),
+            (Fault::NoSuchHost, "找不到这个网站"),
+            (Fault::NotSafe, "这个网站不安全"),
+            (Fault::Offline, "没有网络"),
+        ] {
+            assert!(fault.words().starts_with(start), "{fault:?}");
+        }
+        assert!(Fault::Format.file_words().starts_with("这不是日历文件"));
+        // That the last content stays is said only where there is nothing to do.
+        assert_eq!(while_last_shows(Fault::Offline.words(), true), "没有网络，先显示上次的内容");
+        assert_eq!(while_last_shows(Fault::Offline.words(), false), "没有网络");
+        assert_eq!(while_last_shows(Fault::Http(404).words(), true), Fault::Moved.words());
+    }
+}
