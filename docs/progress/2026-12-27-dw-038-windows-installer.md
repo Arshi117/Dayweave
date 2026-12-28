@@ -55,6 +55,11 @@ Rust tests are in `src-tauri/src/`.
   check; deleted since). [27 of 27 pass](../evidence/2026-12-27-dw-038-clean-windows.txt), before the deletions and again after them:
   install, start from the Start menu, install over itself while it runs, remove with the data left; and from 0.1.2: it stops
   at a strange file, takes the old app away while that runs, keeps its data, and the event added there is in the new app.
+- The owner's Windows 11, on their word, 2026-12-28, without the installer's pages (`/S`): 333 files of data copied, none different;
+  0.1.2 taken away and its data unchanged; 0.2.0 listed, with shortcuts on the desktop and in the Start menu. The installed
+  program differs from the built one in the 3 letters by which Tauri marks an installed one.
+- Commands run by an agent in the Claude desktop app see and write a private copy of `%APPDATA%`, `%LOCALAPPDATA%` and HKCU. The
+  copying and installing was done in the owner's terminal, where the real folder was newer than that copy.
 - [On this computer](../evidence/2026-12-27-dw-038-checks.txt), with the code as it is now: `npm run check` with 149 tests, 109 Rust
   tests, `verify:design` with 0 differences in 104 pictures, `check_shell carry` with a made-up old profile, `sources` and
   `rest`. In the program there is no user name, path of this computer or e-mail address.
@@ -66,7 +71,7 @@ Rust tests are in `src-tauri/src/`.
 - **A clean Windows 11 with a person in front of it.** GitHub's computers are Windows Server 2025, work as administrator and have
   WebView2 already. So not seen: Windows' warning about an unknown publisher, the download of WebView2, the installer's
   own pages, and how the glass looks there. A second real computer is still wanted before a release.
-- The installer on the owner's computer: waits for their word, as it replaces the app they use.
+- The app installed on the owner's Windows 11 has not been started yet (see Evidence).
 - Signing in to real accounts with the installed app. The copy tried on GitHub had no registrations.
 - `check_shell clicks`, `glass`, `motion`, `starts`, `solid` and `text`: they take the screen and need the owner's word. In
   `src-tauri/src/shell/` only the window's title and the names of its class and lock changed.
@@ -77,7 +82,7 @@ Rust tests are in `src-tauri/src/`.
 
 - Before the merge the owner takes `check (macos-15)` off the required checks of `master`; otherwise no PR can be merged. The
   secret `DAYWEAVE_DESKTOP_CLIENTS` is then unused (D-04).
-- The owner's own data is still in `dayweave.tauri.step1`; it is copied once to `dayweave.windows` on their word (D-01).
+- The owner's data was copied to `dayweave.windows` on 2026-12-28 (D-01). `dayweave.tauri.step1` stays until they say otherwise.
 - `marketing/` still speaks of Electron, the Mac and 0.1.2, and its trial is built from the interface before DW-029 (D-06).
 - `docs/` keeps its old records, plans and evidence, which speak of Electron as it was. `src-tauri/src/old/`,
   `installer.nsh`, `check-installer.mjs` and `carry-over.ts` must speak of it.
