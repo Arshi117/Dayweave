@@ -379,7 +379,7 @@ export function states(mock) {
   // S-02 the panel
   panel('S-02.01', { todo: TODO })
   const long = days.map((day, index) =>
-    index === 2 ? day.map(event => (event.title === '复习概率论第六章' ? { ...event, s: 965 } : event)) : day
+    index === 2 ? day.map(event => (event.title === '复习概率论第六章' ? { ...event, s: 965, e: 1055 } : event)) : day
   )
   panel('S-02.02', {
     at: 958,

@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dueLabel, iconState, iconTip, moreTime, nowText, openTasks, planAt, settled } from '../src/shared/now.ts'
+import {
+  dueLabel,
+  iconState,
+  iconTip,
+  moreTime,
+  nowText,
+  openTasks,
+  lanes,
+  planAt,
+  settled
+} from '../src/shared/now.ts'
 import { extraFromStorage } from '../src/shared/extra-time.ts'
 
 // Wednesday 23 December 2026.
@@ -54,17 +64,48 @@ test('all-day, finished and damaged events are never now', () => {
   const now = plan(at(11), { events, completedEvents: { done: 1 } })
   assert.deepEqual([now.running, now.later, now.lead], [[], [], null])
 })
-test('extra time moves the end that is shown, not the event, and says how long the next one is run into', () => {
+test('extra time moves the end that is shown, not the event, and names the one it runs into', () => {
   const a = Object.freeze(event('a', at(15), at(16))),
     b = Object.freeze(event('b', at(16, 5), at(17)))
   const extended = { a: moreTime(plan(at(15, 58), { events: [a, b] }).running[0], at(15, 58)) }
   assert.equal(extended.a, at(16, 15))
   const now = plan(at(15, 58), { events: [a, b], extended })
   assert.equal(now.running[0].extended, true)
-  assert.equal(now.later[0].overlap, 10)
+  assert.equal(now.running[0].into, b)
+  assert.deepEqual(now.later, [b])
   assert.equal(a.end, at(16))
   assert.deepEqual(ids(plan(at(16, 10), { events: [a, b], extended }).running), ['b', 'a'])
   assert.deepEqual(ids(plan(at(16, 15), { events: [a, b], extended }).running), ['b'])
+})
+test('only extra time runs into another one, and only into one that has not begun', () => {
+  const a = event('a', at(15), at(16, 10)),
+    b = event('b', at(16, 5), at(17)),
+    c = event('c', at(17), at(18))
+  assert.equal(plan(at(15, 30), { events: [a, b, c] }).running[0].into, null)
+  assert.equal(plan(at(15, 30), { events: [a, c], extended: { a: at(17) } }).running[0].into, null)
+  const both = plan(at(16, 6), { events: [a, b], extended: { a: at(16, 30) } })
+  assert.deepEqual(
+    both.running.map(item => item.into),
+    [null, null]
+  )
+  // Over midnight as well.
+  const late = event('late', at(23), at(23, 55)),
+    early = event('early', at(0, 5, 24), at(1, 0, 24))
+  assert.equal(plan(at(23, 50), { events: [late, early], extended: { late: at(0, 10, 24) } }).running[0].into, early)
+})
+test('both bars are on one scale of time, and their times have room', () => {
+  const item = { event: event('a', at(15), at(16)), end: at(16, 15) }
+  const near = (got, want) => assert.deepEqual(got.map(Math.round), want)
+  const usual = lanes(item, event('b', at(16, 5), at(17, 35)))
+  near(usual.own, [42, 151])
+  near(usual.into, [137, 268])
+  near(usual.shared, [137, 151])
+  assert.equal(usual.minutes, 10)
+  // One that is over before the longer one: the room for the time after the bar decides.
+  const short = lanes(item, event('b', at(16, 5), at(16, 10)))
+  near(short.own, [42, 226])
+  near(short.shared, short.into.map(Math.round))
+  assert.equal(short.minutes, 5)
 })
 test('extending after the end counts from now', () => {
   const item = { event: event('a', at(14), at(15)), end: at(15), extended: false, progress: 1 }

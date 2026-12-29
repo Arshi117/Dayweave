@@ -11,11 +11,8 @@ export interface Running {
   extended: boolean
   /** 0 to 1. */
   progress: number
-}
-export interface Later {
-  event: FocusEvent
-  /** Minutes the extended event before it runs into it. */
-  overlap: number
+  /** With its extra time it runs into this one, which has not begun yet. */
+  into: FocusEvent | null
 }
 export type Lead = { kind: 'event'; event: FocusEvent } | { kind: 'task'; task: ImportedTask; picked: boolean }
 export interface Plan {
@@ -24,7 +21,7 @@ export interface Plan {
   /** What stands on top when nothing runs, or the task the user picked. */
   lead: Lead | null
   /** The rest of today. */
-  later: Later[]
+  later: FocusEvent[]
   /** The other open tasks: overdue first, then by date, undated last (P-11). */
   tasks: ImportedTask[]
 }
@@ -80,6 +77,8 @@ export function planAt({ events, tasks, completedEvents, completedTasks, extende
     )
     .sort((a, b) => a.start - b.start || a.end - b.end || a.id.localeCompare(b.id))
   const endOf = (event: FocusEvent) => Math.max(event.end, extended[event.id] || 0)
+  const coming = timed.filter(event => event.start > now),
+    todays = coming.filter(event => dayKey(event.start) === today)
   const running = timed
     .filter(event => event.start <= now && endOf(event) > now)
     .sort((a, b) => b.start - a.start || endOf(a) - endOf(b) || a.id.localeCompare(b.id))
@@ -87,10 +86,9 @@ export function planAt({ events, tasks, completedEvents, completedTasks, extende
       event,
       end: endOf(event),
       extended: endOf(event) > event.end,
-      progress: Math.min(1, Math.max(0, (now - event.start) / (endOf(event) - event.start)))
+      progress: Math.min(1, Math.max(0, (now - event.start) / (endOf(event) - event.start))),
+      into: (endOf(event) > event.end && coming.find(next => next.start < endOf(event))) || null
     }))
-  const coming = timed.filter(event => event.start > now),
-    todays = coming.filter(event => dayKey(event.start) === today)
   const open = openTasks(tasks, completedTasks, today),
     chosen = open.find(task => task.id === picked)
   let lead: Lead | null = chosen ? { kind: 'task', task: chosen, picked: true } : null
@@ -105,14 +103,33 @@ export function planAt({ events, tasks, completedEvents, completedTasks, extende
       task(open[0]) ??
       event(coming[0])
   }
-  const stretched = Math.max(0, ...running.filter(item => item.extended).map(item => item.end))
   return {
     running,
     lead,
-    later: todays
-      .filter(event => !(lead?.kind === 'event' && lead.event.id === event.id))
-      .map(event => ({ event, overlap: Math.max(0, Math.ceil((stretched - event.start) / 60_000)) })),
+    later: todays.filter(event => !(lead?.kind === 'event' && lead.event.id === event.id)),
     tasks: open.filter(task => !(lead?.kind === 'task' && lead.task.id === task.id))
+  }
+}
+
+/**
+ * An event with extra time and the one it runs into, on one scale of time: where each begins and
+ * ends, in pixels of a line of 268, and the stretch they share. The times stand beside the bars.
+ */
+export function lanes({ event, end }: Running, into: FocusEvent) {
+  const TIME = 42,
+    WIDTH = 268,
+    scale = Math.min(
+      (WIDTH - TIME) / (Math.max(end, into.end) - event.start),
+      // Its end is written after it.
+      (WIDTH - 2 * TIME) / (end - event.start)
+    ),
+    at = (time: number) => TIME + (time - event.start) * scale,
+    both = Math.min(end, into.end)
+  return {
+    own: [at(event.start), at(end)] as const,
+    into: [at(into.start), at(into.end)] as const,
+    shared: [at(into.start), at(both)] as const,
+    minutes: Math.ceil((both - into.start) / 60_000)
   }
 }
 
