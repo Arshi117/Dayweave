@@ -1,0 +1,25 @@
+DW-039 slice 3: contrast at every position of 透明度 (0 to 100 in steps of 2), on the least favourable of the eight
+extreme desktop colours, read from the built page. Text needs 4.5, marks 3 (P-14).
+
+ok  light t            6.63 at 100 | at 50: 12.02
+ok  light m            5.09 at 100 | at 50: 5.94
+ok  light w            5.10 at 50 | at 50: 5.10
+ok  light m on track   4.53 at 100 | at 50: 5.20
+ok  light t on face    5.60 at 100 | at 50: 9.91
+ok  light mark school  3.70 at 50 | at 50: 3.70
+ok  light past school  5.09 at 100 | at 50: 9.00
+ok  light mark own     3.67 at 50 | at 50: 3.67
+ok  light past own     5.09 at 100 | at 50: 9.01
+ok  light mark todo    3.76 at 50 | at 50: 3.76
+ok  light past todo    5.11 at 100 | at 50: 9.03
+ok  dark  t            6.84 at 100 | at 50: 9.81
+ok  dark  m            5.66 at 100 | at 50: 6.39
+ok  dark  w            5.66 at 100 | at 50: 5.91
+ok  dark  m on track   4.71 at 100 | at 50: 5.17
+ok  dark  t on face    5.01 at 100 | at 50: 6.82
+ok  dark  mark school  4.35 at 50 | at 50: 4.35
+ok  dark  past school  5.41 at 100 | at 50: 6.71
+ok  dark  mark own     5.14 at 100 | at 50: 5.66
+ok  dark  past own     5.41 at 100 | at 50: 6.20
+ok  dark  mark todo    4.87 at 50 | at 50: 4.87
+ok  dark  past todo    5.41 at 100 | at 50: 6.45

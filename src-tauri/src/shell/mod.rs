@@ -34,11 +34,14 @@ pub const TEXT: &str = "text";
 /// Windows draws the glass itself, while a picture of the page is on its way for a little longer.
 /// Measured with `check_shell motion`: with 6 ms neither is ahead on average.
 const GLASS_LATER_MS: f64 = 6.0;
+/// `saturation(50)` in src/shared/glass.ts: 颜色浓淡 as it is until the page says otherwise.
+const SATURATION: f32 = 1.6;
 
 struct Shell {
     under: Under,
     /// The glass failed: it is not tried again.
     fault: bool,
+    saturation: f32,
     scale: f64,
     pointer: Pointer,
     tray: Tray,
@@ -65,6 +68,7 @@ pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::
     let shell = Shell {
         under: Under::default(),
         fault: false,
+        saturation: SATURATION,
         scale: window.scale_factor()?,
         pointer: Pointer::start()?,
         tray: Tray::new(&handle)?,
@@ -179,7 +183,7 @@ fn glaze(window: &WebviewWindow) {
             return say(format_args!("NO GLASS not wanted"));
         }
         let attached = window.hwnd().map_err(|_| windows::Win32::Foundation::E_HANDLE.into()).and_then(|hwnd| {
-            let glass = Glass::attach(hwnd, scale as f32, PIECES)?;
+            let glass = Glass::attach(hwnd, scale as f32, PIECES, shell.saturation)?;
             Ok(Box::new(glass) as Box<dyn Layer>)
         });
         let (under, error) = Under::new(attached);
@@ -225,6 +229,8 @@ pub struct Around {
     system_dark: bool,
     taskbar_dark: bool,
     glass: bool,
+    /// Windows' own switch. Off is one reason to have no glass; the page can say where to turn it on.
+    transparency: bool,
     icon: Option<Spot>,
 }
 pub fn around(window: &WebviewWindow) -> Around {
@@ -247,6 +253,7 @@ pub fn around(window: &WebviewWindow) -> Around {
         system_dark: around::apps_dark(),
         taskbar_dark: around::taskbar_dark(),
         glass: with(|shell| shell.under.is_on()).unwrap_or(false),
+        transparency: around::transparency(),
         icon: with(|shell| shell.tray.middle()).flatten(),
     }
 }
@@ -318,6 +325,15 @@ pub fn text(Text { list, place }: Text) {
 }
 pub fn look(window: &WebviewWindow, theme: Option<Theme>) {
     let _ = window.set_theme(theme);
+}
+pub fn colour(window: &WebviewWindow, saturation: f32) {
+    let was_on = with(|shell| {
+        let was_on = shell.under.is_on();
+        shell.saturation = saturation;
+        shell.under.colour(saturation);
+        was_on
+    });
+    lost(window, was_on);
 }
 /// The first start. Never for a profile of the checks: Windows keeps this for all programs.
 pub fn show_icon() {

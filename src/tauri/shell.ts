@@ -71,13 +71,22 @@ export function shellControls(): Pick<
   | 'nudgePanel'
   | 'sizeWeek'
   | 'setLook'
+  | 'setGlass'
+  | 'openWindowsPage'
   | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'
   | 'onSurroundings'
   | 'onPress'
 > {
-  let around: Around = { screens: [], systemDark: false, taskbarDark: false, glass: false, icon: null }
+  let around: Around = {
+    screens: [],
+    systemDark: false,
+    taskbarDark: false,
+    glass: false,
+    transparency: true,
+    icon: null
+  }
   let view: View = { open: false, opener: 'icon', sheet: null, panelHeight: 0, sheetSize: { width: 0, height: 0 } }
   let status: Status | null = null,
     drawn = ''
@@ -143,6 +152,7 @@ export function shellControls(): Pick<
       sheetMax: { width: width - PANEL_WIDTH - GAP - 2 * NEAR_EDGE, height: height - 2 * NEAR_EDGE },
       sheetSide,
       glass: around.glass,
+      transparency: around.transparency,
       taskbarDark: around.taskbarDark,
       platform: 'win32'
     }
@@ -253,6 +263,15 @@ export function shellControls(): Pick<
     sending = false
   }
   const report = (error: unknown) => console.error('shell', String(error))
+
+  let strength: number | null = null
+  async function colour() {
+    for (let sent: number | null = null; strength !== sent;) {
+      sent = strength
+      await ask('glass', sent!).catch(report)
+    }
+    strength = null
+  }
 
   // ---- motion ----
   function drawnAt({ run }: Actor, at: number): Drawn {
@@ -467,6 +486,15 @@ export function shellControls(): Pick<
       look = pickedLook(dark, around.systemDark)
       void ask('look', look).catch(report)
       keep()
+    },
+    setGlass(saturation) {
+      // Only the last one counts while a slider is dragged.
+      const idle = strength === null
+      strength = saturation
+      if (idle) void colour()
+    },
+    openWindowsPage(page) {
+      void ask('windowsPage', page).catch(report)
     },
     showIcon() {
       void ask('showIcon', null).catch(report)

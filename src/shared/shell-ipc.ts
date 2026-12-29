@@ -12,6 +12,8 @@ export const ShellAsk = {
   status: 'shell:status',
   text: 'shell:text',
   look: 'shell:look',
+  glass: 'shell:glass',
+  windowsPage: 'shell:windows-page',
   keep: 'shell:keep',
   showIcon: 'shell:show-icon',
   quitMenu: 'shell:quit-menu'

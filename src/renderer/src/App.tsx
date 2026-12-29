@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { connectionRows } from '../../shared/connection-rows'
 import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
+import { isTuned, saturation } from '../../shared/glass'
 import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
 import { draftError, ownAllDay, ownIdOf, withDraft, withoutEvent, withTimed } from '../../shared/own-events'
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
@@ -43,6 +44,7 @@ const NOWHERE: Surroundings = {
   sheetMax: { width: 1010, height: 700 },
   sheetSide: 'left',
   glass: false,
+  transparency: true,
   taskbarDark: false,
   platform: 'other'
 }
@@ -88,7 +90,7 @@ export function App() {
   const [trouble, setTrouble] = useState('')
   const sources = useSources(planner.names, planner.hidden, setTrouble)
   const around = useSurroundings(),
-    { glass, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
+    { glass, transparency, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
   const now = useNow(),
     dark = useDark()
   const [screen, act] = useReducer(nextScreen, CLOSED)
@@ -180,6 +182,16 @@ export function App() {
       page?.classList.toggle('clear', !api.preview)
     }
   }, [api, glass, panelRoot, textWindow])
+
+  const { clear, tone } = planner.glass,
+    tuned = isTuned(planner.glass)
+  useEffect(() => {
+    const page = panelRoot?.ownerDocument.documentElement
+    page?.classList.toggle('tuned', tuned)
+    page?.style.setProperty('--clear', String(clear / 100))
+    page?.style.setProperty('--tone', String(tone / 100))
+  }, [panelRoot, clear, tone, tuned])
+  useEffect(() => api.setGlass(saturation(tone)), [api, tone])
 
   /** Whether the last way in was a key: then the focus shows where Tab goes on from. */
   const byKey = useRef(false)
@@ -564,7 +576,19 @@ export function App() {
             onPage={page => act({ type: 'settings-page', page })}
             pages={{
               calendars,
-              look: <LookPage words={planner.words} dark={dark} onWords={setWords} onDark={api.setLook} />,
+              look: (
+                <LookPage
+                  words={planner.words}
+                  dark={dark}
+                  onWords={setWords}
+                  onDark={api.setLook}
+                  glass={planner.glass}
+                  onGlass={planner.setGlass}
+                  off={!glass}
+                  transparency={transparency}
+                  onWindows={api.openWindowsPage}
+                />
+              ),
               general: <GeneralPage />
             }}
           />

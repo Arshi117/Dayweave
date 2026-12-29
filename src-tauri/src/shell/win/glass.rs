@@ -12,7 +12,7 @@ use windows::{
     Win32::{
         Foundation::{E_BOUNDS, E_INVALIDARG, HWND},
         Graphics::{
-            Direct2D::{CLSID_D2D1GaussianBlur, CLSID_D2D1Saturation},
+            Direct2D::{CLSID_D2D1GaussianBlur, CLSID_D2D1ColorMatrix},
             Dwm::{DwmSetWindowAttribute, DWMWA_USE_HOSTBACKDROPBRUSH},
         },
         System::WinRT::{
@@ -37,9 +37,21 @@ use crate::shell::{
     pieces::Piece,
 };
 
-/// The mocks' `backdrop-filter: blur(30px) saturate(1.6)`.
+/// The mocks' `backdrop-filter: blur(30px) saturate(…)`; how strong the colours are, 颜色浓淡 says.
 const BLUR: f32 = 30.0;
-const SATURATION: f32 = 1.6;
+/// A matrix, because the effect for this alone stops at 2 and 颜色浓淡 goes to 3. Five rows for
+/// red, green, blue, alpha and a constant; the brightness of each colour stays (as in CSS).
+fn matrix(saturation: f32) -> [f32; 20] {
+    let grey = [0.213, 0.715, 0.072].map(|part| part * (1.0 - saturation));
+    let mut all = [0.0; 20];
+    for from in 0..3 {
+        for to in 0..3 {
+            all[from * 4 + to] = grey[from] + if from == to { saturation } else { 0.0 };
+        }
+    }
+    all[15] = 1.0;
+    all
+}
 
 /// One of Direct2D's effects, described for the compositor.
 #[implement(IGraphicsEffect, IGraphicsEffectSource, IGraphicsEffectD2D1Interop)]
@@ -101,12 +113,13 @@ pub struct Glass {
     _root: ContainerVisual,
     _target: DesktopWindowTarget,
     compositor: Compositor,
+    scale: f32,
     _queue: Option<DispatcherQueueController>,
 }
 
 impl Glass {
     /// `count` panes, all hidden, under the page of this window.
-    pub fn attach(window: HWND, scale: f32, count: usize) -> Result<Glass> {
+    pub fn attach(window: HWND, scale: f32, count: usize, saturation: f32) -> Result<Glass> {
         // The compositor needs a queue on its thread; it must outlive the compositor.
         let queue = match DispatcherQueue::GetForCurrentThread() {
             Ok(_) => None,
@@ -135,33 +148,9 @@ impl Glass {
         root.SetRelativeSizeAdjustment(Vector2 { X: 1.0, Y: 1.0 })?;
         target.SetRoot(&root)?;
 
-        let saturation: IGraphicsEffectSource = Effect {
-            id: CLSID_D2D1Saturation,
-            name: RefCell::default(),
-            source: CompositionEffectSourceParameter::Create(h!("behind"))?.cast()?,
-            values: vec![PropertyValue::CreateSingle(SATURATION)?.cast()?],
-        }
-        .into();
-        let blur: IGraphicsEffect = Effect {
-            id: CLSID_D2D1GaussianBlur,
-            name: RefCell::default(),
-            source: saturation,
-            // Deviation; optimisation "balanced"; border "hard", as `backdrop-filter` does it.
-            values: vec![
-                PropertyValue::CreateSingle(BLUR * scale)?.cast()?,
-                PropertyValue::CreateUInt32(1)?.cast()?,
-                PropertyValue::CreateUInt32(1)?.cast()?,
-            ],
-        }
-        .into();
-        let factory = compositor.CreateEffectFactory(&blur)?;
-
         let mut panes = Vec::with_capacity(count);
         for _ in 0..count {
             let visual = compositor.CreateSpriteVisual()?;
-            let brush = factory.CreateBrush()?;
-            brush.SetSourceParameter(h!("behind"), &compositor.CreateHostBackdropBrush()?)?;
-            visual.SetBrush(&brush)?;
             let shape = compositor.CreateRoundedRectangleGeometry()?;
             visual.SetClip(&compositor.CreateGeometricClipWithGeometry(&shape)?)?;
             visual.SetOpacity(0.0)?;
@@ -171,11 +160,47 @@ impl Glass {
             root.Children()?.InsertAtTop(&place)?;
             panes.push(Pane { place, visual, shape });
         }
-        Ok(Glass { panes, _root: root, _target: target, compositor, _queue: queue })
+        let glass = Glass { panes, _root: root, _target: target, compositor, scale, _queue: queue };
+        glass.colour(saturation)?;
+        Ok(glass)
     }
 }
 
 impl Layer for Glass {
+    fn colour(&self, saturation: f32) -> Result<()> {
+        let blur: IGraphicsEffectSource = Effect {
+            id: CLSID_D2D1GaussianBlur,
+            name: RefCell::default(),
+            source: CompositionEffectSourceParameter::Create(h!("behind"))?.cast()?,
+            // Deviation; optimisation "balanced"; border "hard", as `backdrop-filter` does it.
+            values: vec![
+                PropertyValue::CreateSingle(BLUR * self.scale)?.cast()?,
+                PropertyValue::CreateUInt32(1)?.cast()?,
+                PropertyValue::CreateUInt32(1)?.cast()?,
+            ],
+        }
+        .into();
+        let colours: IGraphicsEffect = Effect {
+            id: CLSID_D2D1ColorMatrix,
+            name: RefCell::default(),
+            source: blur,
+            // The matrix; premultiplied alpha; nothing above white or under black.
+            values: vec![
+                PropertyValue::CreateSingleArray(&matrix(saturation))?.cast()?,
+                PropertyValue::CreateUInt32(1)?.cast()?,
+                PropertyValue::CreateBoolean(true)?.cast()?,
+            ],
+        }
+        .into();
+        let factory = self.compositor.CreateEffectFactory(&colours)?;
+        for pane in &self.panes {
+            let brush = factory.CreateBrush()?;
+            brush.SetSourceParameter(h!("behind"), &self.compositor.CreateHostBackdropBrush()?)?;
+            pane.visual.SetBrush(&brush)?;
+        }
+        Ok(())
+    }
+
     fn put(&self, index: usize, piece: Option<Piece>) -> Result<()> {
         let Pane { place, visual, shape } = &self.panes[index];
         if let Some(Piece { x, y, width, height, radius }) = piece {
@@ -226,5 +251,52 @@ impl Layer for Glass {
             start(name, way.cast()?)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::{
+        core::w,
+        Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP},
+    };
+
+    fn through(colour: [f32; 3], saturation: f32) -> [f32; 3] {
+        let all = matrix(saturation);
+        std::array::from_fn(|to| (0..3).map(|from| colour[from] * all[from * 4 + to]).sum())
+    }
+
+    #[test]
+    fn colours_get_stronger_and_keep_their_brightness() {
+        let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4);
+        let colour = [0.9, 0.4, 0.2];
+        assert!(near(through(colour, 1.0), colour));
+        assert!(near(through(colour, 0.0), [0.4921; 3]), "{:?}", through(colour, 0.0));
+        // As CSS has it for `saturate(1.6)`, the look before there was a slider.
+        assert!(near(through(colour, 1.6), [1.14474, 0.34474, 0.02474]), "{:?}", through(colour, 1.6));
+        for saturation in [0.0, 1.6, 3.0] {
+            assert!(near(through([0.5; 3], saturation), [0.5; 3]), "grey stays grey");
+            assert_eq!(matrix(saturation)[12..], [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]);
+        }
+    }
+
+    /// The window is never shown.
+    #[test]
+    #[ignore = "needs a desktop that Windows composes"]
+    fn windows_takes_the_effect_and_its_changes() {
+        unsafe {
+            let window =
+                CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), None, WS_POPUP, 0, 0, 9, 9, None, None, None, None)
+                    .unwrap();
+            let glass = Glass::attach(window, 1.5, 2, 1.6).unwrap();
+            let start = std::time::Instant::now();
+            for step in 0..=50 {
+                glass.colour(step as f32 * 0.06).unwrap();
+            }
+            println!("a change takes {:?}", start.elapsed() / 51);
+            drop(glass);
+            let _ = DestroyWindow(window);
+        }
     }
 }

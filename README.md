@@ -22,7 +22,7 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 - Press a task to put it first; drag it onto the week, or use 排时间, to give it a time. It becomes an event of your own and the task stays.
 - Drag the panel anywhere; its place is kept. Arrow keys with Ctrl move it. Esc closes what was opened last.
 - **设置 › 外观 › 主题** is light or dark; choosing the one the system has follows the system again.
-- On Windows 11 the panel and the week are glass. With transparency off, with high contrast, or on older Windows they are solid and work the same.
+- On Windows 11 the panel and the week are glass. Two sliders in **设置 › 外观**, 透明度 and 颜色浓淡, change how much shows through and how strong its colours are; texts stay readable at every position, and 恢复默认 goes back. With transparency off, with high contrast, or on older Windows they are solid and work the same.
 
 ## Week
 

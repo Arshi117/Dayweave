@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { localFocusEvents } from '../../shared/focus'
+import { AS_MADE, GLASS_KEY, readGlass, type Glass } from '../../shared/glass'
 import { FOCUS_STORAGE_KEYS } from '../../shared/focus-storage'
 import { ALL_DAY_KEY, allDayFromStorage, type OwnEvents } from '../../shared/own-events'
 import { EXTRA_KEY, extraFromStorage } from '../../shared/extra-time'
@@ -42,6 +43,7 @@ const readAll = () => ({
   names: readSourceNames(),
   hidden: readHiddenSources(),
   words: readStored<unknown>(WORDS_KEY, false) === true,
+  glass: readGlass(readStored<unknown>(GLASS_KEY, AS_MADE)),
   hints: readHints()
 })
 type Data = ReturnType<typeof readAll>
@@ -104,6 +106,7 @@ export function usePlanner() {
     show: (id: string, visible: boolean) =>
       save(HIDDEN_SOURCES_KEY, 'hidden', setSourceVisible(data.hidden, id, visible)),
     setWords: (on: boolean) => save(WORDS_KEY, 'words', on),
+    setGlass: (glass: Glass) => save(GLASS_KEY, 'glass', glass),
     sawHint: (hint: string) => save(HINTS_KEY, 'hints', { ...data.hints, [hint]: true })
   }
 }

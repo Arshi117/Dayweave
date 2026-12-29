@@ -39,6 +39,8 @@ pub trait Layer {
     /// Puts a piece of glass at this place in the window, or takes it away.
     fn put(&self, index: usize, piece: Option<Piece>) -> Result<()>;
     fn play(&self, index: usize, act: Act, tempo: Tempo) -> Result<()>;
+    /// How strong the colours behind the glass are; 1 is as they are.
+    fn colour(&self, saturation: f32) -> Result<()>;
 }
 
 /// The glass, or nothing. A fault takes it away for good; nothing else stops.
@@ -63,6 +65,9 @@ impl Under {
     }
     pub fn play(&mut self, index: usize, act: Act, tempo: Tempo) {
         self.with(|layer| layer.play(index, act, tempo));
+    }
+    pub fn colour(&mut self, saturation: f32) {
+        self.with(|layer| layer.colour(saturation));
     }
     fn with(&mut self, what: impl Fn(&dyn Layer) -> Result<()>) {
         if self.layer.as_deref().is_some_and(|layer| what(layer).is_err()) {
@@ -89,6 +94,10 @@ mod tests {
         }
         fn play(&self, index: usize, act: Act, _: Tempo) -> Result<()> {
             self.said.borrow_mut().push(format!("play {index} {}", act.to.opacity));
+            Ok(())
+        }
+        fn colour(&self, saturation: f32) -> Result<()> {
+            self.said.borrow_mut().push(format!("colour {saturation}"));
             Ok(())
         }
     }
@@ -125,7 +134,8 @@ mod tests {
             Under::new(Ok(Box::new(Recording { said: Rc::clone(&said), broken: false })));
         under.put(0, None);
         under.play(1, ACT, TEMPO);
+        under.colour(3.0);
         assert!(error.is_none() && under.is_on());
-        assert_eq!(*said.borrow(), ["put 0 false", "play 1 1"]);
+        assert_eq!(*said.borrow(), ["put 0 false", "play 1 1", "colour 3"]);
     }
 }

@@ -1,6 +1,8 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { version } from '../../../../package.json'
+import { AS_MADE, isTuned, type Glass } from '../../../shared/glass'
 import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
+import type { WindowsPage } from '../../../shared/view'
 
 const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
 
@@ -62,6 +64,50 @@ const Switch = ({ name, on, onSet }: { name: string; on: boolean; onSet: (on: bo
   </div>
 )
 
+/** 0 to 100, with a mark in the middle, where it is as made. */
+const Slider = ({
+  name,
+  value,
+  off,
+  onSet
+}: {
+  name: string
+  value: number
+  off: boolean
+  onSet: (value: number) => void
+}) => (
+  <div className={'srow' + (off ? ' gone' : '')}>
+    <span>{name}</span>
+    <output>{value}%</output>
+    <span className="mid">
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={2}
+        aria-label={name}
+        aria-valuetext={value + '%'}
+        disabled={off}
+        value={off ? 0 : value}
+        style={{ '--v': off ? 0 : value / 100 } as CSSProperties}
+        onChange={event => onSet(Number(event.target.value))}
+      />
+    </span>
+  </div>
+)
+/** Something only Windows can change: what it is, where, and the way there. */
+const Help = ({ title, children, onOpen }: { title: string; children: ReactNode; onOpen: () => void }) => (
+  <div className="help" role="status">
+    <p>
+      <b>{title}</b>
+      <span>{children}</span>
+    </p>
+    <button type="button" className="pill" onClick={onOpen}>
+      去打开
+    </button>
+  </div>
+)
+
 /** 设置: three pages on one another, so the sheet is as high as the highest and does not jump. */
 export function Settings({
   page,
@@ -113,24 +159,33 @@ export function Settings({
 export function LookPage({
   words,
   dark,
+  glass,
+  off,
+  transparency,
   onWords,
-  onDark
+  onDark,
+  onGlass,
+  onWindows
 }: {
   words: boolean
   dark: boolean
+  glass: Glass
+  /** There is no glass here, so its sliders do nothing. */
+  off: boolean
+  /** Windows' own switch for it. */
+  transparency: boolean
   /** `false`: it could not be stored. */
   onWords: (on: boolean) => boolean
   onDark: (dark: boolean) => void
+  onGlass: (glass: Glass) => boolean
+  onWindows: (page: WindowsPage) => void
 }) {
   const [failed, setFailed] = useState(false)
+  const sliders = useRef<HTMLDivElement>(null)
+  const set = (next: Glass) => setFailed(!onGlass(next))
   return (
     <>
       <Switch name="在任务栏显示文字" on={words} onSet={on => setFailed(!onWords(on))} />
-      {failed && (
-        <p className="err" role="alert">
-          没存上，请再试一次
-        </p>
-      )}
       <div className="srow">
         <span>主题</span>
         <Choice
@@ -143,6 +198,38 @@ export function LookPage({
           onChoose={look => onDark(look === 'dark')}
         />
       </div>
+      <div ref={sliders}>
+        <Slider name="透明度" value={glass.clear} off={off} onSet={clear => set({ ...glass, clear })} />
+        {/* Behind a sheet that lets nothing through there is no colour to change. */}
+        <Slider name="颜色浓淡" value={glass.tone} off={off || !glass.clear} onSet={tone => set({ ...glass, tone })} />
+      </div>
+      {failed && (
+        <p className="err" role="alert">
+          没存上，请再试一次
+        </p>
+      )}
+      {!off ? (
+        <div className="undo">
+          <button
+            type="button"
+            className="pill"
+            hidden={!isTuned(glass)}
+            onClick={() => {
+              set(AS_MADE)
+              // The button goes away under the focus.
+              sliders.current?.querySelector('input')?.focus()
+            }}
+          >
+            恢复默认
+          </button>
+        </div>
+      ) : (
+        !transparency && (
+          <Help title="Windows 关掉了透明效果" onOpen={() => onWindows('transparency')}>
+            在 Windows 的“设置 › 个性化 › 颜色”里，打开“透明效果”
+          </Help>
+        )
+      )}
     </>
   )
 }

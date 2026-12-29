@@ -42,6 +42,8 @@ export function initializeUiPreview() {
     nudgePanel() {},
     sizeWeek() {},
     setLook() {},
+    setGlass() {},
+    openWindowsPage() {},
     showIcon() {},
     quitMenu() {},
     getSurroundings: async () => ({
@@ -49,6 +51,7 @@ export function initializeUiPreview() {
       sheetMax: { width: innerWidth - 338, height: innerHeight - 28 },
       sheetSide: 'left',
       glass: false,
+      transparency: true,
       taskbarDark: false,
       platform: 'win32'
     }),

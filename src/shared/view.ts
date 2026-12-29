@@ -27,6 +27,8 @@ export interface Status extends IconState {
 export type Look = 'system' | 'light' | 'dark'
 /** App → page: what the user did outside the page. */
 export type Press = 'icon' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
+/** A page of Windows' settings that says what the app cannot change itself. */
+export type WindowsPage = 'transparency'
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */
@@ -34,6 +36,8 @@ export interface Surroundings {
   sheetMax: { width: number; height: number }
   sheetSide: 'left' | 'right'
   glass: boolean
+  /** Windows' own switch 透明效果; off is one reason to have no glass. */
+  transparency: boolean
   /** The taskbar is dark, so the text on it is light. */
   taskbarDark: boolean
   platform: 'win32' | 'darwin' | 'other'

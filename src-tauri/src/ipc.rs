@@ -186,6 +186,19 @@ impl Checked for Kept {
     }
 }
 
+/// How strong the colours behind the glass are, as `saturation` in src/shared/glass.ts has it.
+fn saturation(value: &Value) -> Result<f32, String> {
+    let good = value.as_f64().filter(|value| (0.0..=3.0).contains(value));
+    good.map(|value| value as f32).ok_or_else(|| "not a valid message".into())
+}
+/// The page only names one of these; an address is never taken from it.
+fn windows_page(value: &Value) -> Result<&'static str, String> {
+    match value.as_str() {
+        Some("transparency") => Ok("ms-settings:personalization-colors"),
+        _ => Err("not a valid message".into()),
+    }
+}
+
 /// The app's own page in the panel's window, and nothing that was loaded into it later.
 fn trusted(label: &str, url: &Url) -> bool {
     label == shell::MAIN && is_own(url)
@@ -247,6 +260,12 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             Some("dark") => shell::look(&window, Some(tauri::Theme::Dark)),
             _ => return Err("not a valid message".into()),
         },
+        ask::GLASS => shell::colour(&window, saturation(&value)?),
+        ask::WINDOWS_PAGE => {
+            let page = windows_page(&value)?;
+            // Off the window's thread: Windows starts its settings first.
+            std::thread::spawn(move || page.parse().is_ok_and(|page| crate::sources::open(&page)));
+        }
         ask::KEEP => store.write(KEPT, &Kept::read(value)?).map_err(|_| "not saved")?,
         ask::SHOW_ICON => {
             nothing(value)?;
@@ -279,6 +298,19 @@ mod tests {
             "file:///C:/index.html",
         ] {
             assert!(!trusted("main", &other.parse().unwrap()), "{other}");
+        }
+    }
+
+    #[test]
+    fn the_glass_and_the_pages_of_windows_are_named_within_bounds() {
+        assert_eq!(saturation(&json!(1.6)), Ok(1.6));
+        assert!(saturation(&json!(0)).is_ok() && saturation(&json!(3)).is_ok());
+        for bad in [json!(-0.1), json!(3.1), json!("1"), json!(null), json!([1])] {
+            assert!(saturation(&bad).is_err(), "{bad}");
+        }
+        assert!(windows_page(&json!("transparency")).unwrap().starts_with("ms-settings:"));
+        for bad in [json!("ms-settings:privacy"), json!("https://example.com"), json!(null), json!(1)] {
+            assert!(windows_page(&bad).is_err(), "{bad}");
         }
     }
 

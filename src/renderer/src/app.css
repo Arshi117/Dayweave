@@ -74,6 +74,47 @@
   }
 }
 
+/* The sliders of 外观, once moved (P-14). --clear and --tone go from 0 to 1; at .5 this is the
+   look above. From the middle on, texts and marks get darker (in dark mode: lighter), so that
+   every text keeps 4.5 to 1 and every mark 3 to 1 on any desktop. */
+.tuned {
+  --near: min(1, 2 * var(--clear));
+  --far: max(0, 2 * var(--clear) - 1);
+  --go: calc(var(--far) * 100%);
+  --cover: calc(100% - 14% * var(--near) - 22% * var(--far));
+  --veil: color-mix(in srgb, #f5f7fb var(--cover), transparent);
+  --m: color-mix(in srgb, #292e37 var(--go), #434b5a);
+  --w: color-mix(in srgb, #59120c var(--go), #a32115);
+  --past: calc(24% - 4% * var(--far));
+}
+.tuned .school {
+  --k: color-mix(in srgb, #18377a var(--go), #2a62d8);
+}
+.tuned .own {
+  --k: color-mix(in srgb, #06433c var(--go), #0a776c);
+}
+.tuned .todo {
+  --k: color-mix(in srgb, #432d74 var(--go), #7550cc);
+}
+@media (prefers-color-scheme: dark) {
+  .tuned {
+    --cover: calc(100% - 16% * var(--near) - 10% * var(--far));
+    --veil: color-mix(in srgb, #161922 var(--cover), transparent);
+    --m: color-mix(in srgb, #dee0e6 var(--go), #c3c8d2);
+    --w: color-mix(in srgb, #ffd7d1 var(--go), #ffab9e);
+    --past: calc(24% - 12% * var(--far));
+  }
+  .tuned .school {
+    --k: color-mix(in srgb, #bbd6ff var(--go), #6ba6ff);
+  }
+  .tuned .own {
+    --k: color-mix(in srgb, #99e4d9 var(--go), #4fd0bd);
+  }
+  .tuned .todo {
+    --k: color-mix(in srgb, #daceff var(--go), #b9a0ff);
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -881,7 +922,7 @@ input.bad {
   letter-spacing: -0.2px;
 }
 .ev.past {
-  background: color-mix(in srgb, var(--k) 24%, transparent);
+  background: color-mix(in srgb, var(--k) var(--past, 24%), transparent);
   color: var(--t);
 }
 .ev.past b {
@@ -1310,6 +1351,91 @@ button.ev.own {
 }
 .srow > span:first-child {
   flex: 1;
+}
+.srow output {
+  min-width: 40px;
+  color: var(--m);
+  font-size: 12px;
+  text-align: right;
+}
+.srow input {
+  appearance: none;
+  display: block;
+  width: 168px;
+  height: 28px;
+  padding: 0;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+}
+.srow input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--t), var(--t)) 0 / calc(9px + (100% - 18px) * var(--v, 0)) 100% no-repeat,
+    color-mix(in srgb, var(--t) 28%, transparent);
+}
+.srow input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--t);
+}
+.srow input:disabled {
+  opacity: 0.4;
+}
+/* The mark under the middle of a slider. */
+.mid {
+  position: relative;
+  display: block;
+}
+.mid::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--m);
+}
+.gone > span:first-child {
+  color: var(--m);
+}
+.gone output {
+  visibility: hidden;
+}
+.gone .mid::after {
+  opacity: 0.4;
+}
+.undo {
+  display: flex;
+  justify-content: flex-end;
+  margin: 6px 18px 0;
+}
+.help {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 18px 0;
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: var(--track);
+}
+.help p {
+  flex: 1;
+}
+.help b {
+  display: block;
+  font-weight: 500;
+}
+.help span {
+  color: var(--m);
+}
+.tuned .help .pill {
+  background: color-mix(in srgb, var(--face) calc(100% - 60% * var(--far)), transparent);
 }
 .pages > div > .err {
   margin: 0 18px 6px;

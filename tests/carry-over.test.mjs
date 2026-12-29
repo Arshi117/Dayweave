@@ -14,6 +14,8 @@ test('everything the page keeps under a name of its own is carried over', () => 
     .filter(file => /\.tsx?$/.test(file) && !file.endsWith('carry-over.ts'))
     .map(file => readFileSync(new URL(file.replace(/\\/g, '/'), folder), 'utf8'))
   const names = new Set(texts.flatMap(text => text.match(/dayweave\.[a-z.-]+\.v\d+/g) ?? []))
+  // The Electron app never had these.
+  for (const newer of ['dayweave.glass.v1']) assert.ok(names.delete(newer) && !(newer in CARRIED))
   assert.deepEqual([...names].sort(), Object.keys(CARRIED).sort())
   assert.ok(!(CARRIED_KEY in CARRIED))
 })

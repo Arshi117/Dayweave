@@ -250,7 +250,7 @@ export async function launch(path) {
         await page.drawn()
       },
       async key(key) {
-        const codes = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, PageUp: 33, PageDown: 34, F2: 113 }
+        const codes = { Enter: 13, Escape: 27, Tab: 9, ' ': 32, PageUp: 33, PageDown: 34, End: 35, Home: 36, F2: 113 }
         const event = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: codes[key] }
         await call('Input.dispatchKeyEvent', { type: 'keyDown', ...event, text: key === 'Enter' ? '\r' : undefined })
         await call('Input.dispatchKeyEvent', { type: 'keyUp', ...event })

@@ -64,6 +64,8 @@ type Shell =
   | 'nudgePanel'
   | 'sizeWeek'
   | 'setLook'
+  | 'setGlass'
+  | 'openWindowsPage'
   | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'

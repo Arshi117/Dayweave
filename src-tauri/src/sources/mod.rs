@@ -195,7 +195,7 @@ fn keep_fresh(sources: &Weak<Sources>) {
         thread::sleep(Duration::from_secs(60));
     }
 }
-fn open(page: &Url) -> bool {
+pub fn open(page: &Url) -> bool {
     use windows::{
         core::{w, HSTRING, PCWSTR},
         Win32::{

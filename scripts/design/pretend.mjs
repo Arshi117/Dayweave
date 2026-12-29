@@ -71,6 +71,7 @@ export function pretend({ now, storage, sources, screen, dark }) {
     systemDark: dark,
     taskbarDark: dark,
     glass: true,
+    transparency: true,
     icon: { x: screen.width - 200 * scale, y: screen.height + bar / 2 }
   }
   checks.press = press => say('press', { press, icon: around.icon })
