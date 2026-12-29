@@ -33,7 +33,7 @@ Pictures, before and after, light and dark: [`docs/evidence/dw-039-after/`](../e
 | 8 | 通用 with 开机时启动; the rows about updates are drawn and compared, and not there in the real app (D-01) | `d483f94` |
 
 Row 15, the second press on 导入文件, came last: Rust opens Windows' file window itself, reads the chosen file and hands it to the
-page. That is A-22 in [ADR 0008](../architecture/0008-the-design-decides-the-technology.md), **proposed**.
+page. That is A-22 in [ADR 0008](../architecture/0008-the-design-decides-the-technology.md), approved on 2026-12-29.
 
 What the plan did not say:
 

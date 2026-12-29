@@ -210,7 +210,7 @@ src-tauri/src/shell/        window, places, motion; one interface
 src-tauri/src/shell/win/    glass, tray, taskbar text
 ```
 
-### A-22 · The file window is ours (proposed, DW-039)
+### A-22 · The file window is ours (DW-039; approved by the owner, 2026-12-29, "批准 A-22")
 
 - **Guarantee**: a second press on 导入文件 closes the file window that the first one opened (P-10).
 - **How**: Rust opens Windows' own file window (`src-tauri/src/sources/chooser.rs`), reads the one file that was chosen there, 20 MB
