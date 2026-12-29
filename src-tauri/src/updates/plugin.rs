@@ -52,6 +52,9 @@ impl<R: Runtime> Way for Plugin<R> {
             other => fault(other),
         })
     }
+    fn good(&self, offer: &Offer, file: &[u8]) -> bool {
+        self.update(offer).is_ok_and(|update| update.verify(file).is_ok())
+    }
     fn install(&self, offer: &Offer, file: &[u8], again: bool) -> Fault {
         let update = match self.update(offer) {
             Ok(update) => update.restart_after_install(again),

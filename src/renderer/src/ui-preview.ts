@@ -30,6 +30,7 @@ export function initializeUiPreview() {
   const quiet = () => () => {}
   let boot = false
   const news = new Set<(now: Updates) => void>()
+  let updates: Updates = { auto: true, now: 'unasked' }
   const pressed = new Set<(press: Press) => void>()
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
@@ -48,8 +49,10 @@ export function initializeUiPreview() {
     openWindowsPage() {},
     startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
     updates: async press => {
-      if (press) news.forEach(listener => listener({ auto: true, now: 'found', version: '0.4.0' }))
-      return { auto: true, now: 'unasked' }
+      if (press === 'on' || press === 'off') updates = { ...updates, auto: press === 'on' }
+      else if (press) updates = { ...updates, now: 'found', version: '0.4.0' }
+      if (press) news.forEach(listener => listener(updates))
+      return updates
     },
     onUpdates(listener) {
       news.add(listener)

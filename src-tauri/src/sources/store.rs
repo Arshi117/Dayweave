@@ -114,10 +114,21 @@ impl Store {
         }
     }
     pub fn write(&self, file: &str, value: &impl Serialize) -> Result<(), Fault> {
+        self.put(file, &serde_json::to_vec(value).map_err(|_| Fault::Storage)?)
+    }
+    /// The same for what is not JSON.
+    pub fn put(&self, file: &str, body: &[u8]) -> Result<(), Fault> {
         let (to, draft) = (self.folder.join(file), self.folder.join(format!("{file}.tmp")));
-        let body = serde_json::to_vec(value).map_err(|_| Fault::Storage)?;
-        fs::create_dir_all(&self.folder).and_then(|()| fs::write(&draft, body)).map_err(|_| Fault::Storage)?;
+        let folder = to.parent().unwrap_or(&self.folder);
+        fs::create_dir_all(folder).and_then(|()| fs::write(&draft, body)).map_err(|_| Fault::Storage)?;
         fs::rename(draft, to).map_err(|_| Fault::Storage)
+    }
+    pub fn bytes(&self, file: &str) -> Option<Vec<u8>> {
+        fs::read(self.folder.join(file)).ok()
+    }
+    /// For what holds nothing secret; else `clear`.
+    pub fn remove(&self, file: &str) -> std::io::Result<()> {
+        fs::remove_file(self.folder.join(file))
     }
     /// Nothing of it is left to read, even where the file itself cannot be deleted.
     pub fn clear(&self, file: &str) -> Result<(), Fault> {

@@ -1,10 +1,10 @@
 use super::{plugin::Plugin, *};
+use crate::sources::{Folder, WindowsVault};
 use serde_json::json;
 use std::{
     io::{Read, Write},
     net::TcpListener,
     sync::mpsc::{channel, Receiver, Sender},
-    time::Duration,
 };
 use tauri::{
     test::{mock_builder, mock_context, noop_assets, MockRuntime},
@@ -141,42 +141,84 @@ fn a_file_that_does_not_come_is_not_a_refused_one() {
     }
 }
 
-// ---- what the page is told ----
+#[test]
+fn a_kept_file_is_checked_again_before_it_is_used() {
+    let app = app("http://127.0.0.1:1", &signed("key"));
+    let way = Plugin::new(app.handle()).unwrap();
+    let good = |version, file, signature: &str| way.good(&offer(version, "http://127.0.0.1:1", &signed(signature)), file);
+    assert!(good("1.1.0", NEW, "new"));
+    assert!(!good("1.1.0", OLD, "new"), "changed on the disk");
+    assert!(!good("1.2.0", NEW, "new"), "another version");
+    assert!(!good("0.9.0", OLD, "old"), "older than the app");
+}
+
+// ---- what is done, and what the page is told ----
 type Looked = Result<Option<Offer>, Fault>;
-/// Answers when the test says so, and writes down what it was asked for. It never ends the app.
-struct Slow {
-    looks: Mutex<Receiver<Looked>>,
-    loads: Mutex<Receiver<Result<Vec<u8>, Fault>>>,
+type Loaded = Result<Vec<u8>, Fault>;
+/// Writes down what it was asked for. It waits for its answers where the test wants that, and never ends the app.
+struct Fake {
+    answers: Mutex<Answers>,
     done: Arc<Mutex<Vec<String>>>,
 }
-impl Way for Slow {
-    fn look(&self) -> Looked {
-        self.looks.lock().unwrap().recv().unwrap()
+enum Answers {
+    Slow(Receiver<Looked>, Receiver<Loaded>),
+    Same(Looked, Loaded),
+}
+impl Fake {
+    fn did(&self, what: String) {
+        self.done.lock().unwrap().push(what);
     }
-    fn load(&self, offer: &Offer, step: &mut dyn FnMut(u8)) -> Result<Vec<u8>, Fault> {
-        self.done.lock().unwrap().push(format!("load {}", offer.version));
+}
+impl Way for Fake {
+    fn look(&self) -> Looked {
+        self.did("look".into());
+        match &*self.answers.lock().unwrap() {
+            Answers::Slow(looks, _) => looks.recv().unwrap(),
+            Answers::Same(looked, _) => looked.clone(),
+        }
+    }
+    fn load(&self, offer: &Offer, step: &mut dyn FnMut(u8)) -> Loaded {
+        self.did(format!("load {}", offer.version));
         [0, 40, 40, 100].into_iter().for_each(step);
-        self.loads.lock().unwrap().recv().unwrap()
+        match &*self.answers.lock().unwrap() {
+            Answers::Slow(_, loads) => loads.recv().unwrap(),
+            Answers::Same(_, loaded) => loaded.clone(),
+        }
+    }
+    /// The app is 1.0.0 here, and a damaged file is an empty one.
+    fn good(&self, offer: &Offer, file: &[u8]) -> bool {
+        offer.version != "1.0.0" && !file.is_empty()
     }
     fn install(&self, offer: &Offer, file: &[u8], again: bool) -> Fault {
-        self.done.lock().unwrap().push(format!("install {} {file:?} {again}", offer.version));
+        self.did(format!("install {} {file:?} {}", offer.version, if again { "and open" } else { "and stay closed" }));
         Fault::Refused
     }
 }
 struct Made {
     updates: Arc<Updates>,
-    look: Sender<Looked>,
-    load: Sender<Result<Vec<u8>, Fault>>,
     heard: Receiver<Shown>,
     done: Arc<Mutex<Vec<String>>>,
+    clock: Arc<Mutex<i64>>,
 }
+const START: i64 = 1_800_000_000_000;
+const HOUR: i64 = 60 * MINUTE;
 impl Made {
-    fn new() -> Made {
-        let ((look, looks), (load, loads), (told, heard)) = (channel(), channel(), channel());
-        let done = Arc::default();
-        let (told, way) = (Mutex::new(told), Slow { looks: looks.into(), loads: loads.into(), done: Arc::clone(&done) });
-        let updates = Updates::new(way, move |shown| told.lock().unwrap().send(shown).unwrap());
-        Made { updates, look, load, heard, done }
+    /// The app started with what is in the folder.
+    fn new(folder: &Folder, answers: Answers) -> Made {
+        let (told, heard) = channel();
+        let told = Mutex::new(told);
+        let (done, clock) = (Arc::<Mutex<Vec<String>>>::default(), Arc::new(Mutex::new(START)));
+        let way = Fake { answers: answers.into(), done: done.clone() };
+        let store = Store::new(folder.0.clone(), Box::new(WindowsVault));
+        let time = clock.clone();
+        let updates = Updates::new(way, store, move || *time.lock().unwrap(), move |shown| {
+            let _ = told.lock().unwrap().send(shown);
+        });
+        Made { updates, heard, done, clock }
+    }
+    fn slow(folder: &Folder) -> (Made, Sender<Looked>, Sender<Loaded>) {
+        let ((look, looks), (load, loads)) = (channel(), channel());
+        (Made::new(folder, Answers::Slow(looks, loads)), look, load)
     }
     fn next(&self) -> Value {
         serde_json::to_value(self.heard.recv_timeout(Duration::from_secs(5)).unwrap()).unwrap()
@@ -184,56 +226,237 @@ impl Made {
     fn done(&self) -> Vec<String> {
         std::mem::take(&mut self.done.lock().unwrap())
     }
+    /// The app stays open for so long.
+    fn pass(&self, time: i64) {
+        for _ in 0..time / (2 * MINUTE) {
+            *self.clock.lock().unwrap() += 2 * MINUTE;
+            self.updates.tick();
+        }
+    }
+    fn waits(&self, what: impl Fn() -> bool) {
+        for _ in 0..500 {
+            if what() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("it did not come");
+    }
 }
+fn newer() -> Looked {
+    Ok(Some(offer("1.1.0", "", "")))
+}
+const LOADED: [&str; 2] = ["look", "load 1.1.0"];
+
 #[test]
 fn an_update_shows_how_far_it_is_and_opens_the_app_again() {
-    let made = Made::new();
-    made.updates.press(Press::Install);
+    let folder = Folder::new();
+    let (made, look, load) = Made::slow(&folder);
+    made.updates.press(Press::Install).unwrap();
     assert!(made.heard.try_recv().is_err(), "nothing was found yet");
-    made.look.send(Ok(Some(offer("1.1.0", "", "")))).unwrap();
-    made.updates.press(Press::Look);
+    look.send(newer()).unwrap();
+    made.updates.press(Press::Look).unwrap();
     assert_eq!((made.next()["now"].take(), made.next()["now"].take()), ("asking".into(), "found".into()));
+    assert_eq!(made.done(), ["look"]);
     for (loaded, now, done) in [
         (Err(Fault::Unreached), "failed", vec!["load 1.1.0"]),
         (Err(Fault::Refused), "refused", vec!["load 1.1.0"]),
-        (Ok(vec![7]), "refused", vec!["load 1.1.0", "install 1.1.0 [7] true"]),
+        (Ok(vec![7]), "refused", vec!["load 1.1.0", "install 1.1.0 [7] and open"]),
     ] {
-        made.updates.press(Press::Install);
-        made.updates.press(Press::Install);
-        made.updates.press(Press::Look);
+        for press in [Press::Install, Press::Install, Press::Look] {
+            made.updates.press(press).unwrap();
+        }
         for percent in [0, 40, 100] {
             assert_eq!(made.next(), json!({ "auto": true, "now": "loading", "percent": percent }));
         }
-        made.load.send(loaded).unwrap();
+        load.send(loaded).unwrap();
         assert_eq!(made.next()["now"], now);
         assert_eq!(made.done(), done);
         // 重试.
-        made.look.send(Ok(Some(offer("1.1.0", "", "")))).unwrap();
-        made.updates.press(Press::Look);
+        look.send(newer()).unwrap();
+        made.updates.press(Press::Look).unwrap();
         assert_eq!((made.next()["now"].take(), made.next()["version"].take()), ("asking".into(), "1.1.0".into()));
+        made.done();
     }
 }
 #[test]
 fn a_press_shows_that_it_looks_then_what_it_found_and_a_second_one_waits() {
-    let Made { updates, look: answer, heard, .. } = Made::new();
-    let next = || heard.recv_timeout(Duration::from_secs(5)).unwrap();
-    assert_eq!(serde_json::to_value(updates.shown()).unwrap(), json!({ "auto": true, "now": "unasked" }));
-    let offer = offer("1.1.0", "", "");
-    for (said, now) in [(Err(Fault::Unreached), "failed"), (Ok(None), "newest"), (Ok(Some(offer)), "found")] {
-        updates.press(Press::Look);
-        updates.press(Press::Look);
-        assert_eq!(next().now, Now::Asking);
+    let folder = Folder::new();
+    let (made, answer, _load) = Made::slow(&folder);
+    assert_eq!(serde_json::to_value(made.updates.shown()).unwrap(), json!({ "auto": true, "now": "unasked" }));
+    for (said, now) in [(Err(Fault::Unreached), "failed"), (Ok(None), "newest"), (newer(), "found")] {
+        made.updates.press(Press::Look).unwrap();
+        made.updates.press(Press::Look).unwrap();
+        assert_eq!(made.next()["now"], "asking");
         answer.send(said).unwrap();
-        assert_eq!(serde_json::to_value(next()).unwrap()["now"], now);
+        assert_eq!(made.next()["now"], now);
     }
-    assert_eq!(updates.shown().version.as_deref(), Some("1.1.0"));
-    assert!(heard.try_recv().is_err(), "the second presses did nothing");
+    assert_eq!(made.updates.shown().version.as_deref(), Some("1.1.0"));
+    assert!(made.heard.try_recv().is_err(), "the second presses did nothing");
+}
+#[test]
+fn in_thirty_days_github_answers_thirty_times_at_most() {
+    let folder = Folder::new();
+    for answer in [Ok(None), Err(Fault::Answer)] {
+        let made = Made::new(&folder, Answers::Same(answer, Err(Fault::Answer)));
+        *made.clock.lock().unwrap() += 24 * HOUR;
+        made.pass(30 * 24 * HOUR);
+        let looks = made.done().len();
+        assert!((29..=30).contains(&looks), "{looks}");
+        let _ = std::fs::remove_file(folder.0.join(SAVED));
+    }
+}
+#[test]
+fn a_new_start_is_no_reason_to_ask_again() {
+    let folder = Folder::new();
+    for looks in [1, 0, 0] {
+        let made = Made::new(&folder, Answers::Same(Ok(None), Err(Fault::Answer)));
+        made.updates.start();
+        made.pass(HOUR);
+        assert_eq!(made.done().len(), looks);
+    }
+}
+#[test]
+fn a_wrong_clock_does_not_stop_it_for_years() {
+    let folder = Folder::new();
+    std::fs::write(folder.0.join(SAVED), json!({ "auto": true, "looked": START * 2 }).to_string()).unwrap();
+    let made = Made::new(&folder, Answers::Same(Ok(None), Err(Fault::Answer)));
+    made.pass(HOUR);
+    assert_eq!(made.done(), ["look"]);
+}
+#[test]
+fn switched_off_it_does_nothing_by_itself_and_stays_off() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.pass(HOUR);
+    assert_eq!(made.done(), LOADED);
+    made.updates.press(Press::Auto(false)).unwrap();
+    made.pass(30 * 24 * HOUR);
+    made.updates.leave();
+    assert_eq!(made.done(), [""; 0], "what waits is not installed either");
+    // The next start.
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.updates.start();
+    made.pass(48 * HOUR);
+    made.updates.leave();
+    assert_eq!(made.done(), [""; 0]);
+    let shown = serde_json::to_value(made.updates.shown()).unwrap();
+    assert_eq!(shown, json!({ "auto": false, "now": "found", "version": "1.1.0" }));
+    // 更新 still works, and needs no network for it.
+    made.updates.press(Press::Install).unwrap();
+    made.waits(|| made.updates.shown().now == Now::Refused);
+    assert_eq!(made.done(), ["install 1.1.0 [7] and open"]);
+}
+#[test]
+fn a_choice_that_cannot_be_kept_is_not_shown_as_made() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(Ok(None), Err(Fault::Answer)));
+    std::fs::create_dir(folder.0.join(SAVED)).unwrap();
+    assert!(made.updates.press(Press::Auto(false)).is_err());
+    assert!(made.updates.shown().auto);
+}
+#[test]
+fn what_was_loaded_quietly_is_installed_when_the_app_is_left_and_only_once() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.updates.leave();
+    assert_eq!(made.done(), [""; 0], "nothing waits yet");
+    made.pass(HOUR);
+    assert_eq!(made.done(), LOADED);
+    assert_eq!(made.updates.shown().now, Now::Found, "the button is there, and no percent was");
+    made.updates.leave();
+    assert_eq!(made.done(), ["install 1.1.0 [7] and stay closed"]);
+    // It did not work: the old version starts, and it does not go round for ever.
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.updates.start();
+    made.pass(48 * HOUR);
+    made.updates.leave();
+    assert!(made.done().iter().all(|done| done == "look"));
+    assert_eq!(made.updates.shown().now, Now::Found);
+}
+#[test]
+fn after_a_shutdown_it_is_installed_at_the_next_start_which_opens_the_app() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.pass(HOUR);
+    let made = Made::new(&folder, Answers::Same(newer(), Ok(vec![7])));
+    made.updates.start();
+    assert_eq!(made.done(), ["install 1.1.0 [7] and open"]);
+}
+#[test]
+fn a_file_that_is_no_longer_good_is_thrown_away_and_not_started() {
+    let folder = Folder::new();
+    for (version, file) in [("1.0.0", &[7][..]), ("1.1.0", &[][..])] {
+        let store = Store::new(folder.0.clone(), Box::new(WindowsVault));
+        store.put(FILE, file).unwrap();
+        store.write(KEPT, &offer(version, "", "")).unwrap();
+        let made = Made::new(&folder, Answers::Same(Ok(None), Err(Fault::Answer)));
+        made.updates.start();
+        made.updates.leave();
+        assert_eq!((made.done(), made.updates.shown().now), (vec![], Now::Unasked));
+        assert!(!folder.0.join(FILE).exists() && !folder.0.join(KEPT).exists());
+    }
+}
+#[test]
+fn a_version_that_was_taken_back_is_not_installed() {
+    let folder = Folder::new();
+    let (made, look, load) = Made::slow(&folder);
+    (look.send(newer()).unwrap(), load.send(Ok(vec![7])).unwrap());
+    made.pass(HOUR);
+    look.send(Ok(None)).unwrap();
+    made.pass(24 * HOUR);
+    made.done();
+    made.updates.leave();
+    assert_eq!((made.done(), made.updates.shown().now), (vec![], Now::Newest));
+}
+#[test]
+fn what_goes_wrong_quietly_is_not_shown_and_is_tried_again_after_an_hour() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(Err(Fault::Unreached), Err(Fault::Unreached)));
+    made.pass(5 * HOUR);
+    assert_eq!(made.done().len(), 5);
+    assert!(made.heard.try_recv().is_err());
+    // The file does not come: the list is not asked for again.
+    let made = Made::new(&folder, Answers::Same(newer(), Err(Fault::Unreached)));
+    made.pass(3 * HOUR);
+    assert_eq!(made.done(), ["look", "load 1.1.0", "load 1.1.0", "load 1.1.0"]);
+    assert_eq!(made.updates.shown().now, Now::Found);
+}
+#[test]
+fn a_refused_file_is_not_loaded_again_the_same_day() {
+    let folder = Folder::new();
+    let made = Made::new(&folder, Answers::Same(newer(), Err(Fault::Refused)));
+    made.pass(20 * HOUR);
+    made.updates.leave();
+    assert_eq!(made.done(), LOADED);
+}
+#[test]
+fn a_press_while_it_loads_quietly_shows_that_and_installs() {
+    let folder = Folder::new();
+    let (made, look, load) = Made::slow(&folder);
+    look.send(newer()).unwrap();
+    made.updates.tick();
+    assert_eq!(made.next()["now"], "found");
+    let own = made.updates.clone();
+    let quiet = thread::spawn(move || own.tick());
+    made.waits(|| made.done.lock().unwrap().len() == 2);
+    made.updates.press(Press::Install).unwrap();
+    assert_eq!(made.next()["now"], "loading");
+    load.send(Ok(vec![7])).unwrap();
+    quiet.join().unwrap();
+    assert_eq!(made.done(), ["look", "load 1.1.0", "install 1.1.0 [7] and open"]);
 }
 #[test]
 fn the_page_can_only_press() {
-    assert_eq!(Press::read(&json!("look")), Some(Press::Look));
-    assert_eq!(Press::read(&json!("install")), Some(Press::Install));
-    for bad in [json!(null), json!("https://example.com"), json!(1), json!({ "look": true })] {
+    for (word, press) in [
+        ("look", Press::Look),
+        ("install", Press::Install),
+        ("on", Press::Auto(true)),
+        ("off", Press::Auto(false)),
+    ] {
+        assert_eq!(Press::read(&json!(word)), Some(press));
+    }
+    for bad in [json!(null), json!("https://example.com"), json!(1), json!(true), json!({ "look": true })] {
         assert_eq!(Press::read(&bad), None, "{bad}");
     }
 }

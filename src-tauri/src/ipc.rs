@@ -280,7 +280,7 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             // Nothing in a copy that cannot update itself.
             let Some(updates) = window.try_state::<Arc<Updates>>() else { return Ok(Value::Null) };
             if !value.is_null() {
-                updates.press(Press::read(&value).ok_or("not a valid message")?);
+                updates.press(Press::read(&value).ok_or("not a valid message")?)?;
             }
             return serde_json::to_value(updates.shown()).map_err(|error| error.to_string());
         }

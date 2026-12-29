@@ -44,8 +44,8 @@ export interface Updates {
   version?: string
   percent?: number
 }
-/** What can be pressed there: 检查更新 and 重试; 更新. */
-export type UpdatePress = 'look' | 'install'
+/** What can be pressed there: 检查更新 and 重试; 更新; 自动更新. */
+export type UpdatePress = 'look' | 'install' | 'on' | 'off'
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */

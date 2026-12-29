@@ -296,7 +296,7 @@ export function GeneralPage({
           在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave
         </Help>
       )}
-      {updates && <Switch name="自动更新" on={updates.auto} onSet={() => {}} />}
+      {updates && <Switch name="自动更新" on={updates.auto} onSet={on => onUpdate(on ? 'on' : 'off')} />}
       <div className="srow">
         <span>版本 {version}</span>
         {says && (

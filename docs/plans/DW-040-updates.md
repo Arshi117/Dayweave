@@ -91,7 +91,8 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 2 · 更新
 
-1. **Status**: built 2026-12-29; the trial waits for the owner's word. The file is kept on the disk from slice 3 on, which needs it;
+1. **Status**: built 2026-12-29. In the trial 更新 made 0.4.1 of 0.4.0 and opened it, and the installed Dayweave stayed as it was.
+   That the data stays is still to be seen: the trial's storage held no event. The file is kept on the disk from slice 3 on, which needs it;
    更新 installs what it has just loaded.
 2. **Waits for**: 1; D-02, D-05; the owner's word before the trial runs, as it runs installers and shows windows.
 3. **Files**: `src-tauri/src/updates/`, `sources/store.rs` (writes a file that is not JSON, in the same way: first `.tmp`),
@@ -107,7 +108,7 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 3 · 自动更新
 
-1. **Status**: not started.
+1. **Status**: built 2026-12-29; the trial is still to come.
 2. **Waits for**: 2; A-26.
 3. **Files**: `src-tauri/src/updates/`, `shell/win/tray.rs` (退出), `main.rs` (the next start), `src/ipc.rs`, `src/shared/shell-ipc.ts`,
    `src/tauri/{rust,shell}.ts`, `ui/Settings.tsx`.
@@ -176,6 +177,7 @@ A trial fails, a decision has to change, and when every criterion is met, for th
 
 ## Found on the way
 
+- The updater leaves a folder with the installer in `%TEMP%` after every update; Windows clears it away in its own time.
 - The installer closes the program at its own path, not every program of that name, so a trial cannot end the real Dayweave.
 - A trial stays out of the registry, so 开机时启动 cannot be on in it. That an update leaves the line under `Run` alone is to be seen
   with `check-installer.mjs` on a Windows that can be thrown away.
