@@ -36,7 +36,10 @@ export interface WeekSheet {
   page: HourPage
   popup: Popup | null
 }
-export type Sheet = WeekSheet | { kind: 'sources' } | { kind: 'hint' }
+/** The pages of 设置, in their order: 日历, 外观, 通用. */
+export const SETTINGS_PAGES = ['calendars', 'look', 'general'] as const
+export type SettingsPage = (typeof SETTINGS_PAGES)[number]
+export type Sheet = WeekSheet | { kind: 'settings'; page: SettingsPage }
 export type Screen = { kind: 'closed' } | { kind: 'open'; opener: Opener; page: 'now' | 'done'; sheet: Sheet | null }
 
 /** Where the week opens: the day it is, and the page of hours to show. */
@@ -46,13 +49,14 @@ export interface WeekStart {
 }
 export type ScreenAction =
   | { type: 'press'; opener: Opener }
-  | { type: 'open'; hint?: boolean }
+  | { type: 'open' }
   | { type: 'close' }
   | { type: 'escape' }
-  | { type: 'show-week'; start: WeekStart }
   | { type: 'toggle-week'; start: WeekStart }
-  | { type: 'show-sources' }
-  | { type: 'toggle-sources' }
+  /** 设置 opens at 日历, however it was left. */
+  | { type: 'show-settings' }
+  | { type: 'toggle-settings' }
+  | { type: 'settings-page'; page: SettingsPage }
   | { type: 'close-sheet' }
   | { type: 'words-off' }
   | { type: 'page'; page: 'now' | 'done' }
@@ -70,6 +74,7 @@ export const DELETE_DELAY_MS = 350
 
 const opened = (screen: Screen, opener: Opener = 'icon') =>
   screen.kind === 'open' ? screen : { kind: 'open' as const, opener, page: 'now' as const, sheet: null }
+const SETTINGS: Sheet = { kind: 'settings', page: 'calendars' }
 const newWeek = (start: WeekStart): WeekSheet => ({
   kind: 'week',
   monday: mondayOf(start.today),
@@ -89,10 +94,8 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
   switch (action.type) {
     case 'press':
       return screen.kind === 'open' ? CLOSED : opened(screen, action.opener)
-    case 'open': {
-      const next = opened(screen)
-      return action.hint && !next.sheet ? { ...next, sheet: { kind: 'hint' } } : next
-    }
+    case 'open':
+      return opened(screen)
     case 'close':
       return CLOSED
     case 'escape':
@@ -100,18 +103,20 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
       if (week?.popup) return inWeek({ popup: null })
       if (screen.page === 'done') return { ...screen, page: 'now' }
       return screen.sheet ? { ...screen, sheet: null } : CLOSED
-    case 'show-week':
-      return week ? screen : { ...opened(screen), sheet: newWeek(action.start) }
     case 'toggle-week':
       return week && screen.kind === 'open'
         ? { ...screen, sheet: null }
         : { ...opened(screen), sheet: newWeek(action.start) }
-    case 'show-sources':
-      return { ...opened(screen), sheet: { kind: 'sources' } }
-    case 'toggle-sources':
-      return screen.kind === 'open' && screen.sheet?.kind === 'sources'
+    case 'show-settings':
+      return { ...opened(screen), sheet: SETTINGS }
+    case 'toggle-settings':
+      return screen.kind === 'open' && screen.sheet?.kind === 'settings'
         ? { ...screen, sheet: null }
-        : { ...opened(screen), sheet: { kind: 'sources' } }
+        : { ...opened(screen), sheet: SETTINGS }
+    case 'settings-page':
+      return screen.kind === 'open' && screen.sheet?.kind === 'settings'
+        ? { ...screen, sheet: { ...screen.sheet, page: action.page } }
+        : screen
     case 'close-sheet':
       return screen.kind === 'open' ? { ...screen, sheet: null } : screen
     case 'words-off':

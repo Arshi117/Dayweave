@@ -319,6 +319,12 @@ pub fn text(Text { list, place }: Text) {
 pub fn look(window: &WebviewWindow, theme: Option<Theme>) {
     let _ = window.set_theme(theme);
 }
+/// The first start. Never for a profile of the checks: Windows keeps this for all programs.
+pub fn show_icon() {
+    if crate::named("DAYWEAVE_PROFILE").is_none() {
+        win::outside::ask();
+    }
+}
 pub fn quit_menu(window: &WebviewWindow) {
     // Not under `with`: Windows runs the menu before it returns.
     if let Some(menu) = with(|shell| shell.tray.menu()) {

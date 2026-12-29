@@ -22,9 +22,7 @@ export interface PanelProps {
   finished: Finished[]
   /** `first`: nothing connected and nothing made; `reading`: the first answer is not there yet. */
   empty: 'no' | 'first' | 'reading' | 'nothing'
-  sheet: 'week' | 'sources' | 'hint' | null
-  words: boolean
-  dark: boolean
+  sheet: 'week' | 'settings' | null
   problem: boolean
   busy: boolean
   /** The task whose completion could not be stored. */
@@ -34,9 +32,7 @@ export interface PanelProps {
   maxHeight: number
   onSize: (height: number) => void
   onWeek: () => void
-  onSources: () => void
-  onWords: () => void
-  onLook: () => void
+  onSettings: () => void
   onTuck: () => void
   onPage: (page: 'now' | 'done') => void
   onNew: () => void
@@ -399,7 +395,7 @@ export function Panel(props: PanelProps) {
         {top}
         {!top.length && props.empty === 'first' && (
           <div className="list first">
-            <button type="button" className="row" onClick={props.onSources}>
+            <button type="button" className="row" onClick={props.onSettings}>
               <Mark colour="school">{G.link}</Mark>
               <b>连接日历</b>
               <Go />
@@ -427,19 +423,13 @@ export function Panel(props: PanelProps) {
             {G.cal}
           </Ctl>
           <Ctl
-            name={props.problem ? '日历设置，有日历没更新' : props.busy ? '日历设置，正在读取' : '日历设置'}
-            aria-pressed={props.sheet === 'sources'}
+            name={props.problem ? '设置，有日历没更新' : props.busy ? '设置，正在读取' : '设置'}
+            aria-pressed={props.sheet === 'settings'}
             data-dot={props.problem ? '' : undefined}
             data-busy={turning ? '' : undefined}
-            onClick={props.onSources}
+            onClick={props.onSettings}
           >
             {G.set}
-          </Ctl>
-          <Ctl name="显示文字" aria-pressed={props.words} onClick={props.onWords}>
-            {G.words}
-          </Ctl>
-          <Ctl name="浅色和深色" onClick={props.onLook}>
-            {props.dark ? G.moon : G.sun}
           </Ctl>
         </div>
       </>

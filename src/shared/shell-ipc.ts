@@ -13,6 +13,7 @@ export const ShellAsk = {
   text: 'shell:text',
   look: 'shell:look',
   keep: 'shell:keep',
+  showIcon: 'shell:show-icon',
   quitMenu: 'shell:quit-menu'
 } as const
 

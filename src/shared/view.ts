@@ -26,7 +26,7 @@ export interface Status extends IconState {
 }
 export type Look = 'system' | 'light' | 'dark'
 /** App → page: what the user did outside the page. */
-export type Press = 'icon' | 'icon-twice' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
+export type Press = 'icon' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */
@@ -41,6 +41,6 @@ export interface Surroundings {
 
 export const isLook = (value: unknown): value is Look => value === 'system' || value === 'light' || value === 'dark'
 
-/** The look button: the other look, and back to following the system when that is the same (P-05). */
-export const otherLook = (dark: boolean, systemDark: boolean): Look =>
-  !dark === systemDark ? 'system' : dark ? 'light' : 'dark'
+/** 主题: the look that was picked. The one Windows has itself goes back to following Windows (P-05). */
+export const pickedLook = (dark: boolean, systemDark: boolean): Look =>
+  dark === systemDark ? 'system' : dark ? 'dark' : 'light'

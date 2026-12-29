@@ -52,6 +52,8 @@ interface Asks {
   look: { value: Look; answer: null }
   /** `panel-window.v1.json`, as src/shared/panel-place.ts writes and reads it. */
   keep: { value: unknown; answer: null }
+  /** The first start: the icon goes to the taskbar, out of ^. */
+  showIcon: { value: null; answer: null }
   quitMenu: { value: null; answer: null }
 }
 interface Events {

@@ -248,6 +248,10 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             _ => return Err("not a valid message".into()),
         },
         ask::KEEP => store.write(KEPT, &Kept::read(value)?).map_err(|_| "not saved")?,
+        ask::SHOW_ICON => {
+            nothing(value)?;
+            shell::show_icon()
+        }
         ask::QUIT_MENU => {
             nothing(value)?;
             shell::quit_menu(&window)

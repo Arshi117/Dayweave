@@ -23,9 +23,9 @@ import { Ctl, G, Hands, Mark } from './glyphs'
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
 const MAX_SOURCES = 10
-/** More than this many sources or calendars are folded: the first ones, and how many there are besides. */
-const FOLDED = 5
-const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= FOLDED ? all : all.slice(0, FOLDED - 1))
+/** More sources than this scroll in a list of their own; more calendars of an account are folded. */
+const MANY = 5
+const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= MANY ? all : all.slice(0, MANY - 1))
 const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
 const FAILED = '没有完成，请再试一次'
 
@@ -57,7 +57,8 @@ export function SourcesSheet({
   planner,
   now,
   trouble,
-  most
+  most,
+  frame
 }: {
   sources: Sources
   planner: Pick<Planner, 'names' | 'hidden' | 'rename' | 'show'>
@@ -66,6 +67,8 @@ export function SourcesSheet({
   trouble: string
   /** The largest this sheet can be here. */
   most: { width: number; height: number }
+  /** 设置 around this page of it. The timetable stands there alone. */
+  frame: (calendars: ReactNode) => ReactNode
 }) {
   const { google, microsoft, feed, ticktick, links } = sources
   const [address, setAddress] = useState('')
@@ -82,8 +85,11 @@ export function SourcesSheet({
   const [order, setOrder] = useState(() => sourceOrderFromStorage(readStored<unknown>(SOURCE_ORDER_KEY, [])))
   /** A link that was just added stays on top, where it was read, as long as this sheet is open. */
   const [newest, setNewest] = useState('')
-  /** Lists shown to their end: `sources`, or the id of an account. */
+  /** Accounts whose calendars are all on show. */
   const [unfolded, setUnfolded] = useState<string[]>([])
+  /** The list is at its end: nothing fades out below. */
+  const [atEnd, setAtEnd] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const replacing = useRef<string | undefined>(undefined)
   const request = useRef(0)
@@ -111,6 +117,7 @@ export function SourcesSheet({
   )
   useEffect(() => {
     if (!lit) return
+    list.current?.querySelector(`[data-source="${lit}"]`)?.scrollIntoView({ block: 'nearest' })
     const timer = setTimeout(() => setLit(''), 1600)
     return () => clearTimeout(timer)
   }, [lit])
@@ -392,7 +399,7 @@ export function SourcesSheet({
       <div className={'con' + (lit === id ? ' lit fresh' : '')} key={id} data-source={id} onKeyDown={keys}>
         <div className="conh">
           <Mark colour={off ? '' : kind === 'microsoft' ? 'todo' : 'school'}>
-            {kind === 'google' ? G.web : kind === 'microsoft' ? G.check : kind === 'file' ? G.file : G.cal}
+            {row.google && kind !== 'file' ? G.web : kind === 'microsoft' ? G.check : kind === 'file' ? G.file : G.cal}
           </Mark>
           {renaming?.id === id ? (
             <>
@@ -591,12 +598,12 @@ export function SourcesSheet({
     </div>
   )
 
-  const wayRow = (way: Way, glyph: ReactNode, name: string, tip: string, start: () => void) => (
+  const wayRow = (way: 'google' | 'microsoft', glyph: ReactNode, name: string, tip: string, start: () => void) => (
     <div key={way}>
       {waiting === way ? (
         <div className="row" role="status">
           <Mark colour="">{glyph}</Mark>
-          <b>{way === 'file' ? '正在读取' : '请在浏览器里登录'}</b>
+          <b>请在浏览器里登录</b>
           <Ctl name="取消" onClick={stopWaiting}>
             {G.x}
           </Ctl>
@@ -617,23 +624,157 @@ export function SourcesSheet({
   const look = doing.kind === 'look' && !doing.replaceId ? doing : null
   const examples = look?.preview.examples.slice(0, 3) ?? [],
     more = look && look.preview.eventCount + (look.weeks ? 0 : look.preview.taskCount) - examples.length
-  // One that needs something is never folded away.
-  const near = folded(rows, unfolded.includes('sources')),
-    shown = rows.filter(row => near.includes(row) || row.id === lit || row.reconnect || (row.error && !offline))
-  const sheet = (
-    <section
-      className={'week conn' + (rows.length ? '' : ' solo')}
-      aria-label="日历设置"
-      tabIndex={-1}
-      style={{ maxWidth: most.width, maxHeight: most.height }}
-    >
+  const right = (
+    <>
+      {look ? (
+        <>
+          <h5>{look.preview.name}</h5>
+          <p>
+            {look.weeks ? (
+              <>
+                <b>{look.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
+              </>
+            ) : (
+              <>
+                <b>{look.preview.eventCount}</b> 项日程，
+              </>
+            )}
+            <b>{look.preview.taskCount}</b> 条待办
+          </p>
+          <div className="list">
+            {examples.map(event => (
+              <div className="row" key={event.id}>
+                <Mark colour="school">
+                  <Hands minute={minuteOf(event.start)} />
+                </Mark>
+                <b>
+                  {event.title}
+                  <small className="under">
+                    {monthDay(dayKey(event.start))} {event.allDay ? '全天' : clockAt(event.start)}
+                  </small>
+                </b>
+              </div>
+            ))}
+            {more! > 0 && (
+              <p className="rest">
+                还有 {more} {look.weeks ? '节' : '项'}
+              </p>
+            )}
+          </div>
+          {look.preview.warnings.map(warning => (
+            <p key={warning}>{warning}</p>
+          ))}
+          <div className="acts4">
+            {pdf && (
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  void api?.cancelCalendarFile()
+                  setDoing({ kind: 'idle' })
+                }}
+              >
+                回去改
+              </button>
+            )}
+            <span />
+            <Ctl name="取消" onClick={leaveFile}>
+              {G.x}
+            </Ctl>
+            <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
+              导入
+            </button>
+          </div>
+        </>
+      ) : rows.length >= MAX_SOURCES ? (
+        <>
+          <h5>添加</h5>
+          <p>最多 {MAX_SOURCES} 个，先移除不用的</p>
+        </>
+      ) : (
+        <>
+          <h5>添加</h5>
+          <form
+            className={'paste' + (bad ? ' bad' : '')}
+            onSubmit={event => {
+              event.preventDefault()
+              void addLink()
+            }}
+          >
+            {/* Shown as dots: the link opens the calendar to anyone who has it. */}
+            <input
+              type={address ? 'password' : 'text'}
+              value={address}
+              placeholder="粘贴日历链接"
+              aria-label="日历链接"
+              aria-invalid={bad !== '' || undefined}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={doing.kind === 'link'}
+              onChange={event => {
+                setAddress(event.target.value)
+                setBad('')
+              }}
+            />
+            {doing.kind !== 'link' && (
+              <Ctl name="添加" type="submit" disabled={waiting !== null}>
+                {G.plus}
+              </Ctl>
+            )}
+          </form>
+          {(bad || links.error) && (
+            <p className="err" role="alert">
+              {bad || links.error}
+            </p>
+          )}
+          {waiting === 'file' ? (
+            <div className="box6 busy" role="status">
+              <Mark colour="">{G.file}</Mark>
+              <b>正在读取</b>
+              <Ctl name="取消" onClick={stopWaiting}>
+                {G.x}
+              </Ctl>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="box6"
+              data-tip=".ics 或 PDF 课表"
+              disabled={adding}
+              onClick={() => chooseFile()}
+            >
+              <Mark colour="">{G.file}</Mark>
+              <b>导入文件</b>
+            </button>
+          )}
+          {wrong?.way === 'file' && (
+            <p className="err" role="alert">
+              {wrong.text}
+            </p>
+          )}
+          <div className="list ways">
+            {wayRow('google', G.web, 'Google 日历', '用浏览器登录', () => void signIn('google'))}
+            {wayRow('microsoft', G.check, 'Microsoft To Do', '用浏览器登录', () => void signIn('microsoft'))}
+          </div>
+        </>
+      )}
+    </>
+  )
+  const many = rows.length > MANY
+  const calendars = (
+    <>
       {input}
-      <div className="whead">
-        <h4>日历设置</h4>
-      </div>
-      <div className="conns">
-        {(rows.length > 0 || doing.kind === 'link') && (
-          <div className="conl">
+      {rows.length > 0 || doing.kind === 'link' ? (
+        <div className="conns">
+          <div
+            ref={list}
+            className={'conl' + (many ? ' many' : '') + (many && atEnd ? ' end' : '')}
+            tabIndex={many ? 0 : undefined}
+            onScroll={event => {
+              const { scrollTop, clientHeight, scrollHeight } = event.currentTarget
+              setAtEnd(scrollTop + clientHeight > scrollHeight - 2)
+            }}
+          >
             {trouble && <Say late>{trouble}</Say>}
             {offline && (
               <Say
@@ -656,131 +797,19 @@ export function SourcesSheet({
                 </div>
               </div>
             )}
-            {shown.map(Row)}
-            {shown.length < rows.length && (
-              <button type="button" className="rest" onClick={() => setUnfolded([...unfolded, 'sources'])}>
-                还有 {rows.length - shown.length} 个
-              </button>
-            )}
+            {rows.map(Row)}
           </div>
-        )}
-        <div className="conr">
-          {look ? (
-            <>
-              <h5>{look.preview.name}</h5>
-              <p>
-                {look.weeks ? (
-                  <>
-                    <b>{look.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
-                  </>
-                ) : (
-                  <>
-                    <b>{look.preview.eventCount}</b> 项日程，
-                  </>
-                )}
-                <b>{look.preview.taskCount}</b> 条待办
-              </p>
-              <div className="list">
-                {examples.map(event => (
-                  <div className="row" key={event.id}>
-                    <Mark colour="school">
-                      <Hands minute={minuteOf(event.start)} />
-                    </Mark>
-                    <b>
-                      {event.title}
-                      <small className="under">
-                        {monthDay(dayKey(event.start))} {event.allDay ? '全天' : clockAt(event.start)}
-                      </small>
-                    </b>
-                  </div>
-                ))}
-                {more! > 0 && (
-                  <p className="rest">
-                    还有 {more} {look.weeks ? '节' : '项'}
-                  </p>
-                )}
-              </div>
-              {look.preview.warnings.map(warning => (
-                <p key={warning}>{warning}</p>
-              ))}
-              <div className="acts4">
-                {pdf && (
-                  <button
-                    type="button"
-                    className="pill"
-                    onClick={() => {
-                      void api?.cancelCalendarFile()
-                      setDoing({ kind: 'idle' })
-                    }}
-                  >
-                    回去改
-                  </button>
-                )}
-                <span />
-                <Ctl name="取消" onClick={leaveFile}>
-                  {G.x}
-                </Ctl>
-                <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
-                  导入
-                </button>
-              </div>
-            </>
-          ) : rows.length >= MAX_SOURCES ? (
-            <>
-              <h5>添加</h5>
-              <p>最多 {MAX_SOURCES} 个，先移除不用的</p>
-            </>
-          ) : (
-            <>
-              <h5>添加</h5>
-              <form
-                className={'paste' + (bad ? ' bad' : '')}
-                onSubmit={event => {
-                  event.preventDefault()
-                  void addLink()
-                }}
-              >
-                {/* Shown as dots: the link opens the calendar to anyone who has it. */}
-                <input
-                  type={address ? 'password' : 'text'}
-                  value={address}
-                  placeholder="粘贴日历链接"
-                  aria-label="日历链接"
-                  aria-invalid={bad !== '' || undefined}
-                  autoComplete="off"
-                  spellCheck={false}
-                  disabled={doing.kind === 'link'}
-                  onChange={event => {
-                    setAddress(event.target.value)
-                    setBad('')
-                  }}
-                />
-                {doing.kind !== 'link' && (
-                  <Ctl name="添加" type="submit" disabled={waiting !== null}>
-                    {G.plus}
-                  </Ctl>
-                )}
-              </form>
-              {(bad || links.error) && (
-                <p className="err" role="alert">
-                  {bad || links.error}
-                </p>
-              )}
-              <div className="list ways">
-                {wayRow('file', G.file, '导入文件', '.ics 或 PDF 课表', () => chooseFile())}
-                {wayRow('google', G.web, 'Google 日历', '用浏览器登录', () => void signIn('google'))}
-                {wayRow('microsoft', G.check, 'Microsoft To Do', '用浏览器登录', () => void signIn('microsoft'))}
-              </div>
-            </>
-          )}
+          <div className="conr">{right}</div>
         </div>
-      </div>
-    </section>
+      ) : (
+        <div className={look ? 'look6' : 'alone6'}>{right}</div>
+      )}
+    </>
   )
   return (
     <>
       {check}
-      {!wide && sheet}
+      {!wide && frame(calendars)}
     </>
   )
 }

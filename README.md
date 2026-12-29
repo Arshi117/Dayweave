@@ -11,8 +11,8 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 ## Icon and taskbar text
 
 - The icon is a small clock. Its ring fills as the current event goes by; a red dot means a source could not be read. Click it to open or close the panel; right-click it for 退出, the only entry.
-- **显示文字** in the panel puts the event's name and time in the Windows taskbar, in free space clear of the icons. When there is no room, when the places of the icons cannot be read, or under a full-screen app, the text is hidden and the icon stays. Dayweave asks Windows only where the taskbar's parts are, never their names, which hold window titles.
-- Windows puts new icons behind **^**; a hint on the first run shows how to drag it out.
+- **设置 › 外观 › 在任务栏显示文字** puts the event's name and time in the Windows taskbar, in free space clear of the icons. When there is no room, when the places of the icons cannot be read, or under a full-screen app, the text is hidden and the icon stays. Dayweave asks Windows only where the taskbar's parts are, never their names, which hold window titles.
+- Windows puts new icons behind **^**; at its first start Dayweave asks Windows to show its own in the taskbar. Where Windows does not take that, drag it out. A place you chose is never changed.
 - `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week.
 
 ## Panel
@@ -21,7 +21,7 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 - ✓ completes an event or a task on this computer; the source is never changed. **已完成** lists what was completed, to put back. An event can be extended by 15 minutes, also only here.
 - Press a task to put it first; drag it onto the week, or use 排时间, to give it a time. It becomes an event of your own and the task stays.
 - Drag the panel anywhere; its place is kept. Arrow keys with Ctrl move it. Esc closes what was opened last.
-- The moon button switches between light and dark; choosing the one the system has follows the system again.
+- **设置 › 外观 › 主题** is light or dark; choosing the one the system has follows the system again.
 - On Windows 11 the panel and the week are glass. With transparency off, with high contrast, or on older Windows they are solid and work the same.
 
 ## Week
@@ -30,9 +30,9 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 - Drag over free space, right-click it, or press + to add an event. Your own events (green) can be moved, stretched, changed and deleted; events from a source are read-only and show their place and notes when pressed.
 - Drag the outer edges to change the size, or focus an edge and use the arrow keys.
 
-## Calendar settings
+## Settings
 
-**日历设置** lists every source with the time of its last reading, a switch to show or hide it, and buttons to rename (or F2, or a double click) and remove it. Hidden sources keep being read. Sources are read again by themselves: TickTick every minute, other feeds every five minutes. If that fails, the last good content stays and the source says what went wrong, with 重试 or 重新登录.
+**设置** has three pages: 日历, 外观 and 通用. 日历 lists every source with the time of its last reading, a switch to show or hide it, and buttons to rename (or F2, or a double click) and remove it. Hidden sources keep being read. Sources are read again by themselves: TickTick every minute, other feeds every five minutes. If that fails, the last good content stays and the source says what went wrong, with 重试 or 重新登录.
 
 - **A link**: paste an `https` or `webcal` iCalendar address. It is recognised by itself, shown as dots, and stored encrypted. A web page or a sharing page is not a calendar link. In Google Calendar use Settings > the calendar > Integrate calendar > Secret address in iCal format. Up to ten links and files.
 - **Google Calendar**: sign in with the system browser, then press the calendars to show, up to 20. Read-only. A calendar that shares only busy times cannot be chosen.

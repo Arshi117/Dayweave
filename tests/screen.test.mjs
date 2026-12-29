@@ -25,35 +25,30 @@ test('a press on the icon opens the panel, and a second press closes it with all
   assert.deepEqual(run(press), { kind: 'open', opener: 'icon', page: 'now', sheet: null })
   assert.deepEqual(run(press, week, press), CLOSED)
 })
-test('F-2: opening the week right after closing the panel is never lost', () => {
-  // A double click on the icon of an open panel arrives as a press, a press, then "twice".
-  const screen = run(press, press, { type: 'show-week', start })
-  assert.equal(screen.kind, 'open')
-  assert.equal(screen.sheet.kind, 'week')
-  assert.equal(screen.sheet.monday, '2026-12-21')
-})
-test('F-2 as it was: a delayed close undoes the opening; the new value has no delay to lose to', () => {
-  // The old card in small: closing waited 170 ms and then cleared every flag.
-  const old = { expanded: true, calendar: false }
-  let pending = null
-  const flipClose = () => (pending = () => Object.assign(old, { expanded: false, calendar: false }))
-  const openCalendar = () => Object.assign(old, { expanded: true, calendar: true })
-  flipClose()
-  openCalendar()
-  pending()
-  assert.deepEqual(old, { expanded: false, calendar: false }, 'the opening is lost')
-  assert.equal(run(press, { type: 'close' }, { type: 'show-week', start }).sheet.kind, 'week')
+test('every press counts: two quick ones open the panel and put it away, however it stood (P-05)', () => {
+  assert.deepEqual(run(press, press), CLOSED)
+  assert.deepEqual(run(press, week, press), CLOSED)
+  assert.equal(run(press, press, press).kind, 'open')
 })
 test('the week and the settings take each other’s place; the same button puts either away', () => {
-  assert.equal(run(press, week, { type: 'toggle-sources' }).sheet.kind, 'sources')
-  assert.equal(run(press, { type: 'toggle-sources' }, week).sheet.kind, 'week')
+  assert.equal(run(press, week, { type: 'toggle-settings' }).sheet.kind, 'settings')
+  assert.equal(run(press, { type: 'toggle-settings' }, week).sheet.kind, 'week')
   assert.equal(run(press, week, week).sheet, null)
-  assert.equal(run(press, { type: 'toggle-sources' }, { type: 'toggle-sources' }).sheet, null)
+  assert.equal(run(press, { type: 'toggle-settings' }, { type: 'toggle-settings' }).sheet, null)
 })
-test('the hint gives way to whatever is opened, and never replaces something open', () => {
-  assert.equal(run({ type: 'open', hint: true }).sheet.kind, 'hint')
-  assert.equal(run({ type: 'open', hint: true }, week).sheet.kind, 'week')
-  assert.equal(run(press, week, { type: 'open', hint: true }).sheet.kind, 'week')
+test('设置 has three pages, and opens at 日历 however it was left', () => {
+  const settings = { type: 'toggle-settings' },
+    look = { type: 'settings-page', page: 'look' }
+  assert.deepEqual(run(press, settings).sheet, { kind: 'settings', page: 'calendars' })
+  assert.deepEqual(run(press, settings, look).sheet, { kind: 'settings', page: 'look' })
+  assert.equal(run(press, settings, look, { type: 'show-settings' }).sheet.page, 'calendars')
+  assert.equal(run(press, settings, look, settings, settings).sheet.page, 'calendars')
+  assert.equal(run(press, week, look).sheet.kind, 'week')
+  assert.equal(run(look), CLOSED)
+})
+test('the first start opens the panel alone, and leaves alone what is open', () => {
+  assert.deepEqual(run({ type: 'open' }), { kind: 'open', opener: 'icon', page: 'now', sheet: null })
+  assert.equal(run(press, week, { type: 'open' }).sheet.kind, 'week')
 })
 test('Esc goes back one step at a time: form, finished page, sheet, panel', () => {
   const esc = { type: 'escape' }

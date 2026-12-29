@@ -26,14 +26,15 @@ import { usePlanner } from './usePlanner'
 import { useSources } from './useSources'
 import { followPointer, inside, type DragPoint } from './ui/drag'
 import { G, Mark } from './ui/glyphs'
-import { IconHint } from './ui/IconHint'
 import { Panel, type Finished } from './ui/Panel'
+import { GeneralPage, LookPage, Settings } from './ui/Settings'
 import { SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
 import { calm, useLeaving, useNow, useSize, useTextWindow, useTips } from './ui/windows'
 
-const HINT = 'icon'
+/** Stored since the first start; the name is from when that start showed a hint. */
+const STARTED = 'icon'
 const LIT_MS = 1600
 /** As long as `.closing` in app.css: the ring closes, then the item goes to 已完成. */
 const CLOSE_MS = 240
@@ -187,28 +188,23 @@ export function App() {
       api.onPress(press => {
         byKey.current = press === 'toggle' || press === 'toggle-week'
         if (press === 'icon' || press === 'toggle') act({ type: 'press', opener: 'icon' })
-        else if (press === 'icon-twice') act({ type: 'show-week', start: weekStart() })
         else if (press === 'toggle-week') act({ type: 'toggle-week', start: weekStart() })
         else act({ type: press })
       }),
     [api]
   )
-  // The first run: the panel comes by itself and shows once how to keep the icon.
+  // The first start: the panel comes by itself, and the icon goes to the taskbar.
   const { sawHint } = planner,
-    hintSeen = Boolean(planner.hints[HINT]),
+    known = Boolean(planner.hints[STARTED]),
     first = useRef(true)
   useEffect(() => {
     if (!around || !first.current) return
     first.current = false
-    if (hintSeen) return
-    act({ type: 'open', hint: platform === 'win32' })
-    if (platform !== 'win32') sawHint(HINT)
-  }, [around, platform, hintSeen, sawHint])
-  const hinting = useRef(false)
-  useEffect(() => {
-    if (hinting.current && sheet?.kind !== 'hint') sawHint(HINT)
-    hinting.current = sheet?.kind === 'hint'
-  }, [sheet?.kind, sawHint])
+    if (known) return
+    act({ type: 'open' })
+    api.showIcon()
+    sawHint(STARTED)
+  }, [api, around, known, sawHint])
 
   const { requestRange } = sources,
     monday = week?.monday
@@ -246,7 +242,7 @@ export function App() {
     stood.current = { open, sheetKind }
     const panel = panelRoot?.querySelector<HTMLElement>('.panel')
     if (!panel || !open) return
-    const opener = { week: 1, sources: 2, hint: 0 }[before.sheetKind ?? 'hint']
+    const opener = before.sheetKind && { week: 1, settings: 2 }[before.sheetKind]
     const target = !before.open
       ? byKey.current
         ? panel.querySelector('button')
@@ -511,6 +507,12 @@ export function App() {
     )
   }
 
+  function setWords(on: boolean) {
+    const saved = planner.setWords(on)
+    if (saved && !on) act({ type: 'words-off' })
+    return saved
+  }
+
   const sheetContent = week ? (
     <Week
       sheet={week}
@@ -546,13 +548,28 @@ export function App() {
       onDraw={draw}
       onSize={api.sizeWeek}
     />
-  ) : sheet?.kind === 'sources' ? (
+  ) : sheet?.kind === 'settings' ? (
     <Sized onSize={sized}>
-      <SourcesSheet sources={sources} planner={planner} now={now} trouble={trouble} most={most.sheetMax} />
-    </Sized>
-  ) : sheet?.kind === 'hint' ? (
-    <Sized onSize={sized}>
-      <IconHint onClose={() => act({ type: 'close-sheet' })} />
+      <SourcesSheet
+        sources={sources}
+        planner={planner}
+        now={now}
+        trouble={trouble}
+        most={most.sheetMax}
+        frame={calendars => (
+          <Settings
+            page={sheet.page}
+            problem={problem || trouble !== ''}
+            most={most.sheetMax}
+            onPage={page => act({ type: 'settings-page', page })}
+            pages={{
+              calendars,
+              look: <LookPage words={planner.words} dark={dark} onWords={setWords} onDark={api.setLook} />,
+              general: <GeneralPage />
+            }}
+          />
+        )}
+      />
     </Sized>
   ) : null
 
@@ -577,8 +594,6 @@ export function App() {
         finished={finished}
         empty={empty}
         sheet={sheet?.kind ?? null}
-        words={planner.words}
-        dark={dark}
         problem={problem || trouble !== ''}
         busy={busy}
         failed={failed}
@@ -586,14 +601,10 @@ export function App() {
         maxHeight={most.panelMax}
         onSize={setPanelHeight}
         onWeek={() => act({ type: 'toggle-week', start: weekStart() })}
-        onSources={() => {
-          if (sheetKind === 'sources') setTrouble('')
-          act({ type: 'toggle-sources' })
+        onSettings={() => {
+          if (sheetKind === 'settings') setTrouble('')
+          act({ type: 'toggle-settings' })
         }}
-        onWords={() => {
-          if (planner.setWords(!planner.words) && planner.words) act({ type: 'words-off' })
-        }}
-        onLook={api.flipLook}
         onTuck={() => act({ type: 'close' })}
         onPage={page => act({ type: 'page', page })}
         onNew={() => newNow()}
@@ -626,7 +637,7 @@ export function App() {
             open={open}
             onPress={() => {
               act({ type: 'press', opener: 'text' })
-              if (empty === 'first' && !open) act({ type: 'show-sources' })
+              if (empty === 'first' && !open) act({ type: 'show-settings' })
             }}
             onMenu={api.quitMenu}
             onSize={api.sizeText}

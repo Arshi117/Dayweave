@@ -1,5 +1,6 @@
 pub mod around;
 pub mod glass;
+pub mod outside;
 pub mod pointer;
 pub mod reader;
 pub mod taskbar;

@@ -11,13 +11,6 @@ export const G = {
   check: <path d="M9 14.4l3.4 3.4L19 11" />,
   link: <path d="M14 9v10M9 14h10" />,
   plus: <path d="M14 9v10M9 14h10" />,
-  moon: <path d="M18.6 16.2A5.6 5.6 0 1 1 12 9.2a4.6 4.6 0 0 0 6.6 7z" />,
-  sun: (
-    <>
-      <circle cx="14" cy="14" r="3" />
-      <path d="M14 7.8v1M14 19.2v1M7.8 14h1M19.2 14h1M9.6 9.6l.7.7M17.7 17.7l.7.7M9.6 18.4l.7-.7M17.7 10.3l.7-.7" />
-    </>
-  ),
   cal: (
     <>
       <rect x="8.5" y="9.4" width="11" height="10" rx="2.2" />
@@ -46,7 +39,6 @@ export const G = {
       <path d="M8.4 12.5h11.2M11.6 7.6v2.4M16.4 7.6v2.4M11.8 16l1.6 1.6 2.9-3" />
     </>
   ),
-  words: <path d="M9 10.4V9h10v1.4M14 9v10M12.4 19h3.2" />,
   file: <path d="M10 8.4h5.2l3.4 3.4v7.8H10zM15 8.6v3.6h3.4" />,
   web: (
     <>

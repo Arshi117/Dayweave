@@ -1,0 +1,155 @@
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { version } from '../../../../package.json'
+import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
+
+const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
+
+/** Two or three choices side by side; the arrow keys go from one to the next. */
+function Choice<T extends string>({
+  name,
+  items,
+  chosen,
+  tabs = false,
+  dot,
+  onChoose
+}: {
+  name: string
+  items: readonly (readonly [T, string])[]
+  chosen: T
+  /** They open pages instead of setting something. */
+  tabs?: boolean
+  /** The one with the red dot: a calendar needs something. */
+  dot?: T
+  onChoose: (value: T) => void
+}) {
+  const keys = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    // Not for the panel, which the arrows with Ctrl move.
+    event.stopPropagation()
+    const buttons = [...event.currentTarget.querySelectorAll('button')],
+      at = buttons.indexOf(event.target as HTMLButtonElement),
+      next = (at + step + items.length) % items.length
+    buttons[next].focus()
+    onChoose(items[next][0])
+  }
+  return (
+    <div className="seg" role={tabs ? 'tablist' : 'group'} aria-label={name} onKeyDown={keys}>
+      {items.map(([value, text]) => (
+        <button
+          type="button"
+          key={value}
+          role={tabs ? 'tab' : undefined}
+          aria-selected={tabs ? value === chosen : undefined}
+          aria-pressed={tabs ? undefined : value === chosen}
+          aria-label={value === dot ? text + '，有日历没更新' : undefined}
+          data-dot={value === dot ? '' : undefined}
+          onClick={() => onChoose(value)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+const Switch = ({ name, on, onSet }: { name: string; on: boolean; onSet: (on: boolean) => void }) => (
+  <div className="srow">
+    <span>{name}</span>
+    <button type="button" className="sw" role="switch" aria-checked={on} aria-label={name} onClick={() => onSet(!on)}>
+      <i />
+    </button>
+  </div>
+)
+
+/** 设置: three pages on one another, so the sheet is as high as the highest and does not jump. */
+export function Settings({
+  page,
+  problem,
+  most,
+  pages,
+  onPage
+}: {
+  page: SettingsPage
+  /** A calendar needs something: said at 日历 while another page is open. */
+  problem: boolean
+  /** The largest this sheet can be here. */
+  most: { width: number; height: number }
+  pages: Record<SettingsPage, ReactNode>
+  onPage: (page: SettingsPage) => void
+}) {
+  return (
+    <section
+      className="week conn"
+      aria-label="设置"
+      tabIndex={-1}
+      style={{ maxWidth: most.width, maxHeight: most.height }}
+    >
+      <div className="whead">
+        <h4>设置</h4>
+        <span className="end">
+          <Choice
+            name="设置的三页"
+            tabs
+            items={SETTINGS_PAGES.map(name => [name, NAMES[name]] as const)}
+            chosen={page}
+            dot={problem && page !== 'calendars' ? 'calendars' : undefined}
+            onChoose={onPage}
+          />
+        </span>
+      </div>
+      <div className="pages">
+        {SETTINGS_PAGES.map(name => (
+          <div key={name} role="tabpanel" aria-label={NAMES[name]} inert={name !== page}>
+            {pages[name]}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** 外观. */
+export function LookPage({
+  words,
+  dark,
+  onWords,
+  onDark
+}: {
+  words: boolean
+  dark: boolean
+  /** `false`: it could not be stored. */
+  onWords: (on: boolean) => boolean
+  onDark: (dark: boolean) => void
+}) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <>
+      <Switch name="在任务栏显示文字" on={words} onSet={on => setFailed(!onWords(on))} />
+      {failed && (
+        <p className="err" role="alert">
+          没存上，请再试一次
+        </p>
+      )}
+      <div className="srow">
+        <span>主题</span>
+        <Choice
+          name="主题"
+          items={[
+            ['light', '浅色'],
+            ['dark', '深色']
+          ]}
+          chosen={dark ? 'dark' : 'light'}
+          onChoose={look => onDark(look === 'dark')}
+        />
+      </div>
+    </>
+  )
+}
+
+/** 通用. */
+export const GeneralPage = () => (
+  <div className="srow">
+    <span>版本 {version}</span>
+  </div>
+)

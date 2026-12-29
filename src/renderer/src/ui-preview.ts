@@ -41,7 +41,8 @@ export function initializeUiPreview() {
     dragPanel() {},
     nudgePanel() {},
     sizeWeek() {},
-    flipLook() {},
+    setLook() {},
+    showIcon() {},
     quitMenu() {},
     getSurroundings: async () => ({
       panelMax: innerHeight - 28,

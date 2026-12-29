@@ -19,7 +19,9 @@ export interface FocusControls {
   dragPanel: (phase: 'start' | 'move' | 'end') => void
   nudgePanel: (dx: number, dy: number) => void
   sizeWeek: (dx: number, dy: number) => void
-  flipLook: () => void
+  setLook: (dark: boolean) => void
+  /** At the first start: the icon goes to the taskbar, out of ^. */
+  showIcon: () => void
   quitMenu: () => void
   getSurroundings: () => Promise<Surroundings>
   onSurroundings: Listen<Surroundings>
