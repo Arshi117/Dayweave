@@ -21,7 +21,8 @@ import {
   PAGE_MINUTES,
   peeks,
   slotLabel,
-  weekMonths,
+  dayNumber,
+  weekMonth,
   withDraftDays,
   withDraftItem,
   type AllDayItem,
@@ -271,7 +272,7 @@ export function Week(props: WeekProps) {
     >
       <div className="whead">
         <h4>
-          {weekMonths(monday)} <small>月</small>
+          {weekMonth(monday)} <small>月</small>
         </h4>
         <Ctl name="上一周" onClick={() => props.onTurnWeek(-1)}>
           {G.l}
@@ -298,7 +299,7 @@ export function Week(props: WeekProps) {
         {DAY_NAMES.map((name, day) => (
           <div className={'dh' + (day === today ? ' now' : '')} key={name}>
             <small>周{name}</small>
-            <b>{Number(shiftDay(monday, day).slice(8))}</b>
+            <b>{dayNumber(monday, day)}</b>
           </div>
         ))}
         {hasAllDay && <i />}

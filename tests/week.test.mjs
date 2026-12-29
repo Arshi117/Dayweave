@@ -13,8 +13,12 @@ test('the week starts on Monday, also over a new year', () => {
   assert.equal(mondayOf('2027-01-01'), '2026-12-28')
   assert.equal(weekday('2026-12-27'), 6)
   assert.equal(shiftDay('2026-12-31', 1), '2027-01-01')
-  assert.equal(week.weekMonths('2026-12-28'), '12 – 1')
-  assert.equal(week.weekMonths('2026-12-21'), '12')
+})
+test('one month stands over the week, and a new one where it begins', () => {
+  const head = monday => [week.weekMonth(monday), ...[0, 1, 2, 3, 4, 5, 6].map(day => week.dayNumber(monday, day))]
+  assert.deepEqual(head('2026-12-21'), ['12', '21', '22', '23', '24', '25', '26', '27'])
+  assert.deepEqual(head('2026-12-28'), ['12', '28', '29', '30', '31', '1/1', '2', '3'])
+  assert.deepEqual(head('2027-02-01'), ['2', '1', '2', '3', '4', '5', '6', '7'], 'the month over it says it already')
 })
 test('near days have names, far ones a date', () => {
   assert.deepEqual(

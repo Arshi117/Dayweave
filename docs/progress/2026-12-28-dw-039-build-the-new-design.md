@@ -35,6 +35,11 @@ Pictures, before and after, light and dark: [`docs/evidence/dw-039-after/`](../e
 Row 15, the second press on 导入文件, came last: Rust opens Windows' file window itself, reads the chosen file and hands it to the
 page. That is A-22 in [ADR 0008](../architecture/0008-the-design-decides-the-technology.md), approved on 2026-12-29.
 
+After the owner looked at 0.3.0 (2026-12-29): in a week over two months the title 「12 – 1 月」 moved both arrows by 32 pixels, and
+上一周 came to lie where 下一周 had been. The title is now one month, and the first day of a new one says 1/1. The owner chose this
+of three ways; the mocks of these weeks changed with it. Over 12 weeks in a row the arrows stay in one place
+([picture](../evidence/dw-039-after/9-month.png)).
+
 What the plan did not say:
 
 - `installer.nsh` did not change: Tauri's uninstaller takes the line under `Run` away by itself, and leaves it at an update.

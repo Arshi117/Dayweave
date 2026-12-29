@@ -255,9 +255,10 @@ export const nextHour = (minute: number): { start: number; end: number } => {
 }
 export const slotLabel = (slot: Slot) => `${clockOf(slot.start)} – ${clockOf(slot.end)}`
 
-/** The dates of the week for its heading: `12`, or `12 – 1` over the end of a month. */
-export function weekMonths(monday: string): string {
-  const first = Number(monday.slice(5, 7)),
-    last = Number(shiftDay(monday, 6).slice(5, 7))
-  return first === last ? String(first) : `${first} – ${last}`
+/** The month over the week, that of its Monday. One month only: its place never changes its width. */
+export const weekMonth = (monday: string): string => String(Number(monday.slice(5, 7)))
+/** The number over a day of the week; where a new month begins inside the week, `1/1`. */
+export function dayNumber(monday: string, day: number): string {
+  const [, month, date] = shiftDay(monday, day).split('-').map(Number)
+  return day && date === 1 ? `${month}/1` : String(date)
 }
