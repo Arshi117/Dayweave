@@ -53,7 +53,9 @@ What the plan did not say:
 - `npm run check`: passes. Rust: 116 tests and 3 of the check program pass.
 - `node scripts/create-icon.mjs --check`: ten sizes, at most 1 of 255 away from the mocks.
 - `npm run dist:win`: `release/Dayweave-Setup-0.3.0-x64.exe`, with the registrations at Google and Microsoft (D-04; the file came from
-  the main folder, on the owner's word, unread). Not installed, not published.
+  the main folder, on the owner's word, unread). Not published. On the
+  owner's word it was installed over 0.2.0 on their computer (`/S`, 2026-12-29): the files of `%APPDATA%\dayweave.windows` were the same
+  before and after, it starts, and it read Google Calendar anew with the sign-in that was there.
 - With an earlier build of the program: `check_shell sources` passes; `check_shell rest`, closed and without the text, uses 0.36 % of one
   core (limit 1).
 
