@@ -34,11 +34,14 @@ pub const TEXT: &str = "text";
 /// Windows draws the glass itself, while a picture of the page is on its way for a little longer.
 /// Measured with `check_shell motion`: with 6 ms neither is ahead on average.
 const GLASS_LATER_MS: f64 = 6.0;
+/// `saturation(50)` in src/shared/glass.ts: 颜色浓淡 as it is until the page says otherwise.
+const SATURATION: f32 = 1.6;
 
 struct Shell {
     under: Under,
     /// The glass failed: it is not tried again.
     fault: bool,
+    saturation: f32,
     scale: f64,
     pointer: Pointer,
     tray: Tray,
@@ -61,10 +64,14 @@ pub fn say(line: std::fmt::Arguments) {
 /// `folder`: where the engine keeps the page's storage, if not in the app's own place.
 pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
+    if folder.is_none() {
+        win::startup::follow();
+    }
     let window = panel_window(&handle, folder)?;
     let shell = Shell {
         under: Under::default(),
         fault: false,
+        saturation: SATURATION,
         scale: window.scale_factor()?,
         pointer: Pointer::start()?,
         tray: Tray::new(&handle)?,
@@ -103,6 +110,8 @@ fn panel_window(app: &AppHandle, folder: Option<PathBuf>) -> tauri::Result<Webvi
             .visible(false)
             .focused(false)
             .zoom_hotkeys_enabled(false)
+            // A file dropped here goes to the page, which reads it as it reads a chosen one.
+            .disable_drag_drop_handler()
             // The first three are Tauri's own. The text in the taskbar is drawn by a page that is
             // hidden most of the time: its clock must not slow down to one look a minute.
             .additional_browser_args(
@@ -179,7 +188,7 @@ fn glaze(window: &WebviewWindow) {
             return say(format_args!("NO GLASS not wanted"));
         }
         let attached = window.hwnd().map_err(|_| windows::Win32::Foundation::E_HANDLE.into()).and_then(|hwnd| {
-            let glass = Glass::attach(hwnd, scale as f32, PIECES)?;
+            let glass = Glass::attach(hwnd, scale as f32, PIECES, shell.saturation)?;
             Ok(Box::new(glass) as Box<dyn Layer>)
         });
         let (under, error) = Under::new(attached);
@@ -225,6 +234,8 @@ pub struct Around {
     system_dark: bool,
     taskbar_dark: bool,
     glass: bool,
+    /// Windows' own switch. Off is one reason to have no glass; the page can say where to turn it on.
+    transparency: bool,
     icon: Option<Spot>,
 }
 pub fn around(window: &WebviewWindow) -> Around {
@@ -247,6 +258,7 @@ pub fn around(window: &WebviewWindow) -> Around {
         system_dark: around::apps_dark(),
         taskbar_dark: around::taskbar_dark(),
         glass: with(|shell| shell.under.is_on()).unwrap_or(false),
+        transparency: around::transparency(),
         icon: with(|shell| shell.tray.middle()).flatten(),
     }
 }
@@ -318,6 +330,32 @@ pub fn text(Text { list, place }: Text) {
 }
 pub fn look(window: &WebviewWindow, theme: Option<Theme>) {
     let _ = window.set_theme(theme);
+}
+pub fn colour(window: &WebviewWindow, saturation: f32) {
+    let was_on = with(|shell| {
+        let was_on = shell.under.is_on();
+        shell.saturation = saturation;
+        shell.under.colour(saturation);
+        was_on
+    });
+    lost(window, was_on);
+}
+/// The first start. Never for a profile of the checks: Windows keeps this for all programs.
+pub fn show_icon() {
+    if crate::named("DAYWEAVE_PROFILE").is_none() {
+        win::outside::ask();
+    }
+}
+/// 开机时启动, switched first where `on` is given. A copy with a folder of its own (`DAYWEAVE_PROFILE`)
+/// is for trying things out and stays out of the registry.
+pub fn startup(on: Option<bool>) -> Result<win::startup::Startup, &'static str> {
+    if crate::named("DAYWEAVE_PROFILE").is_some() {
+        return if on.is_some() { Err("not with a folder of its own") } else { Ok(Default::default()) };
+    }
+    if on.is_some_and(|on| !win::startup::set(on)) {
+        return Err("not saved");
+    }
+    Ok(win::startup::read())
 }
 pub fn quit_menu(window: &WebviewWindow) {
     // Not under `with`: Windows runs the menu before it returns.

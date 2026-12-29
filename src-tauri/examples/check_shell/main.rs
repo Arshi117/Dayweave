@@ -1,5 +1,5 @@
 //! Checks the real window from outside, on the real screen, with real (scripted) mouse input:
-//!   check_shell clicks | glass | motion | starts | solid | text   [path of the app]
+//!   check_shell clicks | glass | motion | starts | solid | text | file   [path of the app]
 //!   check_shell rest <app> [text] [minutes to wait first]
 //!   check_shell sources <app> [an https calendar link]
 //!   check_shell carry <app> <a copy of the Electron app's folder>
@@ -652,9 +652,23 @@ fn glass(path: &str, x: i32, y: i32, size: (i32, i32)) -> bool {
     check("gap", different(gap.0, p.y as i32 + 40, gap.1, p.height as i32 - 80) == 0, format!("{} px wide, largest difference from the bare picture {}", gap.1, different(gap.0, p.y as i32 + 40, gap.1, p.height as i32 - 80)));
     check("around", different(x, y, size.0, 40) == 0, format!("largest difference {}", different(x, y, size.0, 40)));
 
+    // A panel with nothing in it is low; the look must not reach over its edge.
+    let inside = |piece: Piece, dx: i32, dy: i32| {
+        let down = (piece.height as i32 - 90 - 30).min(150);
+        Picture::take(piece.x as i32 + dx + 60, piece.y as i32 + dy + down, 300, 90)
+    };
+    // 颜色浓淡: how far the channels of the glass are apart.
+    let mut spread = |strength: &str| {
+        app.page(&format!("colours {strength}"));
+        sleep(400);
+        let mean = inside(p, 0, 0).mean();
+        mean.iter().max().unwrap() - mean.iter().min().unwrap()
+    };
+    let (grey, most, made) = (spread("0"), spread("3"), spread("1.6"));
+    check("strength of the colours", grey <= 6 && made >= grey + 10 && most >= made + 10, format!("{grey} at 0 %, {made} at 50 %, {most} at 100 %"));
     let mut live = |name: &str, dx: i32, dy: i32, pieces: &[(&str, Piece)]| {
         for &(which, piece) in pieces {
-            let take = || Picture::take(piece.x as i32 + dx + 60, piece.y as i32 + dy + 150, 300, 90);
+            let take = || inside(piece, dx, dy);
             set_colour(0);
             sleep(250);
             let a = take();
@@ -987,7 +1001,7 @@ fn spent(id: u32) -> Option<f64> {
 fn rest(path: &str, words: bool, minutes: u64) -> bool {
     {
         let mut app = App::start_closed(path, 150 + minutes * 60, &[]);
-        app.page(if words { "text" } else { "no-text" });
+        app.page(if words { "keep-text" } else { "keep-no-text" });
         // The page keeps it for the next start.
         sleep(6000);
     }
@@ -1090,6 +1104,7 @@ fn carry(path: &str, old: &str) -> bool {
     good && !own.exists()
 }
 
+mod file;
 mod text;
 
 fn main() {
@@ -1104,7 +1119,7 @@ fn main() {
         let size = ((1142.0 * scale).round() as i32, (676.0 * scale).round() as i32);
         let (x, y) = (area.right - size.0, area.bottom - size.1);
         println!("scale {scale}, work area {area:?}, looks at {size:?} from {x},{y}");
-        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "sources" | "carry" | "text")) {
+        if !matches!(arguments.get(1).map(String::as_str), Some("rest" | "sources" | "carry" | "text" | "file")) {
             show_behind(RECT { left: x - 60, top: y - 50, right: area.right, bottom: area.bottom });
         }
         let mut home = POINT::default();
@@ -1118,10 +1133,11 @@ fn main() {
             Some("starts") => starts(&path),
             Some("solid") => solid(&path),
             Some("text") => text::text(&path),
+            Some("file") => file::file(&path),
             Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)),
             Some("sources") => sources(&path, arguments.get(3)),
             Some("carry") => carry(&path, arguments.get(3).expect("the old folder")),
-            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | rest | sources | carry | jumps | control [app] [more]"),
+            _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | file | rest | sources | carry | jumps | control [app] [more]"),
         };
         if matches!(arguments.get(1).map(String::as_str), Some("clicks" | "glass" | "jumps" | "control" | "text")) {
             let _ = SetCursorPos(home.x, home.y);

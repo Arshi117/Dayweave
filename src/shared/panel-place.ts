@@ -23,8 +23,6 @@ export const EDGE = 14
 /** Never closer to an edge than this, wherever the panel was moved. */
 export const NEAR_EDGE = 6
 export const GAP = 10
-/** The hint of the first start stands a little further away. */
-export const HINT_GAP = 18
 export const BELOW_MENU_BAR = 8
 export const SNAP = 14
 export const WEEK_SIZE = { width: 770, height: 614 }

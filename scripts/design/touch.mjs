@@ -13,7 +13,7 @@ export const TOUCH = {
   'S-02.11': ['.row.fin'],
   'S-03.01': ['.ev.own', '.ev:not(.own)', '.whead .ctl', '.hours .ctl'],
   'S-03.22': ['.adnew', '.ad .ev'],
-  'S-03.23': ['.pop .d7:not([aria-pressed=true])', '.pop .allsw', '.pop input', '.pop .acts4 .ctl:last-child'],
+  'S-03.23': ['.pop .date .ctl', '.pop .allsw', '.pop input', '.pop .acts4 .ctl:last-child'],
   'S-04.02': [
     '.con | 学校课表',
     '.con | Google 日历',

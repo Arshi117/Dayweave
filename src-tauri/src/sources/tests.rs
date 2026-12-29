@@ -61,6 +61,7 @@ impl Bench {
             store: Store::new(folder.0.clone(), Box::new(vault.clone())),
             net: Box::new(net.clone()),
             browser: Box::new(move |page| browser.lock().unwrap().as_ref().is_some_and(|to| to.send(page.clone()).is_ok())),
+            file: Box::new(|open| if open { Err(()) } else { Ok(None) }),
             now: Box::new(move || clock.load(Ordering::Relaxed)),
             zone: || Zone::named("Asia/Shanghai").unwrap(),
             page: Box::new(move |channel, state| told.lock().unwrap().push((channel, state))),
@@ -282,10 +283,34 @@ fn preview(bench: &Bench, name: &str, text: &str, instead: Option<&str>) -> Valu
     bench.ask(invoke::FILE_PREVIEW, file)
 }
 #[test]
+fn a_look_at_a_file_lists_all_it_holds_once() {
+    let bench = Bench::new();
+    let names: Vec<String> = (0..80).map(|at| format!("例会 {at}")).collect();
+    let many = preview(&bench, "多.ics", &feed(&names.iter().map(String::as_str).collect::<Vec<_>>()), None);
+    assert_eq!((&many["eventCount"], many["events"].as_array().unwrap().len()), (&json!(80), 80));
+
+    // A repeat without an end, one time of it moved and one called off, is one line at its first time.
+    let event = |lines: &str| format!("BEGIN:VEVENT\r\nUID:a\r\n{lines}\r\nEND:VEVENT\r\n");
+    let text = [
+        event("RECURRENCE-ID:20200106T020000Z\r\nDTSTART:20191230T020000Z\r\nDURATION:PT1H\r\nSUMMARY:提前"),
+        event("DTSTART:20191230T020000Z\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:周会"),
+        event("RECURRENCE-ID:20200113T020000Z\r\nDTSTART:20200113T020000Z\r\nDURATION:PT1H\r\nSTATUS:CANCELLED\r\nSUMMARY:周会"),
+    ];
+    let endless = preview(&bench, "周会.ics", &format!("BEGIN:VCALENDAR\r\n{}END:VCALENDAR", text.concat()), None);
+    let line = json!([{ "title": "周会", "start": 1_577_671_200_000i64, "allDay": false }]);
+    assert_eq!((&endless["error"], &endless["eventCount"], &endless["events"]), (&json!(""), &json!(1), &line));
+
+    // Only to-dos; what is done already is not taken in and not counted.
+    let todo = |name: &str, more: &str| format!("BEGIN:VTODO\r\nUID:{name}\r\nSUMMARY:{name}\r\n{more}END:VTODO\r\n");
+    let text = format!("BEGIN:VCALENDAR\r\n{}{}END:VCALENDAR", todo("还书", ""), todo("报名", "STATUS:COMPLETED\r\n"));
+    let todos = preview(&bench, "待办.ics", &text, None);
+    assert_eq!((&todos["eventCount"], &todos["taskCount"], &todos["tasks"]), (&json!(0), &json!(1), &json!(["还书"])));
+}
+#[test]
 fn a_file_is_looked_at_taken_in_replaced_and_removed() {
     let mut bench = Bench::new();
     let seen = preview(&bench, "课表.ics", &feed(&["数学"]), None);
-    assert_eq!((seen["error"].as_str(), &seen["eventCount"], titles(&json!({ "events": seen["examples"] }))), (Some(""), &json!(1), sorted(&["数学"])));
+    assert_eq!((seen["error"].as_str(), &seen["eventCount"], titles(&seen)), (Some(""), &json!(1), sorted(&["数学"])));
     // Looking leaves nothing behind, and after cancelling it is over.
     assert_eq!((bench.state(invoke::LINKS_STATE)["sources"].clone(), bench.folder.all()), (json!([]), String::new()));
     bench.state(invoke::FILE_CANCEL);
@@ -819,6 +844,7 @@ fn without_a_registration_nobody_is_asked() {
         store: Store::new(folder.0.clone(), Box::new(Vault::default())),
         net: Box::new(net.clone()),
         browser: Box::new(|_| panic!("no browser")),
+        file: Box::new(|_| panic!("no file window")),
         now: Box::new(|| 0),
         zone: || Zone::UTC,
         page: Box::new(|_, _| ()),
@@ -855,6 +881,8 @@ fn an_argument_of_the_wrong_form_is_refused_before_anything_happens() {
         (invoke::LINKS_ADD, json!({ "url": LINK, "provider": "google" })),
         (invoke::LINKS_REFRESH, json!(long(101))),
         (invoke::LINKS_REMOVE, json!(null)),
+        (invoke::FILE_CHOOSE, json!(null)),
+        (invoke::FILE_CHOOSE, json!({ "open": true })),
         (invoke::FILE_PREVIEW, json!({ "name": "a.ics" })),
         (invoke::FILE_COMMIT, json!(5)),
         ("focus:no-such", json!(null)),

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerURL from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { timetableCalendar, type TimetableUnscheduledCourse } from '../../../shared/calendar-files'
+import { timetableCalendar, type Term, type TimetableUnscheduledCourse } from '../../../shared/calendar-files'
 import {
   CHECK_FIELDS,
   coursesOf,
@@ -39,8 +39,8 @@ export default function PdfCheck({
 }: {
   file: File
   most: { width: number; height: number }
-  /** Answers with a reason when the calendar was refused. `weeks`: how many have a class, 0 without any. */
-  onPreview: (name: string, text: string, weeks: number) => Promise<string>
+  /** Answers with a reason when the calendar was refused. */
+  onPreview: (name: string, text: string, term: Term) => Promise<string>
   onCancel: () => void
 }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
@@ -133,8 +133,9 @@ export default function PdfCheck({
     setBusy(true)
     setProblem('')
     try {
-      const text = timetableCalendar(name || file.name, readDay(first)!, coursesOf(rows), chosen)
-      setProblem(await onPreview(name || file.name, text, weeksWithClasses(rows)))
+      const firstMonday = readDay(first)!,
+        text = timetableCalendar(name || file.name, firstMonday, coursesOf(rows), chosen)
+      setProblem(await onPreview(name || file.name, text, { weeks: weeksWithClasses(rows), firstMonday }))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : '没有完成，请再试一次')
     } finally {

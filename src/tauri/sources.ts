@@ -1,7 +1,11 @@
 import type { FocusControls } from '../shared/bridge'
+import { fileOf } from '../shared/calendar-files'
 import { identifyImportLink, type CalendarLinkResult } from '../shared/import-links'
 import { IpcEvent } from '../shared/ipc'
 import { askSource, hearSource, type SourceAsk } from './rust'
+
+/** What Rust says of the file window; `null`: nothing was chosen. */
+type Chosen = { name: string; base64: string } | null
 
 // The calendars' and accounts' side of the bridge for the Tauri app. Rust reads, keeps and
 // refreshes them (src-tauri/src/sources/); this only passes on.
@@ -70,6 +74,10 @@ export function sourceControls(): Sources {
     refreshCalendarLink: id => ask('linksRefresh', id),
     removeCalendarLink: id => ask('linksRemove', id),
     setCalendarLinksRange: range => ask('linksRange', range),
+    async chooseCalendarFile(open) {
+      const chosen = await ask<Chosen>('fileChoose', open)
+      return chosen && fileOf(chosen)
+    },
     previewCalendarFile: (name, text, replaceId) => ask('filePreview', { name, text, replaceId }),
     commitCalendarFile: token => ask('fileCommit', token),
     cancelCalendarFile: () => ask('fileCancel'),

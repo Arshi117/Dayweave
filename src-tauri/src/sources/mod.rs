@@ -12,10 +12,11 @@
 //!    to, only over https, and never where a redirect or an answer points an authorization
 //!    (`download::address`, `net::Net`, `Microsoft::collection`).
 //! 5. A sign-in counts only with the word this app gave the browser, once (`login::answer`).
-//! 6. Everything outside (network, browser, clock, files, sealing) comes through `World`, so the
+//! 6. Everything outside (network, browser, file window, clock, files, sealing) comes through `World`, so the
 //!    tests see all of it and touch nothing real.
 
 mod calendar;
+mod chooser;
 mod download;
 mod google;
 mod ics;
@@ -65,6 +66,8 @@ pub struct World {
     net: Box<dyn Net>,
     /// Opens a page in the system's browser.
     browser: Box<dyn Fn(&Url) -> bool + Send + Sync>,
+    /// A press on 导入文件: Windows' file window opens or closes.
+    file: Box<dyn Fn(bool) -> Result<Option<chooser::Chosen>, ()> + Send + Sync>,
     now: Box<dyn Fn() -> Moment + Send + Sync>,
     zone: fn() -> Zone,
     page: Box<dyn Fn(&'static str, Value) + Send + Sync>,
@@ -91,6 +94,7 @@ pub struct Sources {
     links: Arc<links::Links>,
     google: Arc<google::Google>,
     microsoft: Arc<microsoft::Microsoft>,
+    world: Arc<World>,
     loaded: Once,
 }
 /// The app's registrations at Google and Microsoft. They are not secrets of the user, but are
@@ -127,6 +131,7 @@ impl Sources {
                 store: Store::new(folder, Box::new(WindowsVault)),
                 net: Box::new(net::Windows),
                 browser: Box::new(open),
+                file: Box::new(chooser::press),
                 now: Box::new(now),
                 zone: Zone::local,
                 page: Box::new(page),
@@ -151,7 +156,7 @@ impl Sources {
             links: links::Links::new(world.clone(), event::LINKS),
             google: Arc::new(google::Google::new(world.clone(), clients.google, event::GOOGLE)),
             microsoft: Arc::new(microsoft::Microsoft::new(world.clone(), clients.microsoft, event::MICROSOFT)),
-            loaded: Once::new(),
+            world, loaded: Once::new(),
         })
     }
     /// Reads what was saved, once. Whoever comes while it is being read waits for it.
@@ -195,7 +200,7 @@ fn keep_fresh(sources: &Weak<Sources>) {
         thread::sleep(Duration::from_secs(60));
     }
 }
-fn open(page: &Url) -> bool {
+pub fn open(page: &Url) -> bool {
     use windows::{
         core::{w, HSTRING, PCWSTR},
         Win32::{

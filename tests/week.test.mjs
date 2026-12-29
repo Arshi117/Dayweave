@@ -13,8 +13,12 @@ test('the week starts on Monday, also over a new year', () => {
   assert.equal(mondayOf('2027-01-01'), '2026-12-28')
   assert.equal(weekday('2026-12-27'), 6)
   assert.equal(shiftDay('2026-12-31', 1), '2027-01-01')
-  assert.equal(week.weekMonths('2026-12-28'), '12 – 1')
-  assert.equal(week.weekMonths('2026-12-21'), '12')
+})
+test('one month stands over the week, and a new one where it begins', () => {
+  const head = monday => [week.weekMonth(monday), ...[0, 1, 2, 3, 4, 5, 6].map(day => week.dayNumber(monday, day))]
+  assert.deepEqual(head('2026-12-21'), ['12', '21', '22', '23', '24', '25', '26', '27'])
+  assert.deepEqual(head('2026-12-28'), ['12', '28', '29', '30', '31', '1/1', '2', '3'])
+  assert.deepEqual(head('2027-02-01'), ['2', '1', '2', '3', '4', '5', '6', '7'], 'the month over it says it already')
 })
 test('near days have names, far ones a date', () => {
   assert.deepEqual(
@@ -153,4 +157,50 @@ test('all-day bars join days with the same events and split where they differ', 
 test('an imported all-day event ends on the day before its closing midnight', () => {
   const [item] = week.importedAllDay([event('x', at(24, 0), at(26, 0), { allDay: true })])
   assert.deepEqual([item.first, item.last], ['2026-12-24', '2026-12-25'])
+})
+
+const formOf = (change = {}) => ({
+  id: null,
+  allDay: false,
+  first: '2026-12-25',
+  last: '2026-12-25',
+  start: '16:00',
+  end: '17:00',
+  title: '看电影',
+  was: null,
+  ...change
+})
+test('the item of the form stands in the week before it is saved', () => {
+  const monday = '2026-12-21',
+    { DRAFT, withDraftItem } = week
+  const own = items([event('a', at(22, 9), at(22, 10), { source: 'local' })], () => 'a')
+  assert.deepEqual(withDraftItem(own, null, monday), own)
+  const [, made] = withDraftItem(own, formOf(), monday)
+  assert.deepEqual([made.key, made.day, made.start, made.end, made.title], [DRAFT, 4, 960, 1020, '看电影'])
+  // Its end is not typed yet, or is wrong: an hour. No start, or another week: nothing.
+  assert.equal(withDraftItem([], formOf({ end: '1' }), monday)[0].end, 1020)
+  assert.equal(withDraftItem([], formOf({ start: '23:30', end: '' }), monday)[0].end, 1440)
+  assert.deepEqual(withDraftItem([], formOf({ start: '' }), monday), [])
+  assert.deepEqual(withDraftItem([], formOf(), '2026-12-28'), [])
+})
+test('one that is saved stays where it is until the form has another day; then it is there only once', () => {
+  const monday = '2026-12-21',
+    { DRAFT, withDraftItem, withDraftDays } = week
+  const own = items([event('a', at(22, 9), at(22, 10), { source: 'local' })], () => 'a'),
+    was = { first: '2026-12-22', last: '2026-12-22' }
+  assert.deepEqual(withDraftItem(own, formOf({ id: 'a', ...was, was }), monday), own)
+  assert.deepEqual(
+    withDraftItem(own, formOf({ id: 'a', was }), monday).map(item => [item.key, item.id, item.day]),
+    [[DRAFT, 'a', 4]]
+  )
+  const day = { id: 'd', title: '回家', ...was, own: true, place: '', notes: '' },
+    school = { ...day, own: false }
+  const moved = withDraftDays([day, school], formOf({ id: 'd', allDay: true, was }))
+  assert.deepEqual(
+    moved.map(item => [item.id, item.own, item.first]),
+    [
+      ['d', false, '2026-12-22'],
+      [DRAFT, true, '2026-12-25']
+    ]
+  )
 })

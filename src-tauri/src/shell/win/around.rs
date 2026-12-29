@@ -143,5 +143,9 @@ pub fn glass_wanted() -> bool {
         )
     };
     let high = asked.is_ok() && contrast.dwFlags.contains(HCF_HIGHCONTRASTON);
-    !high && setting(w!("EnableTransparency")) != Some(0) && std::env::var_os("DAYWEAVE_SOLID").is_none()
+    !high && transparency()
+}
+/// Windows' switch 透明效果.
+pub fn transparency() -> bool {
+    setting(w!("EnableTransparency")) != Some(0) && std::env::var_os("DAYWEAVE_SOLID").is_none()
 }

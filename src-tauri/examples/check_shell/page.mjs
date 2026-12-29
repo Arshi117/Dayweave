@@ -44,11 +44,19 @@ const style = css => `
 const NOTHING = `
   .panel, .week { background: none !important; box-shadow: none !important; border: 0 !important }
   .panel *, .week *, .tip, .chip { visibility: hidden !important }`
-const words = on =>
-  run(`(() => {
-    const button = document.querySelector('[aria-label="显示文字"]')
-    if ((button.getAttribute('aria-pressed') === 'true') !== ${on}) button.click()
+// As a user does it, with the panel open: 设置, 外观, the switch, and 设置 away again.
+const words = () =>
+  run(`(async () => {
+    const press = async what => {
+      const button = [...document.querySelectorAll('button')].find(({ ariaLabel, textContent }) => (ariaLabel ?? textContent) === what)
+      if (!button) throw new Error('no button ' + what)
+      if (what !== '在任务栏显示文字' || button.ariaChecked !== 'true') button.click()
+      await new Promise(done => setTimeout(done, 400))
+    }
+    for (const what of ['设置', '外观', '在任务栏显示文字', '设置']) await press(what)
   })()`)
+// For the next start, without opening anything.
+const keep = on => run(`localStorage.setItem('dayweave.words.v1', '${on}')`)
 // One event tomorrow, as a file or a link holds it.
 const FILE = `(() => {
   const at = hours => new Date(Date.now() + hours * 3600000).toISOString().replace(/[-:]|\\.\\d+/g, '')
@@ -68,6 +76,12 @@ const commands = {
       await new Promise(done => setTimeout(done, 200))
       return (${tell})({ ...done, error: error + done.error + (heard ? '' : 'nothing heard') })
     })()`),
+  'press-file': () =>
+    run(
+      `focusControls.chooseCalendarFile(true).then(file => (window.heard ??= []).push(file ? 'a file' : 'nothing')), 1`
+    ),
+  'no-file': () => run(`void focusControls.chooseCalendarFile(false)`),
+  chosen: () => run(`(heard => (delete window.heard, heard))((window.heard ?? []).join(', '))`),
   sources: () => run(`focusControls.getCalendarLinks().then(${tell})`),
   link: url => run(`focusControls.addCalendarLink(${JSON.stringify(url)}).then(${tell})`),
   remove: id => run(`focusControls.removeCalendarLink(${JSON.stringify(id)}).then(${tell})`),
@@ -98,6 +112,8 @@ const commands = {
     ),
   // The glass alone.
   plain: () => run(style(NOTHING) + ';1'),
+  // What the slider 颜色浓淡 asks of Rust: 0 is grey, 1.6 as made, 3 the most.
+  colours: strength => run(`focusControls.setGlass(${Number(strength)})`),
   // The left half in magenta, drawn by the page; the right half is glass alone.
   halves: () =>
     run(style(NOTHING + '.panel { background: linear-gradient(90deg, #f0f 50%, #0000 50%) !important }') + ';1'),
@@ -129,8 +145,9 @@ const commands = {
         })()`
     ),
   calm: () => call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }),
-  text: () => words(true),
-  'no-text': () => words(false),
+  text: words,
+  'keep-text': () => keep(true),
+  'keep-no-text': () => keep(false),
   state: () =>
     run(`JSON.stringify({ solid: document.documentElement.className, motion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       panel: getComputedStyle(document.querySelector('.panel')).backgroundColor })`)

@@ -1,6 +1,6 @@
 import type { FocusEvent } from './focus'
-import type { HourPage } from './screen'
-import { clockAt, clockOf, dayKey, daysBetween, dayStart, minuteOf, shiftDay } from './days'
+import type { EventDraft, HourPage } from './screen'
+import { clockAt, clockOf, dayKey, daysBetween, dayStart, minuteOf, readClock, shiftDay } from './days'
 
 // The week without a screen: which block is where, on which page, in which lane (P-13).
 
@@ -90,6 +90,41 @@ export const importedAllDay = (events: readonly FocusEvent[]): AllDayItem[] =>
       place: event.location || '',
       notes: event.description || ''
     }))
+
+/** The key and, for a new one, the id of the item the form is about, where it would be saved. */
+export const DRAFT = 'draft'
+/** One that is saved stands where it is until the form has another day. */
+const goesAlong = ({ was, first, last }: EventDraft) => !was || was.first !== first || was.last !== last
+export function withDraftItem(items: readonly WeekItem[], draft: EventDraft | null, monday: string): WeekItem[] {
+  if (!draft || !goesAlong(draft)) return [...items]
+  const others = items.filter(item => !item.own || item.id !== draft.id)
+  if (draft.allDay) return others
+  const day = daysBetween(monday, draft.first),
+    start = readClock(draft.start)
+  if (day < 0 || day > 6 || start === null || start >= 1440) return others
+  // While its end is not after its start, an hour from there.
+  const typed = readClock(draft.end),
+    end = typed !== null && typed > start ? typed : Math.min(1440, start + 60)
+  const item: WeekItem = {
+    key: DRAFT,
+    id: draft.id ?? DRAFT,
+    day,
+    start,
+    end,
+    title: draft.title,
+    own: true,
+    times: `${clockOf(start)} – ${clockOf(end)}`,
+    place: '',
+    notes: ''
+  }
+  return [...others, item].sort((a, b) => a.day - b.day || a.start - b.start || b.end - a.end)
+}
+export function withDraftDays(items: readonly AllDayItem[], draft: EventDraft | null): AllDayItem[] {
+  if (!draft || !goesAlong(draft)) return [...items]
+  const { title, first, last } = draft,
+    others = items.filter(item => !item.own || item.id !== draft.id)
+  return draft.allDay ? [...others, { id: DRAFT, title, first, last, own: true, place: '', notes: '' }] : others
+}
 
 export interface AllDayBar {
   /** First and last column. */
@@ -220,9 +255,10 @@ export const nextHour = (minute: number): { start: number; end: number } => {
 }
 export const slotLabel = (slot: Slot) => `${clockOf(slot.start)} – ${clockOf(slot.end)}`
 
-/** The dates of the week for its heading: `12`, or `12 – 1` over the end of a month. */
-export function weekMonths(monday: string): string {
-  const first = Number(monday.slice(5, 7)),
-    last = Number(shiftDay(monday, 6).slice(5, 7))
-  return first === last ? String(first) : `${first} – ${last}`
+/** The month over the week, that of its Monday. One month only: its place never changes its width. */
+export const weekMonth = (monday: string): string => String(Number(monday.slice(5, 7)))
+/** The number over a day of the week; where a new month begins inside the week, `1/1`. */
+export function dayNumber(monday: string, day: number): string {
+  const [, month, date] = shiftDay(monday, day).split('-').map(Number)
+  return day && date === 1 ? `${month}/1` : String(date)
 }

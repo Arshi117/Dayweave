@@ -3,7 +3,6 @@ import {
   clampWeek,
   EDGE,
   GAP,
-  HINT_GAP,
   NEAR_EDGE,
   PANEL_WIDTH,
   placeWindows,
@@ -33,7 +32,7 @@ import {
 } from '../shared/stage'
 import { HALF_BUTTON, placeText } from '../shared/taskbar-text'
 import { trayPixels } from '../shared/tray-icon'
-import { otherLook, type Press, type Status, type Surroundings, type View } from '../shared/view'
+import { pickedLook, type Press, type Status, type Surroundings, type View } from '../shared/view'
 import { ask, hear, type Around, type Piece } from './rust'
 
 // The windows' side of the bridge for the Tauri app. The rules (places, motion, the icon's
@@ -71,13 +70,24 @@ export function shellControls(): Pick<
   | 'dragPanel'
   | 'nudgePanel'
   | 'sizeWeek'
-  | 'flipLook'
+  | 'setLook'
+  | 'setGlass'
+  | 'openWindowsPage'
+  | 'startup'
+  | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'
   | 'onSurroundings'
   | 'onPress'
 > {
-  let around: Around = { screens: [], systemDark: false, taskbarDark: false, glass: false, icon: null }
+  let around: Around = {
+    screens: [],
+    systemDark: false,
+    taskbarDark: false,
+    glass: false,
+    transparency: true,
+    icon: null
+  }
   let view: View = { open: false, opener: 'icon', sheet: null, panelHeight: 0, sheetSize: { width: 0, height: 0 } }
   let status: Status | null = null,
     drawn = ''
@@ -143,6 +153,7 @@ export function shellControls(): Pick<
       sheetMax: { width: width - PANEL_WIDTH - GAP - 2 * NEAR_EDGE, height: height - 2 * NEAR_EDGE },
       sheetSide,
       glass: around.glass,
+      transparency: around.transparency,
       taskbarDark: around.taskbarDark,
       platform: 'win32'
     }
@@ -170,7 +181,7 @@ export function shellControls(): Pick<
         area,
         panel: { width: PANEL_WIDTH, height: view.panelHeight },
         sheet,
-        gap: view.sheet === 'hint' ? HINT_GAP : GAP,
+        gap: GAP,
         opener: settledAt ?? view.opener,
         moved
       })
@@ -253,6 +264,15 @@ export function shellControls(): Pick<
     sending = false
   }
   const report = (error: unknown) => console.error('shell', String(error))
+
+  let strength: number | null = null
+  async function colour() {
+    for (let sent: number | null = null; strength !== sent;) {
+      sent = strength
+      await ask('glass', sent!).catch(report)
+    }
+    strength = null
+  }
 
   // ---- motion ----
   function drawnAt({ run }: Actor, at: number): Drawn {
@@ -463,11 +483,23 @@ export function shellControls(): Pick<
       apply()
       keep()
     },
-    flipLook() {
-      const dark = matchMedia('(prefers-color-scheme: dark)').matches
-      look = otherLook(dark, around.systemDark)
+    setLook(dark) {
+      look = pickedLook(dark, around.systemDark)
       void ask('look', look).catch(report)
       keep()
+    },
+    setGlass(saturation) {
+      // Only the last one counts while a slider is dragged.
+      const idle = strength === null
+      strength = saturation
+      if (idle) void colour()
+    },
+    openWindowsPage(page) {
+      void ask('windowsPage', page).catch(report)
+    },
+    startup: on => ask('startup', on ?? null),
+    showIcon() {
+      void ask('showIcon', null).catch(report)
     },
     quitMenu() {
       void ask('quitMenu', null).catch(report)

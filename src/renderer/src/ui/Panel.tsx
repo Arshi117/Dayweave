@@ -1,8 +1,16 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode
+} from 'react'
 import type { FocusEvent } from '../../../shared/focus'
 import type { ImportedTask } from '../../../shared/imports'
 import { clockAt, minuteOf } from '../../../shared/days'
-import { dueLabel, startDay, type Later, type Plan, type Running } from '../../../shared/now'
+import { dueLabel, lanes, startDay, type Plan, type Running } from '../../../shared/now'
 import { listsThatScroll } from '../../../shared/panel-place'
 import { timesLabel } from '../../../shared/week'
 import { Ctl, G, Go, Hands, Mark, Title, type Colour } from './glyphs'
@@ -22,9 +30,7 @@ export interface PanelProps {
   finished: Finished[]
   /** `first`: nothing connected and nothing made; `reading`: the first answer is not there yet. */
   empty: 'no' | 'first' | 'reading' | 'nothing'
-  sheet: 'week' | 'sources' | 'hint' | null
-  words: boolean
-  dark: boolean
+  sheet: 'week' | 'settings' | null
   problem: boolean
   busy: boolean
   /** The task whose completion could not be stored. */
@@ -34,9 +40,7 @@ export interface PanelProps {
   maxHeight: number
   onSize: (height: number) => void
   onWeek: () => void
-  onSources: () => void
-  onWords: () => void
-  onLook: () => void
+  onSettings: () => void
   onTuck: () => void
   onPage: (page: 'now' | 'done') => void
   onNew: () => void
@@ -77,6 +81,30 @@ const Where = ({ text, children }: { text: ReactNode; children?: ReactNode }) =>
   </div>
 )
 
+/** Longer than planned, and into the next one: both on one scale of time. The band is what they share. */
+function Lanes({ item, into }: { item: Running; into: FocusEvent }) {
+  const { event, end, progress } = item,
+    { own, into: next, shared, minutes } = lanes(item, into)
+  const span = ([from, to]: readonly [number, number]) => ({ left: from, width: to - from })
+  return (
+    <div
+      className="lanes"
+      role="img"
+      aria-label={
+        `${clockAt(event.start)} 到 ${clockAt(end)}，已经过去 ${Math.round(progress * 100)}%。` +
+        `${into.title} ${clockAt(into.start)} 开始，重叠 ${minutes} 分钟`
+      }
+    >
+      <s style={span(shared)} />
+      <b style={{ left: 0, top: 1 }}>{clockAt(event.start)}</b>
+      <i className={colourOf(event)} style={{ ...span(own), top: 6, '--p': progress * 100 + '%' } as CSSProperties} />
+      <b style={{ left: own[1] + 7, top: 1 }}>{clockAt(end)}</b>
+      <b style={{ right: 268 - next[0] + 7, top: 25 }}>{clockAt(into.start)}</b>
+      <i className={colourOf(into)} style={{ ...span(next), top: 30 }} />
+    </div>
+  )
+}
+
 function Now({
   item,
   failed,
@@ -84,7 +112,7 @@ function Now({
   onDone,
   onExtend
 }: { item: Running; failed: boolean; closing: boolean } & Pick<PanelProps, 'onDone' | 'onExtend'>) {
-  const { event, end, extended, progress } = item,
+  const { event, end, extended, progress, into } = item,
     colour = colourOf(event),
     percent = Math.round(progress * 100)
   return (
@@ -92,14 +120,18 @@ function Now({
       <Lead colour={colour} glyph={closing ? G.check : <Hands minute={minuteOf(event.start)} />} ring={progress}>
         {event.title}
       </Lead>
-      <div className={'run ' + colour}>
-        <b>{clockAt(event.start)}</b>
-        <i className="prog" role="img" aria-label={`已经过去 ${percent}%`}>
-          <i style={{ width: progress * 100 + '%' }} />
-          {extended && <u style={{ left: ((event.end - event.start) / (end - event.start)) * 100 + '%' }} />}
-        </i>
-        <b>{clockAt(end)}</b>
-      </div>
+      {into ? (
+        <Lanes item={item} into={into} />
+      ) : (
+        <div className={'run ' + colour}>
+          <b>{clockAt(event.start)}</b>
+          <i className="prog" role="img" aria-label={`已经过去 ${percent}%`}>
+            <i style={{ width: progress * 100 + '%' }} />
+            {extended && <u style={{ left: ((event.end - event.start) / (end - event.start)) * 100 + '%' }} />}
+          </i>
+          <b>{clockAt(end)}</b>
+        </div>
+      )}
       <Where text={failed ? <span className="late">没存上，请再试一次</span> : event.location || ''}>
         {extended && (
           <Ctl name="改回原来的时间" onClick={() => onExtend(null, event.id)}>
@@ -117,8 +149,7 @@ function Now({
   )
 }
 
-function Row({ item, open, onOpen }: { item: Later; open: boolean; onOpen: () => void }) {
-  const { event, overlap } = item
+function Row({ event, open, onOpen }: { event: FocusEvent; open: boolean; onOpen: () => void }) {
   return (
     <button
       type="button"
@@ -144,10 +175,7 @@ function Row({ item, open, onOpen }: { item: Later; open: boolean; onOpen: () =>
           </small>
         )}
       </b>
-      <span className={'t' + (overlap ? ' late' : '')}>
-        {clockAt(event.start)}
-        {overlap > 0 && <small>重叠 {overlap} 分钟</small>}
-      </span>
+      <span className="t">{clockAt(event.start)}</span>
     </button>
   )
 }
@@ -331,12 +359,12 @@ export function Panel(props: PanelProps) {
       maxHeight={props.maxHeight}
       events={
         plan.later.length > 0 &&
-        plan.later.map(item => (
+        plan.later.map(event => (
           <Row
-            key={item.event.id}
-            item={item}
-            open={openRow === item.event.id}
-            onOpen={() => setOpenRow(openRow === item.event.id ? '' : item.event.id)}
+            key={event.id}
+            event={event}
+            open={openRow === event.id}
+            onOpen={() => setOpenRow(openRow === event.id ? '' : event.id)}
           />
         ))
       }
@@ -399,7 +427,7 @@ export function Panel(props: PanelProps) {
         {top}
         {!top.length && props.empty === 'first' && (
           <div className="list first">
-            <button type="button" className="row" onClick={props.onSources}>
+            <button type="button" className="row" onClick={props.onSettings}>
               <Mark colour="school">{G.link}</Mark>
               <b>连接日历</b>
               <Go />
@@ -427,19 +455,13 @@ export function Panel(props: PanelProps) {
             {G.cal}
           </Ctl>
           <Ctl
-            name={props.problem ? '日历设置，有日历没更新' : props.busy ? '日历设置，正在读取' : '日历设置'}
-            aria-pressed={props.sheet === 'sources'}
+            name={props.problem ? '设置，有日历没更新' : props.busy ? '设置，正在读取' : '设置'}
+            aria-pressed={props.sheet === 'settings'}
             data-dot={props.problem ? '' : undefined}
             data-busy={turning ? '' : undefined}
-            onClick={props.onSources}
+            onClick={props.onSettings}
           >
             {G.set}
-          </Ctl>
-          <Ctl name="显示文字" aria-pressed={props.words} onClick={props.onWords}>
-            {G.words}
-          </Ctl>
-          <Ctl name="浅色和深色" onClick={props.onLook}>
-            {props.dark ? G.moon : G.sun}
           </Ctl>
         </div>
       </>

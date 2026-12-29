@@ -3,7 +3,7 @@ import type { CalendarRange, SubscriptionSnapshot } from './focus'
 import type { GoogleCalendarState } from './google-calendar'
 import type { CalendarLinkResult, CalendarLinksState } from './import-links'
 import type { MicrosoftTodoState } from './imports'
-import type { Press, Status, Surroundings, View } from './view'
+import type { Press, Status, Startup, Surroundings, Updates, View, WindowsPage } from './view'
 
 type Listen<T> = (listener: (value: T) => void) => () => void
 
@@ -19,7 +19,16 @@ export interface FocusControls {
   dragPanel: (phase: 'start' | 'move' | 'end') => void
   nudgePanel: (dx: number, dy: number) => void
   sizeWeek: (dx: number, dy: number) => void
-  flipLook: () => void
+  setLook: (dark: boolean) => void
+  /** How strong the colours behind the glass are; 1 is as they are. */
+  setGlass: (saturation: number) => void
+  openWindowsPage: (page: WindowsPage) => void
+  /** 开机时启动: how it stands, after switching it where `on` is given. */
+  startup: (on?: boolean) => Promise<Startup>
+  /** Not there: the app cannot update itself. */
+  updates?: Updates
+  /** At the first start: the icon goes to the taskbar, out of ^. */
+  showIcon: () => void
   quitMenu: () => void
   getSurroundings: () => Promise<Surroundings>
   onSurroundings: Listen<Surroundings>
@@ -55,6 +64,8 @@ export interface FocusControls {
   refreshCalendarLink: (id: string) => Promise<CalendarLinksState>
   removeCalendarLink: (id: string) => Promise<CalendarLinksState>
   setCalendarLinksRange: (range: CalendarRange) => Promise<CalendarLinksState>
+  /** Opens the system's file window, or closes the one that is open; `false` only closes. `null`: nothing chosen. */
+  chooseCalendarFile: (open: boolean) => Promise<File | null>
   previewCalendarFile: (name: string, text: string, replaceId?: string) => Promise<CalendarFilePreview | null>
   commitCalendarFile: (token: string) => Promise<CalendarLinkResult | null>
   cancelCalendarFile: () => Promise<void>

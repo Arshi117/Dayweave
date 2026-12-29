@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allDayFromStorage, draftError, withDraft, withoutEvent } from '../src/shared/own-events.ts'
+import {
+  allDayFromStorage,
+  atSlot,
+  draftError,
+  pickedDay,
+  readTyped,
+  withDraft,
+  withoutEvent
+} from '../src/shared/own-events.ts'
 
 const draft = (change = {}) => ({
   id: null,
@@ -13,6 +21,11 @@ const draft = (change = {}) => ({
   place: '',
   error: '',
   askedAt: 0,
+  typed: null,
+  month: null,
+  placed: false,
+  was: null,
+  opened: 1,
   at: { day: '2026-12-25', minute: 0 },
   ...change
 })
@@ -80,4 +93,45 @@ test('damaged all-day entries are left out', () => {
     [good]
   )
   assert.deepEqual(allDayFromStorage({}), [])
+})
+
+test('a day pressed in the month is taken, the month goes away and the form goes to that day', () => {
+  const open = draft({ month: { year: 2026, month: 12, view: 'days' }, typed: '1/', error: 'x' })
+  const next = { ...open, ...pickedDay(open, '2027-01-05') }
+  assert.deepEqual(
+    [next.first, next.last, next.month, next.typed, next.error],
+    ['2027-01-05', '2027-01-05', null, null, '']
+  )
+  assert.deepEqual(next.at, { day: '2027-01-05', minute: 0 })
+})
+test('all day: a second day makes it a stretch, either way round, and a third starts again', () => {
+  let now = draft({ allDay: true, month: { year: 2026, month: 12, view: 'days' } })
+  const pick = day => (now = { ...now, ...pickedDay(now, day) })
+  const span = () => [now.first, now.last, now.at.day]
+  pick('2026-12-28')
+  assert.deepEqual(span(), ['2026-12-25', '2026-12-28', '2026-12-25'])
+  assert.ok(now.month)
+  pick('2026-12-30')
+  assert.deepEqual(span(), ['2026-12-30', '2026-12-30', '2026-12-30'])
+  pick('2026-12-29')
+  assert.deepEqual(span(), ['2026-12-29', '2026-12-30', '2026-12-29'])
+  pick('2026-12-29')
+  pick('2026-12-29')
+  assert.deepEqual(span(), ['2026-12-29', '2026-12-29', '2026-12-29'])
+})
+test('a typed date is read, and one that cannot be read is never saved as another day', () => {
+  assert.equal(readTyped(draft(), '2026-12-23'), null)
+  assert.equal(readTyped(draft({ typed: '1/15' }), '2026-12-23').first, '2027-01-15')
+  assert.equal(readTyped(draft({ typed: '哪天' }), '2026-12-23'), null)
+  assert.equal(draftError(draft({ typed: '哪天' })), '日期写成 1/15 这样')
+})
+test('its item is dragged: day, times and place change, the name stays', () => {
+  const old = draft({ typed: '1/', error: 'x', month: { year: 2026, month: 12, view: 'months' } })
+  const next = { ...old, ...atSlot(old, '2027-01-02', { start: 600, end: 1440 }) }
+  assert.deepEqual(
+    [next.first, next.last, next.start, next.end, next.title],
+    ['2027-01-02', '2027-01-02', '10:00', '24:00', ' 看电影 ']
+  )
+  assert.deepEqual([next.typed, next.error, next.at], [null, '', { day: '2027-01-02', minute: 600 }])
+  assert.deepEqual(next.month, { year: 2027, month: 1, view: 'days' })
 })

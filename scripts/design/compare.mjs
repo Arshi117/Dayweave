@@ -3,12 +3,20 @@
 
 /** Half a pixel of the page: about as much as the engine itself rounds text. */
 export const NEAR = 0.5
+/** `color-mix()` is read as `color(srgb …)`, from 0 to 1; written as the others are, from 0 to 255. */
+const written = text =>
+  text.replace(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/g, (_, r, g, b, a) => {
+    const parts = [r, g, b].map(part => Math.round(part * 255e3) / 1e3).join(', ')
+    return a === undefined ? `rgb(${parts})` : `rgba(${parts}, ${a})`
+  })
 const NUMBER = /-?\d*\.?\d+(?:e-?\d+)?/g
 /** The same, but for numbers that differ only by rounding. */
-export function alike(a, b, most = 0.005) {
-  if (a === b) return true
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= most
-  if (typeof a !== 'string' || typeof b !== 'string' || a.replace(NUMBER, '#') !== b.replace(NUMBER, '#')) return false
+export function alike(one, other, most = 0.005) {
+  if (one === other) return true
+  if (typeof one === 'number' && typeof other === 'number') return Math.abs(one - other) <= most
+  if (typeof one !== 'string' || typeof other !== 'string') return false
+  const [a, b] = [one, other].map(written)
+  if (a.replace(NUMBER, '#') !== b.replace(NUMBER, '#')) return false
   const [x, y] = [a, b].map(text => (text.match(NUMBER) ?? []).map(Number))
   return x.every((value, index) => Math.abs(value - y[index]) <= most)
 }

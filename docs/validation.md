@@ -24,12 +24,14 @@ this computer. Ask the owner first, say how long it takes, and run them together
 | Check | Command | Why not in the gate | Run it when |
 | --- | --- | --- | --- |
 | Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
-| App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Pictures that a written rule of the design overrules are put right first (`mend` in `scripts/design/states.mjs`, listed in the DW-035 record) | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
+| App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
 | Same, on the next engine | `node scripts/verify-design.mjs --keep r.json`, then `--engine beta --against r.json` | Two minutes; needs Edge Beta on the computer; shows nothing. The second run also says what the new engine changes in the app itself | Before each release and about once a month |
+| The icon against the mocks | `node scripts/create-icon.mjs --check` | A few seconds; needs Edge; shows nothing | The icon of the mocks, `build/icon.*` or `src-tauri/icons/` change; without `--check` it writes them anew |
 | At rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
 | Sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |
 | Carry-over | `check_shell carry <app> <a copy of the Electron folder>` | Half a minute; opens nothing; prints names and numbers only | Changing `src-tauri/src/old/` or `carry-over.ts` |
-| Installer | `node scripts/check-installer.mjs --throwaway <new> [0.1.2]` | **Installs and removes Dayweave and its data**: only on a Windows that can be thrown away; it refuses where Dayweave was used | Changing `installer.nsh`, `tauri.conf.json` or `scripts/dist.mjs`, and before each release |
+| Installer | `node scripts/check-installer.mjs --throwaway <new> [0.1.2]` | **Installs and removes Dayweave and its data**: only on a Windows that can be thrown away; it refuses where Dayweave was used | Changing `installer.nsh`, `tauri.conf.json`, `scripts/dist.mjs` or the start at sign-in (`win/startup.rs`), and before each release |
+| File window | `check_shell file <app>` | About ten seconds; opens Windows' file window five times, without the mouse | Changing `src-tauri/src/sources/chooser.rs` |
 | Window | `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text`, each `<app>` | **Takes the screen**, some also the mouse, up to 100 s each | Changing `src-tauri/src/shell/`, `src/tauri/` or `src/shared/stage.ts` |
 
 ## Not yet in the gate

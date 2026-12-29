@@ -42,17 +42,15 @@ export function pretend({ now, storage, sources, screen, dark }) {
     return write.apply(this, args)
   }
   // A file is handed over by the check; no window of the system opens.
-  const press = HTMLInputElement.prototype.click
-  HTMLInputElement.prototype.click = function () {
-    if (this.type !== 'file') press.call(this)
-  }
-  checks.file = (name, type, base64) => {
-    const input = document.querySelector('input[type=file]'),
-      transfer = new DataTransfer(),
-      bytes = Uint8Array.from(atob(base64), letter => letter.charCodeAt(0))
-    transfer.items.add(new File([bytes], name, { type }))
-    input.files = transfer.files
-    input.dispatchEvent(new Event('change', { bubbles: true }))
+  let handOver = () => {}
+  checks.file = (name, type, base64) =>
+    handOver(new File([Uint8Array.from(atob(base64), letter => letter.charCodeAt(0))], name, { type }))
+  // A file is held over a sheet; `drop` lets it go there.
+  checks.over = (where, names = ['考试安排.ics'], kind = 'dragenter') => {
+    const dataTransfer = new DataTransfer()
+    for (const name of names) dataTransfer.items.add(new File(['BEGIN:VCALENDAR'], name))
+    const on = document.querySelector(where)
+    return on.dispatchEvent(new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer }))
   }
   const open = window.open
   window.open = (url, name, ...rest) => {
@@ -71,14 +69,24 @@ export function pretend({ now, storage, sources, screen, dark }) {
     systemDark: dark,
     taskbarDark: dark,
     glass: true,
+    transparency: true,
     icon: { x: screen.width - 200 * scale, y: screen.height + bar / 2 }
   }
   checks.press = press => say('press', { press, icon: around.icon })
   checks.around = change => say('around', { ...Object.assign(around, change) })
+  const { startup = { on: false, blocked: false }, updates } = sources
+  checks.startup = startup
   const asked = {
     start: () => around,
     stand: value => ((checks.stand = value), null),
     play: value => (checks.plays.push(value), null),
+    startup: on => {
+      if (startup.refuse && on !== null) throw 'not saved'
+      if (on !== null) startup.on = on
+      return { on: startup.on, blocked: startup.blocked }
+    },
+    'windows-page': page => ((checks.windowsPage = page), null),
+    'show-icon': () => ((checks.outside = (checks.outside ?? 0) + 1), null),
     text: value => ((checks.place = value.place), null),
     status(value) {
       checks.status = value
@@ -110,7 +118,9 @@ export function pretend({ now, storage, sources, screen, dark }) {
     onTickTick: quiet,
     onMicrosoft: quiet,
     onCalendarLinks: quiet,
-    cancelCalendarFile: async () => {}
+    chooseCalendarFile: open => (checks.asked = open) && new Promise(done => (handOver = done)),
+    cancelCalendarFile: async () => {},
+    updates
   }
   const asks = {
     feed: 'getSubscription refreshSubscription removeSubscription setCalendarRange',

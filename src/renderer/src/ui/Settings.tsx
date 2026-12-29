@@ -1,0 +1,309 @@
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { version } from '../../../../package.json'
+import { AS_MADE, isTuned, type Glass } from '../../../shared/glass'
+import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
+import type { Startup, Updates, WindowsPage } from '../../../shared/view'
+
+const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
+
+/** Two or three choices side by side; the arrow keys go from one to the next. */
+function Choice<T extends string>({
+  name,
+  items,
+  chosen,
+  tabs = false,
+  dot,
+  onChoose
+}: {
+  name: string
+  items: readonly (readonly [T, string])[]
+  chosen: T
+  /** They open pages instead of setting something. */
+  tabs?: boolean
+  /** The one with the red dot: a calendar needs something. */
+  dot?: T
+  onChoose: (value: T) => void
+}) {
+  const keys = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!step) return
+    event.preventDefault()
+    // Not for the panel, which the arrows with Ctrl move.
+    event.stopPropagation()
+    const buttons = [...event.currentTarget.querySelectorAll('button')],
+      at = buttons.indexOf(event.target as HTMLButtonElement),
+      next = (at + step + items.length) % items.length
+    buttons[next].focus()
+    onChoose(items[next][0])
+  }
+  return (
+    <div className="seg" role={tabs ? 'tablist' : 'group'} aria-label={name} onKeyDown={keys}>
+      {items.map(([value, text]) => (
+        <button
+          type="button"
+          key={value}
+          role={tabs ? 'tab' : undefined}
+          aria-selected={tabs ? value === chosen : undefined}
+          aria-pressed={tabs ? undefined : value === chosen}
+          aria-label={value === dot ? text + '，有日历没更新' : undefined}
+          data-dot={value === dot ? '' : undefined}
+          onClick={() => onChoose(value)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+const Switch = ({ name, on, onSet }: { name: string; on: boolean; onSet: (on: boolean) => void }) => (
+  <div className="srow">
+    <span>{name}</span>
+    <button type="button" className="sw" role="switch" aria-checked={on} aria-label={name} onClick={() => onSet(!on)}>
+      <i />
+    </button>
+  </div>
+)
+
+/** 0 to 100, with a mark in the middle, where it is as made. */
+const Slider = ({
+  name,
+  value,
+  off,
+  onSet
+}: {
+  name: string
+  value: number
+  off: boolean
+  onSet: (value: number) => void
+}) => (
+  <div className={'srow' + (off ? ' gone' : '')}>
+    <span>{name}</span>
+    <output>{value}%</output>
+    <span className="mid">
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={2}
+        aria-label={name}
+        aria-valuetext={value + '%'}
+        disabled={off}
+        value={off ? 0 : value}
+        style={{ '--v': off ? 0 : value / 100 } as CSSProperties}
+        onChange={event => onSet(Number(event.target.value))}
+      />
+    </span>
+  </div>
+)
+/** Something only Windows can change: what it is, where, and the way there. */
+const Help = ({ title, children, onOpen }: { title: string; children: ReactNode; onOpen: () => void }) => (
+  <div className="help" role="status">
+    <p>
+      <b>{title}</b>
+      <span>{children}</span>
+    </p>
+    <button type="button" className="pill" onClick={onOpen}>
+      去打开
+    </button>
+  </div>
+)
+
+/** 设置: three pages on one another, so the sheet is as high as the highest and does not jump. */
+export function Settings({
+  page,
+  problem,
+  most,
+  pages,
+  onPage
+}: {
+  page: SettingsPage
+  /** A calendar needs something: said at 日历 while another page is open. */
+  problem: boolean
+  /** The largest this sheet can be here. */
+  most: { width: number; height: number }
+  pages: Record<SettingsPage, ReactNode>
+  onPage: (page: SettingsPage) => void
+}) {
+  return (
+    <section
+      className="week conn"
+      aria-label="设置"
+      tabIndex={-1}
+      style={{ maxWidth: most.width, maxHeight: most.height }}
+    >
+      <div className="whead">
+        <h4>设置</h4>
+        <span className="end">
+          <Choice
+            name="设置的三页"
+            tabs
+            items={SETTINGS_PAGES.map(name => [name, NAMES[name]] as const)}
+            chosen={page}
+            dot={problem && page !== 'calendars' ? 'calendars' : undefined}
+            onChoose={onPage}
+          />
+        </span>
+      </div>
+      <div className="pages">
+        {SETTINGS_PAGES.map(name => (
+          <div key={name} role="tabpanel" aria-label={NAMES[name]} inert={name !== page}>
+            {pages[name]}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** 外观. */
+export function LookPage({
+  words,
+  dark,
+  glass,
+  off,
+  transparency,
+  onWords,
+  onDark,
+  onGlass,
+  onWindows
+}: {
+  words: boolean
+  dark: boolean
+  glass: Glass
+  /** There is no glass here, so its sliders do nothing. */
+  off: boolean
+  /** Windows' own switch for it. */
+  transparency: boolean
+  /** `false`: it could not be stored. */
+  onWords: (on: boolean) => boolean
+  onDark: (dark: boolean) => void
+  onGlass: (glass: Glass) => boolean
+  onWindows: (page: WindowsPage) => void
+}) {
+  const [failed, setFailed] = useState(false)
+  const sliders = useRef<HTMLDivElement>(null)
+  const set = (next: Glass) => setFailed(!onGlass(next))
+  return (
+    <>
+      <Switch name="在任务栏显示文字" on={words} onSet={on => setFailed(!onWords(on))} />
+      <div className="srow">
+        <span>主题</span>
+        <Choice
+          name="主题"
+          items={[
+            ['light', '浅色'],
+            ['dark', '深色']
+          ]}
+          chosen={dark ? 'dark' : 'light'}
+          onChoose={look => onDark(look === 'dark')}
+        />
+      </div>
+      <div ref={sliders}>
+        <Slider name="透明度" value={glass.clear} off={off} onSet={clear => set({ ...glass, clear })} />
+        {/* Behind a sheet that lets nothing through there is no colour to change. */}
+        <Slider name="颜色浓淡" value={glass.tone} off={off || !glass.clear} onSet={tone => set({ ...glass, tone })} />
+      </div>
+      {failed && (
+        <p className="err" role="alert">
+          没存上，请再试一次
+        </p>
+      )}
+      {!off ? (
+        <div className="undo">
+          <button
+            type="button"
+            className="pill"
+            hidden={!isTuned(glass)}
+            onClick={() => {
+              set(AS_MADE)
+              // The button goes away under the focus.
+              sliders.current?.querySelector('input')?.focus()
+            }}
+          >
+            恢复默认
+          </button>
+        </div>
+      ) : (
+        !transparency && (
+          <Help title="Windows 关掉了透明效果" onOpen={() => onWindows('transparency')}>
+            在 Windows 的“设置 › 个性化 › 颜色”里，打开“透明效果”
+          </Help>
+        )
+      )}
+    </>
+  )
+}
+
+const NEWS: Record<Updates['now'], (updates: Updates) => readonly [says: string, button?: string]> = {
+  newest: () => ['已经是最新', '检查更新'],
+  asking: () => ['正在检查'],
+  found: ({ version }) => [`有新版本 ${version}`, '更新'],
+  loading: ({ percent = 0 }) => [`正在下载 ${percent}%`],
+  failed: () => ['没连上，稍后再试', '重试']
+}
+/** 通用. */
+export function GeneralPage({
+  shown,
+  updates,
+  startup,
+  onWindows
+}: {
+  shown: boolean
+  /** Not there: the app cannot update itself, so it does not speak of it. */
+  updates?: Updates
+  startup: (on?: boolean) => Promise<Startup>
+  onWindows: (page: WindowsPage) => void
+}) {
+  const [now, setNow] = useState<Startup>({ on: false, blocked: false })
+  const [failed, setFailed] = useState(false)
+  // Windows has a switch for it too, so it is asked again whenever someone comes back from there.
+  useEffect(() => {
+    if (!shown) return
+    let here = true
+    const look = () =>
+      startup().then(
+        next => here && setNow(next),
+        () => {}
+      )
+    void look()
+    window.addEventListener('focus', look)
+    return () => {
+      here = false
+      window.removeEventListener('focus', look)
+    }
+  }, [shown, startup])
+  const set = (on: boolean) =>
+    startup(on).then(
+      next => {
+        setNow(next)
+        setFailed(false)
+      },
+      () => setFailed(true)
+    )
+  const [says, button] = updates ? NEWS[updates.now](updates) : []
+  return (
+    <>
+      <Switch name="开机时启动" on={now.on && !now.blocked} onSet={on => void set(on)} />
+      {now.blocked && (
+        <Help title="Windows 不让它开机启动" onOpen={() => onWindows('startup')}>
+          在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave
+        </Help>
+      )}
+      {updates && <Switch name="自动更新" on={updates.auto} onSet={() => {}} />}
+      <div className="srow">
+        <span>版本 {version}</span>
+        {says && <span className={'news' + (updates?.now === 'failed' ? ' late' : '')}>{says}</span>}
+        {button && (
+          <button type="button" className={updates?.now === 'found' ? 'main' : 'pill'}>
+            {button}
+          </button>
+        )}
+      </div>
+      {failed && (
+        <p className="err" role="alert">
+          没存上，请再试一次
+        </p>
+      )}
+    </>
+  )
+}

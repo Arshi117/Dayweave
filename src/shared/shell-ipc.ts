@@ -12,7 +12,11 @@ export const ShellAsk = {
   status: 'shell:status',
   text: 'shell:text',
   look: 'shell:look',
+  glass: 'shell:glass',
+  windowsPage: 'shell:windows-page',
+  startup: 'shell:startup',
   keep: 'shell:keep',
+  showIcon: 'shell:show-icon',
   quitMenu: 'shell:quit-menu'
 } as const
 

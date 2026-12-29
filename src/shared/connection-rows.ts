@@ -12,6 +12,8 @@ export interface ConnectionRow {
   lastSynced: number | null
   refreshing: boolean
   kind: 'google' | 'microsoft' | 'file' | 'feed'
+  /** From Google, whether by signing in or by a link. */
+  google?: boolean
   reconnect?: boolean
   warnings?: string[]
   /** Selected calendars or lists, for account sources. */
@@ -40,6 +42,7 @@ export function connectionRows(states: ConnectionStates, names: SourceNames): Co
     rows.push({
       id: 'google',
       kind: 'google',
+      google: true,
       name: names.google || 'Google 日历',
       error: google.error,
       lastSynced: google.lastSynced,
@@ -84,6 +87,7 @@ export function connectionRows(states: ConnectionStates, names: SourceNames): Co
     rows.push({
       id: source.id,
       kind: source.kind === 'file' ? 'file' : 'feed',
+      google: GOOGLE_FEED.test(source.snapshot.sourceLabel),
       name: names[source.id] || calendarLinkName(source),
       error: source.snapshot.error,
       lastSynced: source.snapshot.lastSynced,

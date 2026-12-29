@@ -28,6 +28,7 @@ export function initializeUiPreview() {
   const kind = new URLSearchParams(location.search).get('preview'),
     none = kind === 'empty'
   const quiet = () => () => {}
+  let boot = false
   const pressed = new Set<(press: Press) => void>()
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
@@ -41,13 +42,18 @@ export function initializeUiPreview() {
     dragPanel() {},
     nudgePanel() {},
     sizeWeek() {},
-    flipLook() {},
+    setLook() {},
+    setGlass() {},
+    openWindowsPage() {},
+    startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
+    showIcon() {},
     quitMenu() {},
     getSurroundings: async () => ({
       panelMax: innerHeight - 28,
       sheetMax: { width: innerWidth - 338, height: innerHeight - 28 },
       sheetSide: 'left',
       glass: false,
+      transparency: true,
       taskbarDark: false,
       platform: 'win32'
     }),

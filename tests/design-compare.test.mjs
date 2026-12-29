@@ -94,3 +94,9 @@ test('an approval covers what it names and nothing else, and carries the day and
   const list = JSON.parse(readFileSync(new URL('../scripts/design/approved.json', import.meta.url), 'utf8'))
   for (const one of list) assert.ok(/^\d{4}-\d\d-\d\d$/.test(one.date) && one.words, JSON.stringify(one))
 })
+test('a mixed colour is the same as the same colour written plainly, and another one is not', () => {
+  assert.equal(alike('color(srgb 0.262745 0.294118 0.352941)', 'rgb(67, 75, 90)'), true)
+  assert.equal(alike('color(srgb 0.0862745 0.0980392 0.133333 / 0.84)', 'rgba(22, 25, 34, 0.84)'), true)
+  assert.equal(alike('color(srgb 0.262745 0.294118 0.352941)', 'rgb(68, 75, 90)'), false)
+  assert.equal(alike('color(srgb 0.262745 0.294118 0.352941 / 0.5)', 'rgb(67, 75, 90)'), false)
+})

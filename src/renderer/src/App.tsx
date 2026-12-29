@@ -3,11 +3,22 @@ import { createPortal } from 'react-dom'
 import { connectionRows } from '../../shared/connection-rows'
 import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
+import { isTuned, saturation } from '../../shared/glass'
 import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
-import { draftError, ownAllDay, ownIdOf, withDraft, withoutEvent, withTimed } from '../../shared/own-events'
+import {
+  atSlot,
+  draftError,
+  ownAllDay,
+  ownIdOf,
+  readTyped,
+  withDraft,
+  withoutEvent,
+  withTimed
+} from '../../shared/own-events'
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
 import { viewOf, type Surroundings } from '../../shared/view'
 import {
+  DRAFT,
   drawnFrom,
   importedAllDay,
   movedTo,
@@ -25,15 +36,17 @@ import {
 import { usePlanner } from './usePlanner'
 import { useSources } from './useSources'
 import { followPointer, inside, type DragPoint } from './ui/drag'
+import { Drop, type Dropped } from './ui/Drop'
 import { G, Mark } from './ui/glyphs'
-import { IconHint } from './ui/IconHint'
 import { Panel, type Finished } from './ui/Panel'
-import { SourcesSheet } from './ui/Sources'
+import { GeneralPage, LookPage, Settings } from './ui/Settings'
+import { MAX_SOURCES, SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
 import { calm, useLeaving, useNow, useSize, useTextWindow, useTips } from './ui/windows'
 
-const HINT = 'icon'
+/** Stored since the first start; the name is from when that start showed a hint. */
+const STARTED = 'icon'
 const LIT_MS = 1600
 /** As long as `.closing` in app.css: the ring closes, then the item goes to 已完成. */
 const CLOSE_MS = 240
@@ -42,6 +55,7 @@ const NOWHERE: Surroundings = {
   sheetMax: { width: 1010, height: 700 },
   sheetSide: 'left',
   glass: false,
+  transparency: true,
   taskbarDark: false,
   platform: 'other'
 }
@@ -87,7 +101,7 @@ export function App() {
   const [trouble, setTrouble] = useState('')
   const sources = useSources(planner.names, planner.hidden, setTrouble)
   const around = useSurroundings(),
-    { glass, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
+    { glass, transparency, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
   const now = useNow(),
     dark = useDark()
   const [screen, act] = useReducer(nextScreen, CLOSED)
@@ -102,8 +116,13 @@ export function App() {
     faint: string
     pulled: string
     held?: { title: string; at: DragPoint }
+    /** The form that goes along, as it was. */
+    before?: EventDraft
   }>()
   const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
+  const [dropped, setDropped] = useState<Dropped | null>(null)
+  /** A timetable is being filled in. */
+  const [filling, setFilling] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
   const textWindow = useTextWindow()
@@ -180,6 +199,16 @@ export function App() {
     }
   }, [api, glass, panelRoot, textWindow])
 
+  const { clear, tone } = planner.glass,
+    tuned = isTuned(planner.glass)
+  useEffect(() => {
+    const page = panelRoot?.ownerDocument.documentElement
+    page?.classList.toggle('tuned', tuned)
+    page?.style.setProperty('--clear', String(clear / 100))
+    page?.style.setProperty('--tone', String(tone / 100))
+  }, [panelRoot, clear, tone, tuned])
+  useEffect(() => api.setGlass(saturation(tone)), [api, tone])
+
   /** Whether the last way in was a key: then the focus shows where Tab goes on from. */
   const byKey = useRef(false)
   useEffect(
@@ -187,28 +216,23 @@ export function App() {
       api.onPress(press => {
         byKey.current = press === 'toggle' || press === 'toggle-week'
         if (press === 'icon' || press === 'toggle') act({ type: 'press', opener: 'icon' })
-        else if (press === 'icon-twice') act({ type: 'show-week', start: weekStart() })
         else if (press === 'toggle-week') act({ type: 'toggle-week', start: weekStart() })
         else act({ type: press })
       }),
     [api]
   )
-  // The first run: the panel comes by itself and shows once how to keep the icon.
+  // The first start: the panel comes by itself, and the icon goes to the taskbar.
   const { sawHint } = planner,
-    hintSeen = Boolean(planner.hints[HINT]),
+    known = Boolean(planner.hints[STARTED]),
     first = useRef(true)
   useEffect(() => {
     if (!around || !first.current) return
     first.current = false
-    if (hintSeen) return
-    act({ type: 'open', hint: platform === 'win32' })
-    if (platform !== 'win32') sawHint(HINT)
-  }, [around, platform, hintSeen, sawHint])
-  const hinting = useRef(false)
-  useEffect(() => {
-    if (hinting.current && sheet?.kind !== 'hint') sawHint(HINT)
-    hinting.current = sheet?.kind === 'hint'
-  }, [sheet?.kind, sawHint])
+    if (known) return
+    act({ type: 'open' })
+    api.showIcon()
+    sawHint(STARTED)
+  }, [api, around, known, sawHint])
 
   const { requestRange } = sources,
     monday = week?.monday
@@ -246,7 +270,7 @@ export function App() {
     stood.current = { open, sheetKind }
     const panel = panelRoot?.querySelector<HTMLElement>('.panel')
     if (!panel || !open) return
-    const opener = { week: 1, sources: 2, hint: 0 }[before.sheetKind ?? 'hint']
+    const opener = before.sheetKind && { week: 1, settings: 2 }[before.sheetKind]
     const target = !before.open
       ? byKey.current
         ? panel.querySelector('button')
@@ -289,6 +313,7 @@ export function App() {
 
   // ---- own events ----
   const { own, saveOwn } = planner
+  const forms = useRef(0)
   const form = (draft: Partial<EventDraft> & Pick<EventDraft, 'at' | 'first'>) => {
     const whole: EventDraft = {
       id: null,
@@ -300,6 +325,11 @@ export function App() {
       place: '',
       error: '',
       askedAt: 0,
+      typed: null,
+      month: null,
+      placed: false,
+      was: null,
+      opened: ++forms.current,
       ...draft
     }
     const [start, end] = [whole.start, whole.end].map(text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3)))
@@ -328,6 +358,7 @@ export function App() {
         title: item.title,
         first: item.first,
         last: item.last,
+        was: { first: item.first, last: item.last },
         at: at ?? { day: item.first, minute: 480 }
       })
     else {
@@ -338,15 +369,16 @@ export function App() {
         first: day,
         start: clockOf(item.start),
         end: clockOf(item.end),
+        was: { first: day, last: day },
         at: { day, minute: item.start }
       })
     }
   }
   function save() {
     if (popup?.kind !== 'form' || !week) return
-    const { draft } = popup,
+    const draft = { ...popup.draft, ...readTyped(popup.draft, today()) },
       error = draftError(draft)
-    if (error) return act({ type: 'type', change: { error, askedAt: 0 } })
+    if (error) return act({ type: 'type', change: { ...draft, error, askedAt: 0 } })
     const id = draft.id ?? crypto.randomUUID()
     const next = withDraft(own, draft, id)
     if (!saveOwn(next)) return act({ type: 'type', change: { error: '没存上，请再试一次' } })
@@ -396,29 +428,44 @@ export function App() {
     slotAt: (at: { day: number; minute: number }) => Slot,
     drop: (slot: Slot, monday: string) => void,
     /** `pulls`: whether this place only changes the end of `item`, or moves it. */
-    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void } = {}
+    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void; form?: EventDraft } = {}
   ) {
     let slot: Slot | null = null
-    const { title, item = '', pulls, tap } = more
+    const { title, item = '', pulls, tap, form: before } = more
+    /** The form as it was, unless something closed it meanwhile. */
+    const undo = () => {
+      if (before && live.current.popup?.kind === 'form') act({ type: 'type', change: before })
+    }
     followPointer(event, {
-      start: () => act({ type: 'close-popup' }),
+      start: () => {
+        if (!before) act({ type: 'close-popup' })
+      },
       move: at => {
         const place = under(at)
         slot = place && slotAt(place)
-        const pulled = slot !== null && Boolean(pulls?.(slot))
+        const pulled = slot !== null && Boolean(pulls?.(slot)),
+          shown = live.current.week
+        // What was typed as the name stays.
+        if (before && slot && shown)
+          act({ type: 'type', change: atSlot(before, shiftDay(shown.monday, slot.day), slot) })
         setDrag({
           ghost: slot && { slot, colour, pulled },
           faint: pulled ? '' : item,
           pulled: pulled ? item : '',
-          held: title === undefined ? undefined : { title, at }
+          held: title === undefined ? undefined : { title, at },
+          before
         })
       },
       end: () => {
         const shown = live.current.week
         setDrag(undefined)
         if (slot && shown) drop(slot, shown.monday)
+        else undo()
       },
-      cancel: () => setDrag(undefined),
+      cancel: () => {
+        setDrag(undefined)
+        undo()
+      },
       tap
     })
   }
@@ -433,10 +480,29 @@ export function App() {
         { title: task.title }
       )
   }
+  /** Back to typing, at the end of the name. */
+  const toName = () => {
+    const name = panelRoot?.querySelector<HTMLInputElement>('.pop input')
+    name?.focus({ preventScroll: true })
+    name?.setSelectionRange(name.value.length, name.value.length)
+  }
   function dragItem(event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) {
     const column = event.currentTarget.closest('.day')!.getBoundingClientRect(),
       at = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES,
       short = Boolean(event.currentTarget.closest('.ev.short'))
+    // The item of the open form takes the form along.
+    const open = popup?.kind === 'form' && (item.key === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined
+    const saved = open && own.timed.some(entry => (entry as { id?: string }).id === open.id)
+    const drop = (slot: Slot, monday: string) => {
+      const day = shiftDay(monday, slot.day)
+      if (slot.day === item.day && slot.start === item.start && slot.end === item.end && item.key !== DRAFT) return
+      // A new one is saved with the tick.
+      if (open && !saved) return
+      if (put(slot, monday, { id: open?.id ?? item.id })) {
+        if (open) act({ type: 'type', change: { was: { first: day, last: day } } })
+      } else if (open) act({ type: 'type', change: { ...open, error: '没存上，请再试一次' } })
+      else setTrouble('没存上，请再试一次')
+    }
     dragTo(
       event,
       'own',
@@ -446,11 +512,11 @@ export function App() {
           ? resizedTo(item, minute)
           : movedTo(item.end - item.start, day, minute - (at - item.start)),
       (slot, monday) => {
-        if (slot.day === item.day && slot.start === item.start && slot.end === item.end) return
-        if (!put(slot, monday, { id: item.id })) setTrouble('没存上，请再试一次')
+        drop(slot, monday)
+        if (open) toName()
       },
       // A very short one shows no edge to pull: S-03.36.
-      { item: item.key, pulls: slot => edge && slot.day === item.day && !short }
+      { item: item.key, pulls: slot => edge && slot.day === item.day && !short, form: open }
     )
   }
   function draw(event: PointerEvent<HTMLElement>, day: number) {
@@ -511,6 +577,12 @@ export function App() {
     )
   }
 
+  function setWords(on: boolean) {
+    const saved = planner.setWords(on)
+    if (saved && !on) act({ type: 'words-off' })
+    return saved
+  }
+
   const sheetContent = week ? (
     <Week
       sheet={week}
@@ -520,6 +592,7 @@ export function App() {
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
       pulled={drag?.pulled ?? ''}
+      before={drag?.before ?? null}
       lit={lit}
       unsaved={unsaved}
       side={sheetSide}
@@ -546,13 +619,50 @@ export function App() {
       onDraw={draw}
       onSize={api.sizeWeek}
     />
-  ) : sheet?.kind === 'sources' ? (
+  ) : sheet?.kind === 'settings' ? (
     <Sized onSize={sized}>
-      <SourcesSheet sources={sources} planner={planner} now={now} trouble={trouble} most={most.sheetMax} />
-    </Sized>
-  ) : sheet?.kind === 'hint' ? (
-    <Sized onSize={sized}>
-      <IconHint onClose={() => act({ type: 'close-sheet' })} />
+      <SourcesSheet
+        sources={sources}
+        planner={planner}
+        now={now}
+        trouble={trouble}
+        most={most.sheetMax}
+        dropped={dropped}
+        onRead={() => setDropped(null)}
+        onBusy={setFilling}
+        frame={calendars => (
+          <Settings
+            page={sheet.page}
+            problem={problem || trouble !== ''}
+            most={most.sheetMax}
+            onPage={page => act({ type: 'settings-page', page })}
+            pages={{
+              calendars,
+              look: (
+                <LookPage
+                  words={planner.words}
+                  dark={dark}
+                  onWords={setWords}
+                  onDark={api.setLook}
+                  glass={planner.glass}
+                  onGlass={planner.setGlass}
+                  off={!glass}
+                  transparency={transparency}
+                  onWindows={api.openWindowsPage}
+                />
+              ),
+              general: (
+                <GeneralPage
+                  shown={sheet.page === 'general'}
+                  updates={api.updates}
+                  startup={api.startup}
+                  onWindows={api.openWindowsPage}
+                />
+              )
+            }}
+          />
+        )}
+      />
     </Sized>
   ) : null
 
@@ -577,8 +687,6 @@ export function App() {
         finished={finished}
         empty={empty}
         sheet={sheet?.kind ?? null}
-        words={planner.words}
-        dark={dark}
         problem={problem || trouble !== ''}
         busy={busy}
         failed={failed}
@@ -586,14 +694,10 @@ export function App() {
         maxHeight={most.panelMax}
         onSize={setPanelHeight}
         onWeek={() => act({ type: 'toggle-week', start: weekStart() })}
-        onSources={() => {
-          if (sheetKind === 'sources') setTrouble('')
-          act({ type: 'toggle-sources' })
+        onSettings={() => {
+          if (sheetKind === 'settings') setTrouble('')
+          act({ type: 'toggle-settings' })
         }}
-        onWords={() => {
-          if (planner.setWords(!planner.words) && planner.words) act({ type: 'words-off' })
-        }}
-        onLook={api.flipLook}
         onTuck={() => act({ type: 'close' })}
         onPage={page => act({ type: 'page', page })}
         onNew={() => newNow()}
@@ -607,6 +711,17 @@ export function App() {
         onDragTask={dragTask}
         onMove={movePanel}
       />
+      {panelRoot && (
+        <Drop
+          takes={filling ? 'no' : rows.length >= MAX_SOURCES ? 'full' : 'yes'}
+          onDrop={files => {
+            // 设置 opens at 日历, or goes back there, and looks at it first.
+            if (sheetKind !== 'settings') act({ type: 'show-settings' })
+            act({ type: 'settings-page', page: 'calendars' })
+            setDropped(files)
+          }}
+        />
+      )}
       {/* Not inside the sheet where that is drawn by motion: its place would count from the sheet's corner. */}
       {panelRoot && chip(window)}
       {panelRoot &&
@@ -626,7 +741,7 @@ export function App() {
             open={open}
             onPress={() => {
               act({ type: 'press', opener: 'text' })
-              if (empty === 'first' && !open) act({ type: 'show-sources' })
+              if (empty === 'first' && !open) act({ type: 'show-settings' })
             }}
             onMenu={api.quitMenu}
             onSize={api.sizeText}

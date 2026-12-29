@@ -20,7 +20,7 @@ screens until [its changes](../plans/DW-037-app-changes.md) are built.
 - A second press on the icon always puts the panel away. The double press that opened the week is gone.
 - At the first start the icon stands in the taskbar, outside ^, and no hint is shown.
 - Why: two quick presses opened the week when the owner wanted the panel away; the owner did not want the hint.
-- Unproven: whether an app can place its own icon outside ^ (Q-11). If Windows refuses, the hint of v2 comes back.
+- Tried and works, 2026-12-29 ([experiment](../architecture/prototype/2026-12-29-icon-outside-the-overflow.md)): an app can place its own icon outside ^ (Q-11). If a later Windows refuses, the hint of v2 comes back.
 
 ## P-10 One place for sources (changed)
 
@@ -36,6 +36,8 @@ screens until [its changes](../plans/DW-037-app-changes.md) are built.
 - The form stands beside the chosen day, and the new item already takes its place in the week, faint.
 - Dragging the item whose form is open takes the form along. An item that exists is saved when let go, a new one at the tick.
 - Why: reaching another date took too many presses, and the form covered what it was about.
+- The title over the week is one month, that of its Monday; where a new month begins inside the week, its first day says so: 1/1.
+  It was 「12 – 1 月」, which pushed the arrows aside, so that a second press on 下一周 met 上一周 (owner, 2026-12-29, DW-039).
 
 ## P-14 Glass where it works, solid where it does not (changed)
 

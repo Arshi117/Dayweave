@@ -8,6 +8,7 @@ use super::{
     words::Fault,
     zone::{day_key, Moment, Zone, DAY},
 };
+use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 
 /// Whose calendar it is. TickTick writes tasks as events: a whole day means a task due then.
@@ -37,8 +38,18 @@ pub struct Content {
     /// All there are in the file, in whatever week.
     pub event_count: usize,
     pub task_count: usize,
-    /// The first event begins here.
-    pub first: Option<Moment>,
+    /// One line for each event that can be read, at its first time, however often it repeats.
+    pub lines: Vec<Line>,
+    /// The names of what is still to be done.
+    pub open: Vec<String>,
+}
+/// One event as the page lists it before a file is taken in.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Line {
+    pub title: String,
+    pub start: Moment,
+    pub all_day: bool,
 }
 
 /// One `VEVENT` or `VTODO`.
@@ -303,12 +314,16 @@ pub fn read(
         }
         let all = series.own.iter().chain(&series.changed);
         unread += all.clone().filter(|item| item.start.is_none() || item.length.is_none()).count();
-        let starts = all.filter_map(|item| match &item.start {
-            Some(When::At(at, _)) => Some(*at),
-            Some(When::Day(day)) => Some(zones.local().midnight(*day)),
+        // Without the event itself, the first of its changed repeats.
+        let first = all.filter(|item| !item.cancelled() && item.length.is_some()).filter_map(|item| match &item.start {
+            Some(When::At(at, _)) => Some((item, *at)),
+            Some(When::Day(day)) => Some((item, zones.local().midnight(*day))),
             None => None,
         });
-        content.first = content.first.into_iter().chain(starts).min();
+        if let Some((item, start)) = first.min_by_key(|(item, start)| (item.changes.is_some(), *start)) {
+            let title = describe(&series.text(item, "SUMMARY").unwrap_or_default(), "", "").title;
+            content.lines.push(Line { title, start, all_day: item.is_day() });
+        }
         let own_done = provider == Provider::TickTick && series.own.as_ref().is_some_and(|own| own.is_day() || own.done());
         if own_done {
             continue;
@@ -341,6 +356,8 @@ pub fn read(
     content.events = found.into_values().collect();
     content.events.sort_by(|a, b| (a.start, &a.id).cmp(&(b.start, &b.id)));
 
+    content.lines.sort_by_key(|line| line.start);
+
     // ---- tasks ----
     let mut tasks = Tasks { provider, list, zones: &zones, found: BTreeMap::new() };
     for series in &events {
@@ -372,6 +389,8 @@ pub fn read(
         if own.part.property("RRULE").is_some() && !content.warnings.iter().any(|old| old == warning) {
             content.warnings.push(warning.into());
         }
+        let title = series.text(own, "SUMMARY").unwrap_or_default();
+        content.open.push(if title.is_empty() { "未命名任务".into() } else { cut(&title, 300).into() });
         let due = own.part.property("DUE").and_then(|due: &Property| zones.when(due, &due.value));
         tasks.add(series, own, due.as_ref())?;
     }

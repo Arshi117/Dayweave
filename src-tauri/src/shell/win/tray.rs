@@ -26,17 +26,15 @@ impl Tray {
             .tooltip("Dayweave")
             .menu(&menu)
             .show_menu_on_left_click(false)
-            // At the button's way down, as in the Electron app: the second press of a double
-            // press comes as a message of its own.
+            // At the button's way down. Of two quick presses Windows tells the second only as a
+            // double press: it is a press like any other (P-05).
             .on_tray_icon_event(|icon, event| match event {
                 TrayIconEvent::Click {
                     button: MouseButton::Left,
                     button_state: MouseButtonState::Down,
                     ..
-                } => press(icon.app_handle(), "icon"),
-                TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } => {
-                    press(icon.app_handle(), "icon-twice")
                 }
+                | TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } => press(icon.app_handle(), "icon"),
                 _ => {}
             });
         // Until the page has drawn its own.

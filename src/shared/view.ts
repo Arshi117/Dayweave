@@ -26,7 +26,23 @@ export interface Status extends IconState {
 }
 export type Look = 'system' | 'light' | 'dark'
 /** App → page: what the user did outside the page. */
-export type Press = 'icon' | 'icon-twice' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
+export type Press = 'icon' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
+/** A page of Windows' settings that says what the app cannot change itself. */
+export type WindowsPage = 'transparency' | 'startup'
+/** 开机时启动. `blocked`: it is on here, and Windows has switched it off. */
+export interface Startup {
+  on: boolean
+  blocked: boolean
+}
+/** What 通用 says of new versions. The app cannot update itself yet: these rows are only drawn (DW-039, D-01). */
+export interface Updates {
+  /** 自动更新 is on. */
+  auto: boolean
+  now: 'newest' | 'asking' | 'found' | 'loading' | 'failed'
+  /** The one that was found. */
+  version?: string
+  percent?: number
+}
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */
@@ -34,6 +50,8 @@ export interface Surroundings {
   sheetMax: { width: number; height: number }
   sheetSide: 'left' | 'right'
   glass: boolean
+  /** Windows' own switch 透明效果; off is one reason to have no glass. */
+  transparency: boolean
   /** The taskbar is dark, so the text on it is light. */
   taskbarDark: boolean
   platform: 'win32' | 'darwin' | 'other'
@@ -41,6 +59,6 @@ export interface Surroundings {
 
 export const isLook = (value: unknown): value is Look => value === 'system' || value === 'light' || value === 'dark'
 
-/** The look button: the other look, and back to following the system when that is the same (P-05). */
-export const otherLook = (dark: boolean, systemDark: boolean): Look =>
-  !dark === systemDark ? 'system' : dark ? 'light' : 'dark'
+/** 主题: the look that was picked. The one Windows has itself goes back to following Windows (P-05). */
+export const pickedLook = (dark: boolean, systemDark: boolean): Look =>
+  dark === systemDark ? 'system' : dark ? 'dark' : 'light'

@@ -154,10 +154,6 @@ async function openMocks() {
           solid
         )
         await page.do(still)
-        // Once: what it changes stays through the other looks.
-        for (const name of look === LOOKS[0].name ? names : [])
-          if (table[name].mend)
-            await page.run(`(${table[name].mend})(document.querySelector('[data-check="${name}"]'))`)
         for (const name of names)
           for (const part of table[name].parts) {
             const read = await page.do(measure, {
@@ -246,15 +242,23 @@ async function look(name, browser) {
     await system(name, state, page, screen)
     for (const { name: look, dark, solid } of LOOKS) {
       if (!state.parts.length) break
+      // A state without glass has no look with it.
+      if (state.glassOff && !solid) continue
       await page.look(dark, true)
       await page.text?.look(dark, true)
+      // Without glass the sliders of 设置 are off. The mocks draw that once, as a state of its own,
+      // and the rest of 设置 solid with its sliders on: there only the drawing is made solid.
+      const drawn = solid && !state.glassOff && state.parts.includes('.conn')
       await page.do(
-        (dark, solid) => {
-          window.checks.around({ glass: !solid, systemDark: dark, taskbarDark: dark })
+        (dark, glass, transparency, drawn) => {
+          window.checks.around({ glass, transparency, systemDark: dark, taskbarDark: dark })
+          document.documentElement.classList.toggle('solid', !glass || drawn)
           window.checks.looked()
         },
         dark,
-        solid
+        !solid || drawn,
+        !state.glassOff,
+        drawn
       )
       await page.drawn()
       await page.do(still, state.page ?? null)

@@ -3,15 +3,14 @@
 //! them leaves nothing half added; removing goes the other way round and can be done again.
 
 use super::{
-    calendar::Provider,
+    calendar::{Line, Provider},
     download::{address, download, Resource},
-    kinds::{Event, Range, Snapshot},
+    kinds::{Range, Snapshot},
     link::{good_file, read, Link, Text, TIME},
     lock,
     net::Stop,
     store::new_id,
     words::Fault,
-    zone::DAY,
     World,
 };
 use crate::log::{self, Fact};
@@ -26,6 +25,8 @@ use std::{
 };
 
 const MOST: usize = 10;
+/// So many events, and as many to-dos, are listed before a file is taken in.
+const LINES: usize = 2000;
 /// The old app's links can come on top of ten new ones (`old`); none of them is dropped.
 const LISTED: usize = 30;
 const FILE: &str = "calendar-links.json";
@@ -60,9 +61,11 @@ pub struct Pdf {
 pub struct Preview {
     pub token: String,
     pub name: String,
+    /// How many there are, also of what is not listed.
     pub event_count: usize,
     pub task_count: usize,
-    pub examples: Vec<Event>,
+    pub events: Vec<Line>,
+    pub tasks: Vec<String>,
     pub warnings: Vec<String>,
     pub error: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -253,18 +256,13 @@ impl Links {
             return failed(FULL);
         }
         let id = instead.map_or_else(|| format!("link-{}", new_id()), str::to_string);
-        // The week of its first event says most about a file.
-        let now = (self.world.now)();
-        let read = |range| read(&text, name, range, Provider::Ical, Some(&id), now, &self.world);
-        let seen = read(None).and_then(|(shown, content)| match content.first {
-            Some(first) => read(Some(Range { from: first, to: first + 7 * DAY })),
-            None => Ok((shown, content)),
-        });
-        let (mut shown, content) = match seen {
+        let (shown, mut content) = match read(&text, name, None, Provider::Ical, Some(&id), (self.world.now)(), &self.world) {
             Ok(seen) => seen,
             Err(fault) => return failed(fault.file_words()),
         };
-        shown.events.truncate(8);
+        let (event_count, task_count) = (content.lines.len(), content.open.len());
+        content.lines.truncate(LINES);
+        content.open.truncate(LINES);
         let mut inner = lock(&self.inner);
         if inner.drafts != mine {
             return failed("已取消");
@@ -274,9 +272,10 @@ impl Links {
         Preview {
             token,
             name: name.into(),
-            event_count: content.event_count,
-            task_count: content.task_count,
-            examples: shown.events,
+            event_count,
+            task_count,
+            events: content.lines,
+            tasks: content.open,
             warnings: shown.import_warnings,
             ..Default::default()
         }

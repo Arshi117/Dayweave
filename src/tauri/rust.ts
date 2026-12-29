@@ -3,7 +3,7 @@ import { IpcInvoke } from '../shared/ipc'
 import { ShellAsk, ShellEvent } from '../shared/shell-ipc'
 import type { Look as Drawn, Curve } from '../shared/stage'
 import type { TaskbarPart } from '../shared/taskbar-text'
-import type { Look, Press } from '../shared/view'
+import type { Look, Press, Startup, WindowsPage } from '../shared/view'
 
 // The messages to and from Rust, with their types. Real pixels, except where it says otherwise.
 
@@ -17,6 +17,8 @@ export interface Around {
   systemDark: boolean
   taskbarDark: boolean
   glass: boolean
+  /** Windows' own switch 透明效果. */
+  transparency: boolean
   /** The middle of the tray icon. */
   icon: Point | null
 }
@@ -50,8 +52,15 @@ interface Asks {
   /** Where the text goes, for the list of parts with this number; `null` hides it. */
   text: { value: { list: number; place: Rect | null }; answer: null }
   look: { value: Look; answer: null }
+  /** How strong the colours behind the glass are: `saturation` in src/shared/glass.ts. */
+  glass: { value: number; answer: null }
+  windowsPage: { value: WindowsPage; answer: null }
+  /** `null` only asks. */
+  startup: { value: boolean | null; answer: Startup }
   /** `panel-window.v1.json`, as src/shared/panel-place.ts writes and reads it. */
   keep: { value: unknown; answer: null }
+  /** The first start: the icon goes to the taskbar, out of ^. */
+  showIcon: { value: null; answer: null }
   quitMenu: { value: null; answer: null }
 }
 interface Events {

@@ -1,7 +1,9 @@
 import { useEffect, useRef, type FormEvent } from 'react'
-import { DAY_NAMES, fullDay, readClock, shiftDay } from '../../../shared/days'
+import { dateLabel, monthOf, readClock } from '../../../shared/days'
+import { pickedDay, readTyped, WRONG_DATE } from '../../../shared/own-events'
 import type { EventDraft } from '../../../shared/screen'
 import { Ctl, G } from './glyphs'
+import { Month } from './Month'
 
 const Field = ({
   name,
@@ -29,36 +31,32 @@ const Field = ({
 
 export function EventForm({
   draft,
-  monday,
+  today,
   onType,
-  onTurn,
   onSave,
   onCancel,
   onDelete
 }: {
   draft: EventDraft
-  monday: string
+  today: string
   onType: (change: Partial<EventDraft>) => void
-  onTurn: (weeks: number) => void
   onSave: () => void
   onCancel: () => void
   onDelete: () => void
 }) {
-  const form = useRef<HTMLFormElement>(null)
-  const { allDay, first, last, title, error } = draft
+  const form = useRef<HTMLFormElement>(null),
+    date = useRef<HTMLInputElement>(null)
+  const { allDay, first, last, title, error, typed, month } = draft
   // The window has to be in front for the typing to arrive in it.
   useEffect(() => {
     form.current?.ownerDocument.defaultView?.focus()
     form.current?.querySelector('input')?.focus({ preventScroll: true })
   }, [])
   const type = (change: Partial<EventDraft>) => onType({ error: '', askedAt: 0, ...change })
-  function pickDay(day: string) {
-    // With 全天, a second day makes it a stretch of days; a third press starts again.
-    if (allDay && first === last && day !== first)
-      type({ first: day < first ? day : first, last: day < first ? first : day })
-    else type({ first: day, last: day })
-  }
-  const wrongTime = error !== '' && title.trim() !== ''
+  /** The month goes away under the focus, which then belongs in its line. */
+  const toLine = () => date.current?.focus({ preventScroll: true })
+  const wrongDate = error === WRONG_DATE,
+    wrongTime = error !== '' && !wrongDate && title.trim() !== ''
   return (
     <form
       ref={form}
@@ -66,53 +64,74 @@ export function EventForm({
         event.preventDefault()
         onSave()
       }}
+      onKeyDown={event => {
+        if (event.key !== 'Escape' || !month) return
+        // Esc closes one thing at a time: first the month.
+        event.stopPropagation()
+        event.preventDefault()
+        onType({ month: null })
+        toLine()
+      }}
     >
-      <Field name="名称" value={title} bad={error !== '' && !title.trim()} onChange={value => type({ title: value })} />
+      <Field
+        name="名称"
+        value={title}
+        bad={error !== '' && !wrongDate && !title.trim()}
+        onChange={value => type({ title: value })}
+      />
       <button
         type="button"
         className="line sw allsw"
         role="switch"
         aria-checked={allDay}
-        onClick={() => type({ allDay: !allDay, last: first })}
+        onClick={() =>
+          type({ allDay: !allDay, last: first, month: allDay ? null : { ...monthOf(first), view: 'days' } })
+        }
       >
         <span>全天</span>
         <i />
       </button>
-      <div className="days" role="group" aria-label="日期">
-        <Ctl name="前一周" onClick={() => onTurn(-1)}>
-          {G.l}
-        </Ctl>
-        {DAY_NAMES.map((name, index) => {
-          const day = shiftDay(monday, index),
-            place =
-              first === last
-                ? ''
-                : day === first
-                  ? ' from'
-                  : day === last
-                    ? ' to'
-                    : first < day && day < last
-                      ? ' mid'
-                      : ''
-          return (
-            <button
-              type="button"
-              key={day}
-              className={'d7' + place}
-              aria-pressed={first <= day && day <= last}
-              aria-label={fullDay(day)}
-              onClick={() => pickDay(day)}
-            >
-              <small>{name}</small>
-              <b>{Number(day.slice(8))}</b>
-            </button>
-          )
-        })}
-        <Ctl name="后一周" onClick={() => onTurn(1)}>
-          {G.r}
+      <div className={'date' + (wrongDate ? ' bad' : '')}>
+        <label className="fld">
+          <small>日期</small>
+          <input
+            ref={date}
+            value={typed ?? dateLabel(first, last, today)}
+            aria-label="日期"
+            aria-invalid={wrongDate || undefined}
+            maxLength={40}
+            spellCheck={false}
+            onChange={({ target }) =>
+              type({ typed: target.value === dateLabel(first, last, today) ? null : target.value })
+            }
+            onKeyDown={event => {
+              if (event.key !== 'Enter' || typed === null || event.nativeEvent.isComposing) return
+              // Read first; the next press on Enter saves.
+              event.preventDefault()
+              onType(readTyped(draft, today) ?? { error: WRONG_DATE })
+            }}
+          />
+        </label>
+        <Ctl
+          name={month ? '收起月历' : '打开月历'}
+          aria-expanded={month !== null}
+          onClick={() => onType({ month: month ? null : { ...monthOf(first), view: 'days' } })}
+        >
+          {G.cal}
         </Ctl>
       </div>
-      {allDay && first === last && <p className="more7">再点一天，连成几天</p>}
+      {month && (
+        <Month
+          draft={draft}
+          open={month}
+          today={today}
+          onOpen={month => onType({ month })}
+          onPick={day => {
+            onType(pickedDay(draft, day))
+            if (!allDay) toLine()
+          }}
+        />
+      )}
       {!allDay && (
         <div className="two">
           <Field
