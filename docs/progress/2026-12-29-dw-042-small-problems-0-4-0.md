@@ -19,6 +19,7 @@ together when the owner says so. Until then nothing in the app changes.
 ## What changed
 
 - [The list](../plans/DW-042-small-problems.md), with the first three lines taken over from DW-041. No app code.
+- Whether the own events survived the install of 0.4.0 was looked at, read-only: line 5 of the list.
 
 ## Checks not run
 
