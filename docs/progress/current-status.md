@@ -36,7 +36,7 @@ Updated: 2026-12-29 (DW-040)
 - DW-037: the mocks are changed from the owner's notes and final again; accepted 2026-12-28.
 - DW-039: the app has the design of DW-037 (rows 1 to 16, 18 and 19 of `docs/plans/DW-037-app-changes.md`), version 0.3.0; accepted
   2026-12-29. What was not checked is in its record.
-- DW-040: row 17, updates (ADR 0009), version 0.4.0. The app finds, loads and installs its next version, only with the owner's
+- DW-040: row 17, updates (ADR 0009), version 0.4.0; accepted 2026-12-29. The app finds, loads and installs its next version, only with the owner's
   signature. Nothing is published, and 0.3.0 cannot update itself: 0.4.0 is installed by hand once. Its record says what the first
   real release has to show.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
