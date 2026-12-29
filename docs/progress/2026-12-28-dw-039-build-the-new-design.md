@@ -60,7 +60,7 @@ What the plan did not say:
 - `npm run dist:win`: `release/Dayweave-Setup-0.3.0-x64.exe`, with the registrations at Google and Microsoft (D-04; the file came from
   the main folder, on the owner's word, unread). Not published. On the
   owner's word it was installed over 0.2.0 on their computer (`/S`, 2026-12-29): the files of `%APPDATA%\dayweave.windows` were the same
-  before and after, it starts, and it read Google Calendar anew with the sign-in that was there.
+  before and after, it starts, and it read Google Calendar anew with the sign-in that was there. Built again with the arrows in their place and installed over it the same day, on their word.
 - With an earlier build of the program: `check_shell sources` passes; `check_shell rest`, closed and without the text, uses 0.36 % of one
   core (limit 1).
 
