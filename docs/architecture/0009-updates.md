@@ -1,6 +1,6 @@
 ---
 type: architecture
-status: proposed
+status: accepted
 date: 2026-12-29
 task: DW-040
 scope: How an installed Dayweave finds, checks and installs its next version, and who can make one
@@ -9,7 +9,7 @@ topics: [updates, security, windows, release]
 
 # 0009 Updates
 
-Status: Proposed. Q-16 of [ADR 0008](0008-the-design-decides-the-technology.md) approved the task: Tauri's updater, signed
+Status: Accepted, 2026-12-29 (DW-040). The owner approved A-23 to A-26 as recommended ("全部批准"). Q-16 of [ADR 0008](0008-the-design-decides-the-technology.md) approved the task: Tauri's updater, signed
 updates only. This record says how. What the user sees is P-17 in
 [settings, date and icon](../product/2026-12-27-settings-date-and-icon.md).
 

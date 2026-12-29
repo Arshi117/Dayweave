@@ -1,6 +1,7 @@
 # DW-040 Updates
 
-Status: proposed (2026-12-29). Nothing in `src/` or `src-tauri/` is changed before the owner approves.
+Status: approved by the owner on 2026-12-29 ("全部批准", replying to the question that named the plan, A-23 to A-26 and D-01 to D-05): all
+as recommended.
 
 ## Goal
 

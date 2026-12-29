@@ -19,4 +19,4 @@ update the old one's Status line. Experiment conclusions that feed an ADR go in
 | [0006](0006-refactor-by-guarantees.md) | Refactor by guarantees | Accepted |
 | [0007](0007-windows-of-the-new-design.md) | Windows of the new design | Accepted in part (A-11, A-12, A-14); rest superseded by 0008 |
 | [0008](0008-the-design-decides-the-technology.md) | The design decides the technology | Accepted |
-| [0009](0009-updates.md) | Updates | Proposed |
+| [0009](0009-updates.md) | Updates | Accepted |
