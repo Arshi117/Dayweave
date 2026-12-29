@@ -40,7 +40,7 @@ Updated: 2026-12-29 (DW-041)
   signature. Nothing is published, and 0.3.0 cannot update itself: 0.4.0 is installed by hand once. Its record says what the first
   real release has to show.
 - DW-041: 0.4.0 is built, signed and a draft on GitHub, **not published**: the owner tries it first. Small problems go into
-  `docs/plans/DW-041-beta-fixes.md` and are fixed together later.
+  the list of the task "Small problems of the 0.4.0 trial" and are fixed together later.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

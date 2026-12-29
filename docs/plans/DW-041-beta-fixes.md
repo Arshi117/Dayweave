@@ -1,5 +1,8 @@
 # DW-041 · Small problems found while the owner tries 0.4.0
 
+> Closed on 2026-12-29: the list goes on, with the same numbers, in the task "Small problems of the 0.4.0 trial" (see the task
+> index). Add nothing here.
+
 The owner, 2026-12-29: 0.4.0 stays in the owner's own trial and is not published. Every small problem goes into this list, and they are
 fixed together later, in a task of its own. Nothing here is decided or built: a change to a screen needs the owner's choice first.
 
