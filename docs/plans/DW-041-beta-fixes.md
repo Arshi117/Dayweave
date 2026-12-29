@@ -1,0 +1,18 @@
+# DW-041 · Small problems found while the owner tries 0.4.0
+
+The owner, 2026-12-29: 0.4.0 stays in the owner's own trial and is not published. Every small problem goes into this list, and they are
+fixed together later, in a task of its own. Nothing here is decided or built: a change to a screen needs the owner's choice first.
+
+A new line gets the next number; numbers are never used again. State: `open`, `chosen` (the owner picked how), `done` (with the
+task that did it), `dropped` (with the reason). No private names, addresses or pictures of real calendars in here.
+
+| # | Found | The owner's words, or what was seen | What the app does today | State |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-12-29 | 「缺少手动同步」 in 设置 › 日历 | Sources are read by themselves. 重试 is offered only after something failed, although `refresh` and `allAgain` in `src/renderer/src/ui/Sources.tsx` could do it at any time. P-06 of [product v2](../product/2026-12-23-product-v2.md) speaks of 重试 only | open |
+| 2 | 2026-12-29 | The calendars and lists under an account 「都收不起来」 | Up to 5 always show. With more, 4 show and 还有 N 个 unfolds the rest, with no way back (`MANY`, `folded`, `unfolded` in `Sources.tsx`) | open |
+| 3 | 2026-12-29 | `check_shell text`: once in 5 presses on the taskbar the text came back after 570 ms, the limit is 500 | `src-tauri/src/shell/win/taskbar.rs` looks again after 30, 100, 300 and 900 ms (`AGAIN_MS`), so a taskbar that rises after 300 ms covers the text until 900. The same in 0.3.0. The owner accepted it for 0.4.0 | open |
+
+To decide with 1: one control for all sources or one for each, and what it shows while it reads. With 2: how it looks folded, and whether
+the choice is kept.
+
+The version with these fixes can be tried as an update from GitHub only if 0.4.0 or a later version was published before it.

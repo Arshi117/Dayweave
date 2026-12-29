@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-29 (DW-040)
+Updated: 2026-12-29 (DW-041)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -39,6 +39,8 @@ Updated: 2026-12-29 (DW-040)
 - DW-040: row 17, updates (ADR 0009), version 0.4.0; accepted 2026-12-29. The app finds, loads and installs its next version, only with the owner's
   signature. Nothing is published, and 0.3.0 cannot update itself: 0.4.0 is installed by hand once. Its record says what the first
   real release has to show.
+- DW-041: 0.4.0 is built, signed and a draft on GitHub, **not published**: the owner tries it first. Small problems go into
+  `docs/plans/DW-041-beta-fixes.md` and are fixed together later.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
