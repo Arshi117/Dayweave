@@ -194,6 +194,15 @@ export function madeUpSources(none = false): Omit<FocusControls, Shell> {
     refreshCalendarLink: () => later(links),
     removeCalendarLink: async id => (links = { sources: links.sources.filter(source => source.id !== id), error: '' }),
     setCalendarLinksRange: async () => links,
+    // The browser's own file window: the second press does not close this one.
+    chooseCalendarFile: open =>
+      new Promise(done => {
+        if (!open) return done(null)
+        const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.ics,.ical,.pdf' })
+        input.onchange = () => done(input.files?.[0] ?? null)
+        input.oncancel = () => done(null)
+        input.click()
+      }),
     previewCalendarFile: async name => ({
       token: 'preview',
       name,

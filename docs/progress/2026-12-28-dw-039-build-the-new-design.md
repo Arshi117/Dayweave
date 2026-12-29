@@ -23,7 +23,7 @@ Pictures, before and after, light and dark: [`docs/evidence/dw-039-after/`](../e
 
 | Slice | What | Commit |
 | --- | --- | --- |
-| 1 | The icon can put itself outside ^ ([experiment](../architecture/prototype/2026-12-29-icon-outside-the-overflow.md)). Dropped files and the second press: see below | `0954747` |
+| 1 | The icon can put itself outside ^ ([experiment](../architecture/prototype/2026-12-29-icon-outside-the-overflow.md)). [Dropped files](../architecture/prototype/2026-12-29-files-dropped-on-the-window.md) reach the page; a [second press](../architecture/prototype/2026-12-29-second-press-on-the-file-window.md) needs a file window of our own | `0954747` |
 | 2 | 设置 with three pages, a foot of two buttons, the icon in the taskbar at the first start | `a79beac` |
 | 3 | The sliders 透明度 and 颜色浓淡 | `a7a9a8a` |
 | 4 | Overlapping events on one scale of time | `8d63c69` |
@@ -31,6 +31,9 @@ Pictures, before and after, light and dark: [`docs/evidence/dw-039-after/`](../e
 | 6 | A file shows all it holds, and can be dropped on any sheet | `1968012` |
 | 7 | The icon, drawn by the mocks' own code | `63438ee`, `13eb8e1` |
 | 8 | 通用 with 开机时启动; the rows about updates are drawn and compared, and not there in the real app (D-01) | `d483f94` |
+
+Row 15, the second press on 导入文件, came last: Rust opens Windows' file window itself, reads the chosen file and hands it to the
+page. That is A-22 in [ADR 0008](../architecture/0008-the-design-decides-the-technology.md), **proposed**.
 
 What the plan did not say:
 
@@ -47,18 +50,33 @@ What the plan did not say:
 
 - `npm run verify:design`: **0 differences in 127 pictures, none accepted**, 77 s. All `mend` corrections are gone and the 23
   new states are compared. No limit was raised.
-- `npm run check`: passes. Rust: 114 tests and 3 of the check program pass.
+- `npm run check`: passes. Rust: 116 tests and 3 of the check program pass.
 - `node scripts/create-icon.mjs --check`: ten sizes, at most 1 of 255 away from the mocks.
 - `npm run dist:win -- --without-accounts`: `release/Dayweave-Setup-0.3.0-x64.exe`, 4.5 MB, for checks only: it cannot sign
   in to Google and Microsoft. The path of this computer's user is not in the program.
 - With the program from it: `check_shell sources` passes; `check_shell rest`, closed and without the text, uses 0.36 % of one
   core (limit 1).
 
-## Not checked yet
+On the owner's screen (2026-12-29, on their word), with the program before row 15:
 
-- Dropped files once more, and the second press on 导入文件 (row 15, **not built yet**): both take the screen and the mouse.
-- `check_shell clicks`, `glass`, `motion`, `starts`, `solid`, `text` and `rest text`: they take the screen or show in the taskbar.
+| Check | Result |
+| --- | --- |
+| `clicks` | 348 presses, none wrong; 10 drags out of the panel, none wrong |
+| `glass` | passes; 颜色浓淡: the channels of the glass are 0 apart at 0 %, 153 at 50 %, 255 at 100 % |
+| `motion` | page and glass 5 ms apart, 9 at most (limit 17); 150 ms long |
+| `starts` | 36 looks, none late |
+| `solid` | passes |
+| `text` | **misses in one of its four runs**: the text lay on icons in 7 of 205 looks, about half a second, while 24 windows were closed one after the other; in two others in none of 249 and 210, and of the fourth this number was not kept. The rest passes |
+
+- The code of the text did not change in this task. DW-031 had 1 of 710 looks, and the owner accepted that for now.
+- Two checks looked at the wrong place and were mended, no limit was changed: `glass` looked below the panel, which is lower now
+  when it is empty; `text` pressed 40 px beside the text, where the owner's taskbar has an icon.
+
+## Not checked
+
+- `check_shell file`, new for row 15, and `rest text`.
 - `check_shell carry`: it needs a folder of the Electron app; nothing in `src-tauri/src/old/` changed.
+- A file dragged from Explorer itself: the experiment used a window of its own in its place.
 - 开机时启动 at a real sign-in, and Windows' own switch for it: the tests use keys of their own.
 - `check-installer.mjs` with its new lines: it needs a Windows that can be thrown away.
 
@@ -73,4 +91,5 @@ What the plan did not say:
 ## Left
 
 - Updates (row 17, Q-16 of ADR 0008), a task of its own.
+- The text in the taskbar can lie on an icon for a moment while many windows close: a task of its own, if the owner wants it.
 - `marketing/` still shows the old icon and the interface before DW-029 (D-06 of DW-038).

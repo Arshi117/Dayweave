@@ -72,6 +72,10 @@ impl Sources {
             invoke::LINKS_REFRESH => return json(links.refresh(&id(value)?)),
             invoke::LINKS_REMOVE => return json(links.remove(&id(value)?)),
             invoke::LINKS_RANGE => return json(links.set_range(range(value)?)),
+            invoke::FILE_CHOOSE => {
+                let chosen = (self.world.file)(read(value, |_: &bool| true)?);
+                return json(chosen.map_err(|()| "not to be read")?);
+            }
             invoke::FILE_PREVIEW => {
                 let id = |id: &Option<String>| id.as_ref().is_none_or(|id| short(id, 100));
                 let NewFile { name, text, replace_id } =

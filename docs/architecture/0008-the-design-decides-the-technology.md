@@ -210,6 +210,18 @@ src-tauri/src/shell/        window, places, motion; one interface
 src-tauri/src/shell/win/    glass, tray, taskbar text
 ```
 
+### A-22 · The file window is ours (proposed, DW-039)
+
+- **Guarantee**: a second press on 导入文件 closes the file window that the first one opened (P-10).
+- **How**: Rust opens Windows' own file window (`src-tauri/src/sources/chooser.rs`), reads the one file that was chosen there, 20 MB
+  at the most, and hands its name and content to the page, which reads it as it reads a dropped file. No path goes to the page,
+  and the page cannot name a file to read.
+- **Why**: with `<input type=file>` the engine switches the app's window off while the file window is open, so no press arrives
+  ([experiment](prototype/2026-12-29-second-press-on-the-file-window.md)).
+- **Rejected**: leaving only the window's own 取消, against P-10; Tauri's plugin for file windows, a dependency for one
+  window; whether it could close it was not looked at.
+- **Revisit when**: the Mac comes back; it needs its own.
+
 ## Kept, rewritten, deleted
 
 | | Part | Why |

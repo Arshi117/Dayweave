@@ -30,6 +30,7 @@ export const IpcInvoke = {
   linksRefresh: 'focus:links-refresh',
   linksRemove: 'focus:links-remove',
   linksRange: 'focus:links-range',
+  fileChoose: 'focus:file-choose',
   filePreview: 'focus:file-preview',
   fileCommit: 'focus:file-commit',
   fileCancel: 'focus:file-cancel'

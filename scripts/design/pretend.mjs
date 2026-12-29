@@ -42,18 +42,9 @@ export function pretend({ now, storage, sources, screen, dark }) {
     return write.apply(this, args)
   }
   // A file is handed over by the check; no window of the system opens.
-  const press = HTMLInputElement.prototype.click
-  HTMLInputElement.prototype.click = function () {
-    if (this.type !== 'file') press.call(this)
-  }
-  checks.file = (name, type, base64) => {
-    const input = document.querySelector('input[type=file]'),
-      transfer = new DataTransfer(),
-      bytes = Uint8Array.from(atob(base64), letter => letter.charCodeAt(0))
-    transfer.items.add(new File([bytes], name, { type }))
-    input.files = transfer.files
-    input.dispatchEvent(new Event('change', { bubbles: true }))
-  }
+  let handOver = () => {}
+  checks.file = (name, type, base64) =>
+    handOver(new File([Uint8Array.from(atob(base64), letter => letter.charCodeAt(0))], name, { type }))
   // A file is held over a sheet; `drop` lets it go there.
   checks.over = (where, names = ['考试安排.ics'], kind = 'dragenter') => {
     const dataTransfer = new DataTransfer()
@@ -127,6 +118,7 @@ export function pretend({ now, storage, sources, screen, dark }) {
     onTickTick: quiet,
     onMicrosoft: quiet,
     onCalendarLinks: quiet,
+    chooseCalendarFile: open => (checks.asked = open) && new Promise(done => (handOver = done)),
     cancelCalendarFile: async () => {},
     updates
   }

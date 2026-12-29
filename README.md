@@ -39,7 +39,7 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 - **A link**: paste an `https` or `webcal` iCalendar address. It is recognised by itself, shown as dots, and stored encrypted. A web page or a sharing page is not a calendar link. In Google Calendar use Settings > the calendar > Integrate calendar > Secret address in iCal format. Up to ten links and files.
 - **Google Calendar**: sign in with the system browser, then press the calendars to show, up to 20. Read-only. A calendar that shares only busy times cannot be chosen.
 - **Microsoft To Do**: the same, with up to 20 lists (`Tasks.Read`).
-- **A file**: `.ics` up to 8 MB, or a PDF timetable up to 20 MB and 30 pages. Press 导入文件, or drop the file on the panel, the week or 设置. You see how many events it has, and all of them if you like, before anything is saved. A new file can replace it later and the source keeps its name.
+- **A file**: `.ics` up to 8 MB, or a PDF timetable up to 20 MB and 30 pages. Press 导入文件 (again to close the file window), or drop the file on the panel, the week or 设置. You see how many events it has, and all of them if you like, before anything is saved. A new file can replace it later and the source keeps its name.
 
 A PDF timetable is read on this computer only. A layout with seven weekday columns and entries such as `(1-2节)2-17周` is filled in for you to check beside the original; anything else is typed in by hand. Weeks can be `1-16`, `1-16单`, `2-16双` or `1,3,5`. The Monday of week 1 is always yours to enter, because no timetable states it. Times are `Asia/Shanghai`. Courses without a time can become tasks. The PDF itself is not kept.
 

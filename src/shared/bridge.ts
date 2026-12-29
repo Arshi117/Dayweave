@@ -64,6 +64,8 @@ export interface FocusControls {
   refreshCalendarLink: (id: string) => Promise<CalendarLinksState>
   removeCalendarLink: (id: string) => Promise<CalendarLinksState>
   setCalendarLinksRange: (range: CalendarRange) => Promise<CalendarLinksState>
+  /** Opens the system's file window, or closes the one that is open; `false` only closes. `null`: nothing chosen. */
+  chooseCalendarFile: (open: boolean) => Promise<File | null>
   previewCalendarFile: (name: string, text: string, replaceId?: string) => Promise<CalendarFilePreview | null>
   commitCalendarFile: (token: string) => Promise<CalendarLinkResult | null>
   cancelCalendarFile: () => Promise<void>

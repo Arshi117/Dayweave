@@ -24,6 +24,14 @@ export type FileRow =
   | { kind: 'task'; title: string }
 /** Up to so many are listed without headings between them. */
 const PLAIN = 12
+/** A file as Rust hands it over. */
+export function fileOf({ name, base64 }: { name: string; base64: string }) {
+  const text = atob(base64),
+    bytes = new Uint8Array(text.length)
+  for (let at = 0; at < text.length; at++) bytes[at] = text.charCodeAt(at)
+  return new File([bytes], name, /\.pdf$/i.test(name) ? { type: 'application/pdf' } : {})
+}
+
 /** What a file holds: the first three, all of it by month or week, and the words for what the three leave out. */
 export function fileRows(
   { events, tasks, eventCount, taskCount }: Pick<CalendarFilePreview, 'events' | 'tasks' | 'eventCount' | 'taskCount'>,

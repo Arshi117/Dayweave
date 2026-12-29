@@ -186,7 +186,10 @@ pub fn text(path: &str) -> bool {
 
     // The taskbar rises over the text when it is used: a press on its empty part, right of the text.
     let taskbar = unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.unwrap();
-    let empty = (first.right + 40, (first.top + first.bottom) / 2);
+    // The app keeps 12 px and more free there; the first icon can come right after, and Windows still
+    // moves the icons back to the middle.
+    let empty = (first.right + 12, (first.top + first.bottom) / 2);
+    pump(1500);
     let front = || unsafe { GetForegroundWindow() };
     let owner = |x, y| unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
     let (mut covered, mut reached) = (Vec::new(), 0);
@@ -208,6 +211,11 @@ pub fn text(path: &str) -> bool {
                 if !free {
                     time += look.elapsed().as_secs_f64() * 1000.0;
                 }
+            }
+            if !used {
+                let mut name = [0u16; 64];
+                let length = unsafe { GetClassNameW(front(), &mut name) } as usize;
+                println!("  press {index} did not bring the taskbar to the front, but {}", String::from_utf16_lossy(&name[..length]));
             }
             reached += used as usize;
             covered.push(time.round());

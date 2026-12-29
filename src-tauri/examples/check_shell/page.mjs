@@ -76,6 +76,12 @@ const commands = {
       await new Promise(done => setTimeout(done, 200))
       return (${tell})({ ...done, error: error + done.error + (heard ? '' : 'nothing heard') })
     })()`),
+  'press-file': () =>
+    run(
+      `focusControls.chooseCalendarFile(true).then(file => (window.heard ??= []).push(file ? 'a file' : 'nothing')), 1`
+    ),
+  'no-file': () => run(`void focusControls.chooseCalendarFile(false)`),
+  chosen: () => run(`(heard => (delete window.heard, heard))((window.heard ?? []).join(', '))`),
   sources: () => run(`focusControls.getCalendarLinks().then(${tell})`),
   link: url => run(`focusControls.addCalendarLink(${JSON.stringify(url)}).then(${tell})`),
   remove: id => run(`focusControls.removeCalendarLink(${JSON.stringify(id)}).then(${tell})`),

@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type SetStateAction
 } from 'react'
-import { fileRows, type CalendarFilePreview, type FileRow, type Term } from '../../../shared/calendar-files'
+import { fileOf, fileRows, type CalendarFilePreview, type FileRow, type Term } from '../../../shared/calendar-files'
 import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '../../../shared/connection-rows'
 import { dayKey, daysBetween, minuteOf } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
@@ -114,7 +114,7 @@ export function SourcesSheet({
   /** The list is at its end: nothing fades out below. */
   const [atEnd, setAtEnd] = useState(false)
   const list = useRef<HTMLDivElement>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
+  const [chosen, setChosen] = useState<{ file: File; replaceId?: string } | null>(null)
   const replacing = useRef<string | undefined>(undefined)
   const request = useRef(0)
   const rows = inOrder(
@@ -212,8 +212,7 @@ export function SourcesSheet({
       else {
         setAddress('')
         if (result.pdf) {
-          const bytes = Uint8Array.from(atob(result.pdf.base64), character => character.charCodeAt(0))
-          setPdf({ file: new File([bytes], result.pdf.name, { type: 'application/pdf' }) })
+          setPdf({ file: fileOf(result.pdf) })
         } else if (result.addedId) {
           setNewest(result.addedId)
           setLit(result.addedId)
@@ -287,10 +286,23 @@ export function SourcesSheet({
     onBusy(pdf !== null)
     return () => onBusy(false)
   }, [pdf])
-  function chooseFile(replaceId?: string) {
-    if (adding) return
-    replacing.current = replaceId
-    fileInput.current?.click()
+  // The file window can stay open for long: what was chosen meets the page as it is by then.
+  useEffect(() => {
+    if (!chosen || pdf) return
+    if (doing.kind === 'look') leaveFile()
+    replacing.current = chosen.replaceId
+    void readFile(chosen.file)
+  }, [chosen])
+  useEffect(() => () => void window.focusControls?.chooseCalendarFile(false), [])
+  /** While the file window is open, the next press closes it. */
+  async function chooseFile(replaceId?: string) {
+    if (!api || adding) return
+    try {
+      const file = await api.chooseCalendarFile(true)
+      if (file) setChosen({ file, replaceId })
+    } catch {
+      fileFailed('这份文件读不出来，请重新导出', replaceId)
+    }
   }
   async function takeFile() {
     if (doing.kind !== 'look' || !api || busy) return
@@ -612,20 +624,6 @@ export function SourcesSheet({
     )
   }
 
-  const input = (
-    <input
-      ref={fileInput}
-      type="file"
-      accept=".ics,.ical,.pdf"
-      hidden
-      aria-label="选择文件"
-      onChange={event => {
-        const file = event.target.files?.[0]
-        event.target.value = ''
-        void readFile(file)
-      }}
-    />
-  )
   const check = pdf && (
     <div hidden={!wide}>
       <Suspense fallback={<section className="week pdf" aria-label="核对课表" />}>
@@ -803,7 +801,6 @@ export function SourcesSheet({
   const many = rows.length > MANY
   const calendars = (
     <>
-      {input}
       {rows.length > 0 || doing.kind === 'link' ? (
         <div className="conns">
           <div
