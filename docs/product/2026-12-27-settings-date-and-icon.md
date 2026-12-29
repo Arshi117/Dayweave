@@ -20,7 +20,7 @@ screens until [its changes](../plans/DW-037-app-changes.md) are built.
 - A second press on the icon always puts the panel away. The double press that opened the week is gone.
 - At the first start the icon stands in the taskbar, outside ^, and no hint is shown.
 - Why: two quick presses opened the week when the owner wanted the panel away; the owner did not want the hint.
-- Unproven: whether an app can place its own icon outside ^ (Q-11). If Windows refuses, the hint of v2 comes back.
+- Tried and works, 2026-12-29 ([experiment](../architecture/prototype/2026-12-29-icon-outside-the-overflow.md)): an app can place its own icon outside ^ (Q-11). If a later Windows refuses, the hint of v2 comes back.
 
 ## P-10 One place for sources (changed)
 
