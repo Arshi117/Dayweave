@@ -12,7 +12,8 @@ topics: [design, mocks, settings, glass]
 Branch: `dw-037-revise-the-mocks`. The mocks are final again (owner, 2026-12-27, "定稿").
 The decisions are approved, P-05, P-10, P-13, P-14, N-06, P-17 and P-18 ("全部批准"): [product](../product/2026-12-27-settings-date-and-icon.md).
 Where this record says `proposed` about them, it was written before. What the app has to change: [list](../plans/DW-037-app-changes.md).
-The branch is not ready to merge until the app follows.
+Accepted by the owner, 2026-12-28 ("验收"), and merged before the app follows, so that the app can be changed from master.
+Until it follows, `npm run verify:design` fails on master, and a release needs it to pass.
 
 ## Choices of the owner, 2026-12-27
 

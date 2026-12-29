@@ -40,6 +40,8 @@ After the owner looked at 0.3.0 (2026-12-29): in a week over two months the titl
 of three ways; the mocks of these weeks changed with it. Over 12 weeks in a row the arrows stay in one place
 ([picture](../evidence/dw-039-after/9-month.png)).
 
+The owner accepted the task on 2026-12-29 ("验收").
+
 What the plan did not say:
 
 - `installer.nsh` did not change: Tauri's uninstaller takes the line under `Run` away by itself, and leaves it at an update.
