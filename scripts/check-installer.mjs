@@ -131,7 +131,9 @@ const boot = value =>
     `window.__TAURI__.core.invoke('page', { channel: 'shell:startup', value: ${value} }).then(JSON.stringify)`
   )
 check('new: it does not start at sign-in by itself', !registry(RUN, 'Dayweave'))
-check('new: 开机时启动 goes on', (await boot(true)) === '{"on":true,"blocked":false}')
+const booted = await boot(true)
+const { on, blocked } = JSON.parse(booted ?? '{}')
+check('new: 开机时启动 goes on', on === true && blocked === false, booted)
 const line = registry(RUN, 'Dayweave')
 check('new: and Windows would start this one', line?.toLowerCase() === program().toLowerCase(), line)
 await pause(7000)
