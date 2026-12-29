@@ -1,0 +1,90 @@
+/* Options for the owner to choose from. Drawn with the parts of the final mocks; the mocks themselves are unchanged. */
+html { --cover: 86%; --sat: 1.6; }
+.bar label { cursor: pointer; }
+.bar input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.bar .file { padding: 5px 12px; border-radius: 15px; background: var(--win); }
+.bar .file:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+main h3 { margin: 26px 0 10px; font-size: 16px; } main .idea { margin: 4px 0 14px; color: var(--pm); } main .stage { border-radius: 14px; overflow: hidden; }
+.fitted { transform-origin: 0 0; }
+.wide { width: 1054px; padding: 30px 32px; }
+/* The text colours that stay readable down to a cover of 78 % (docs/architecture/prototype/2026-12-27-clearer-glass.md). */
+.d4 { --m: #404856; --w: #8b1c12; --glass: color-mix(in srgb, #f5f7fb var(--cover), transparent); } [data-mode=dark] .d4 { --m: #ced2da; --w: #ffc3ba; --glass: color-mix(in srgb, #161922 var(--cover), transparent); }
+.school { --k: #2556be; } .own { --k: #09685e; } .todo { --k: #6847b6; } [data-mode=dark] .school { --k: #8ab9ff; } [data-mode=dark] .own { --k: #4fd0bd; } [data-mode=dark] .todo { --k: #c0aaff; }
+.d4 .panel, .d4 .week { -webkit-backdrop-filter: blur(30px) saturate(var(--sat)); backdrop-filter: blur(30px) saturate(var(--sat)); }
+
+/* Overlap A: two bars on one scale of time. */
+.d4 .lanes { position: relative; height: 46px; margin: 12px 16px 0; font-size: 13px; line-height: 18px; }
+.d4 .lanes b { position: absolute; font-weight: 500; } .d4 .lanes i { position: absolute; height: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--k); overflow: hidden; } .d4 .lanes i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p, 0); background: var(--k); }
+.d4 .lanes s { position: absolute; top: -3px; bottom: -3px; border-radius: 4px; background: color-mix(in srgb, var(--t) 10%, transparent); }
+/* Overlap B: the next item stands on the bar of this one. */
+.d4 .onbar { position: relative; flex: 1; height: 22px; display: flex; align-items: center; } .d4 .onbar .prog { flex: 1; }
+.d4 .onbar .hatch { position: absolute; height: 7px; right: 0; border-radius: 0 4px 4px 0; background: repeating-linear-gradient(115deg, var(--k) 0 2.5px, transparent 2.5px 5px); }
+.d4 .onbar .mk { position: absolute; translate: -50% 0; border-radius: 50%; background: var(--opaque); } .d4 .onbar .mk .disc { width: 22px; height: 22px; }
+/* Overlap C: a piece of the week. */
+.d4 .slice { position: relative; height: 124px; margin: 12px 16px 0 54px; border-radius: 10px; background: var(--track); } .d4 .slice .ev { width: calc(50% - 1px); } .d4 .slice span { position: absolute; left: -38px; font-size: 12px; line-height: 14px; color: var(--m); translate: 0 -50%; } .d4 .slice .tick { left: -4px; }
+
+/* Settings: rows with the name on the left and the control on the right, after frun (idea only; nothing copied). */
+.d4 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--face); } .d4 .seg button { min-width: 84px; height: 26px; padding: 0 12px; border-radius: 7px; text-align: center; font-size: 13px; color: var(--t); } .d4 .seg [aria-pressed=true], .d4 .seg [aria-selected=true] { background: #fff; color: #131823; box-shadow: 0 1px 3px #0003; } [data-mode=dark] .d4 .seg [aria-pressed=true], [data-mode=dark] .d4 .seg [aria-selected=true] { background: #5b606c; color: #fff; }
+.d4 .srow { display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0 8px; padding: 0 10px; border-radius: 11px; } .d4 .srow:hover { background: var(--lit); } .d4 .srow > span:first-child { flex: 1; } .d4 .srow output { min-width: 40px; text-align: right; font-size: 12px; color: var(--m); }
+.d4 .srow input[type=range] { appearance: none; width: 168px; height: 28px; padding: 0; background: none; box-shadow: none !important; border-radius: 14px; } .d4 .srow input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--t), var(--t)) 0 / calc(9px + (100% - 18px) * var(--v, 0)) 100% no-repeat, color-mix(in srgb, var(--t) 28%, transparent); } .d4 .srow input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--t); }
+.d4 .pages { display: grid; } .d4 .pages > * { grid-area: 1 / 1; } .d4 .pages > [data-off] { visibility: hidden; }
+.d4 .rule { height: 1px; margin: 10px 18px 14px; background: color-mix(in srgb, var(--t) 14%, transparent); } .d4 .srow .sw i { display: block; } .d4 .srow .ctl:disabled { visibility: hidden; }
+
+/* 设置, option A, laid out in full. Every state of today's 日历设置 (S-04) stays as it is, inside the page 日历. */
+.sheet { width: 744px; padding: 28px 32px; }
+.d4 .seg [data-dot] { position: relative; } .d4 .seg [data-dot]::after { content: ''; position: absolute; top: 3px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--w); }
+.d4 .srow input:disabled { opacity: .4; } .d4 .srow.gone > span:first-child { color: var(--m); } .d4 .why { margin: 2px 18px 0; color: var(--m); }
+.desk .dw.corner .pair { flex-direction: row-reverse; }
+/* Without a source the page has one task: the field on top, the three ways in a row. */
+.d4 .alone5 { padding: 2px 18px 0; } .d4 .alone5 h5 { display: none; } .d4 .alone5 .paste { margin: 0; } .d4 .alone5 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; } .d4 .alone5 .ways .row { width: 100%; margin: 0; }
+
+/* ---- second round, 2026-12-27 ---- */
+.links { display: flex; gap: 6px; } .links a { padding: 5px 12px; border-radius: 15px; } .links a[aria-current] { background: var(--win); color: var(--pt); }
+/* The text colours follow the slider past its middle; --fm, --fw and --fk are how far they have gone to black or white. */
+.d4.r2 { --m: color-mix(in srgb, #000 var(--fm, 0%), #404856); --w: color-mix(in srgb, #000 var(--fw, 0%), #8b1c12); } [data-mode=dark] .d4.r2 { --m: color-mix(in srgb, #fff var(--fm, 0%), #ced2da); --w: color-mix(in srgb, #fff var(--fw, 0%), #ffc3ba); }
+.r2 .school { --k: color-mix(in srgb, #000 var(--fk, 0%), #2556be); } .r2 .own { --k: color-mix(in srgb, #000 var(--fk, 0%), #09685e); } .r2 .todo { --k: color-mix(in srgb, #000 var(--fk, 0%), #6847b6); }
+[data-mode=dark] .r2 .school { --k: color-mix(in srgb, #fff var(--fk, 0%), #8ab9ff); } [data-mode=dark] .r2 .own { --k: color-mix(in srgb, #fff var(--fk, 0%), #4fd0bd); } [data-mode=dark] .r2 .todo { --k: color-mix(in srgb, #fff var(--fk, 0%), #c0aaff); }
+/* A mark under the middle of the slider: the value the app comes with. */
+.r2 .mid { position: relative; display: block; } .r2 .mid input { display: block; } .r2 .mid::after { content: ''; position: absolute; left: calc(50% - 1px); bottom: 0; width: 2px; height: 5px; border-radius: 1px; background: var(--m); } .r2 .gone .mid::after { opacity: .4; }
+.r2 .srow { gap: 14px; } .r2 .srow > .news5 { color: var(--m); } .r2 .srow > .news5.bad { color: var(--w); } .r2 .srow.gone output { visibility: hidden; }
+.r2 .undo { display: flex; justify-content: flex-end; margin: 6px 18px 0; }
+.r2 .help { display: flex; align-items: center; gap: 14px; margin: 8px 18px 0; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--track); } .r2 .help p { flex: 1; } .r2 .help b { display: block; font-weight: 500; } .r2 .help span { color: var(--m); }
+/* Many calendars: only the left column scrolls, so the window keeps its height; the title and 添加 stay. */
+.r2 .conns { align-items: stretch; } .r2 .conl { align-content: start; }
+.r2 .many5 { max-height: 270px; margin-right: 0; overflow-y: auto; padding: 0 6px 20px 0; -webkit-mask: linear-gradient(#000 calc(100% - 24px), #0000) 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(#000, #000) 100% / 10px 100% no-repeat; mask: linear-gradient(#000 calc(100% - 24px), #0000) 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(#000, #000) 100% / 10px 100% no-repeat; }
+.r2 .many5.end { -webkit-mask: none; mask: none; } .r2 .many5:focus-visible { outline: 2px solid var(--t); border-radius: 12px; }
+.r2 .many5::-webkit-scrollbar { width: 6px; } .r2 .many5::-webkit-scrollbar-track { background: transparent; } .r2 .many5::-webkit-scrollbar-thumb { border-radius: 3px; background: color-mix(in srgb, var(--t) 55%, transparent); } .r2 .many5::-webkit-scrollbar-thumb:hover { background: var(--t); }
+/* Faults: before and after beside each other. */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .duo figure { margin: 0; min-width: 0; } .duo figcaption { display: block; margin: 0 0 6px; padding: 0; background: none; font-weight: 600; } .duo .stage { display: grid; place-items: center; }
+.crop { position: relative; overflow: hidden; } .crop > .dw { position: absolute; transform-origin: 0 0; }
+.hand5 { position: absolute; z-index: 9; width: 30px; height: 30px; filter: drop-shadow(0 1px 1px #0006); }
+/* Icon */
+.icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; } .icons article { padding: 22px 18px 18px; border-radius: 14px; background: var(--win); } .icons article > svg { display: block; width: 128px; height: 128px; margin: 0 auto 16px; } .icons h3 { margin: 0 0 4px !important; } .icons p { color: var(--pm); } .sizes5 { display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin: 0 0 16px; }
+.use5 { display: grid; gap: 10px; } .tb5 { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 10px; } .tb5 svg { flex: none; } .tb5 i { width: 24px; height: 24px; border-radius: 6px; background: currentColor; opacity: .2; } .tb5 span { font-size: 12px; margin-right: 6px; min-width: 88px; }
+
+/* ---- third round, 2026-12-27 ---- */
+.icons article > svg.hero5 { width: 160px; height: 160px; } .tb5 { min-height: 48px; height: auto; padding-block: 8px; }
+.r2 .alone5 .ways .err { grid-column: 1 / -1; order: 9; margin: 0 0 0 46px; } .r2 .look6 { padding: 0 18px; } .r2 .look6 h5 { margin: 0; font-size: 15px; font-weight: 600; } .r2 .look6 > p { color: var(--m); } .r2 .look6 > p b { font-weight: 500; color: var(--t); } .r2 .look6 .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; } .r2 .look6 .row { width: 100%; margin: 0; } .r2 .look6 .rest { grid-column: 1 / -1; margin: 2px 0 0 46px; } .r2 .look6 .acts4 { margin: 18px 0 2px; }
+.sheet:has(.chooser) { min-height: 360px; } .r2 .alone5:only-child { min-height: 190px; }
+/* A stand-in for Windows' own window. */
+.chooser { position: absolute; z-index: 9; left: 172px; top: 60px; width: 400px; border-radius: 8px; background: var(--win); color: var(--pt); box-shadow: 0 0 0 1px #0003, 0 14px 40px #0006; font-size: 12px; } .sheet { position: relative; } .chooser .ch, .chooser .cb { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; } .chooser .ch span { font-size: 16px; } .chooser .cp { margin: 0 12px 6px; padding: 4px 8px; border-radius: 4px; background: var(--winl); } .chooser .cf { display: flex; align-items: center; gap: 8px; width: calc(100% - 12px); margin: 0 6px; padding: 6px; border-radius: 4px; } .chooser .cf:hover, .chooser .cf.on { background: var(--winl); } .chooser .cf i { width: 14px; height: 17px; border-radius: 2px; background: #8a96a3; } .chooser .cf span { flex: 1; } .chooser .cf em, .chooser .cb span { font-style: normal; color: var(--pm); } .chooser .cb button { padding: 4px 16px; border-radius: 4px; background: var(--winl); }
+/* A date, and a month to pick it from. */
+.wide5 { padding: 26px 32px 30px; } .r2 .date5 { position: relative; } .r2 .date5 > .ctl { position: absolute; right: 3px; top: 19px; } .r2 .date5 > .ctl .disc { width: 26px; height: 26px; } .r2 .date5 .fld input { padding-right: 32px; }
+.r2 .cal6 { padding: 2px 0 4px; } .r2 .date5 .cal6 { position: absolute; z-index: 8; left: -8px; right: -8px; top: calc(100% + 6px); padding: 8px; border-radius: 14px; background: var(--chip); box-shadow: 0 0 0 .5px var(--rim), inset 0 0 0 .5px var(--edge), 0 8px 24px #0006; }
+.r2 .ch6 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; } .r2 .ch6 b, .r2 .mt5 { font-size: 13.5px; font-weight: 600; } .r2 .mt5 { display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 6px 0 10px; border-radius: 14px; } .r2 .mt5:hover { background: var(--face); } .r2 .ds5 { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 1px; } .r2 .ds5 small { line-height: 20px; }
+.r2 .ds5 button { width: 28px; height: 28px; border-radius: 14px; text-align: center; } .r2 .ds5 button:hover { background: var(--face); } .r2 .ds5 .far5 { color: var(--m); opacity: .8; } .r2 .ds5 .today5 { box-shadow: inset 0 0 0 1.5px var(--t); font-weight: 600; } .r2 .ds5 .mid5 { width: 100%; border-radius: 0; background: var(--face); opacity: 1; } .r2 .ds5 button[aria-pressed=true], .r2 .ms5 button[aria-pressed=true] { background: var(--t); color: var(--on2); opacity: 1; }
+.r2 .ms5 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 0; } .r2 .ms5 button { height: 40px; border-radius: 12px; text-align: center; background: var(--track); } .r2 .ms5 button:hover { background: var(--face); } .r2 .cal6 p.more7 { margin: 6px 0 0 6px; color: var(--m); font-size: 12px; }
+.forms5 { display: grid; grid-template-columns: repeat(2, 260px); justify-content: space-evenly; gap: 26px 30px; padding: 26px 10px; } .forms5 figure { margin: 0; } .forms5 .pop { position: relative; width: 244px; min-height: 0; margin-bottom: 14px; } .forms5 figure:not(:first-child) .pop { margin-bottom: 158px; } .forms5 figure:last-child .pop { margin-bottom: 210px; } .forms5 figcaption { max-width: 244px; }
+
+/* ---- fourth round, 2026-12-27 ---- */
+.yes5 { margin-left: 8px; padding: 2px 10px; border-radius: 12px; background: #1d6b46; color: #fff; font-size: 13px; font-weight: 500; vertical-align: 4px; }
+.r2 .list:has(> .few5) { display: block; } .r2 .few5, .r2 .full5 { display: grid; gap: 8px; } .r2 .look6 .few5, .r2 .look6 .full5 { grid-template-columns: repeat(3, 1fr); } .r2 .full5, .r2 .open5 .few5 { display: none; } .r2 .open5 .full5 { display: grid; max-height: 226px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--fk, var(--m)) transparent; } .r2 .conr .few5, .r2 .conr .full5 { gap: 0; } .r2 .conr .full5 .row { width: 100%; margin-inline: 0; } .r2 .conr .full5 { margin-left: -8px; }
+.r2 .full5 h6 { grid-column: 1 / -1; margin: 4px 0 0 8px; font-size: 12px; font-weight: 600; } .r2 .rest5 { display: flex; align-items: center; gap: 2px; width: max-content; height: 28px; margin: 8px 0 0 36px; padding: 0 6px 0 10px; border-radius: 14px; font-weight: 500; } .r2 .conr .rest5 { margin-left: 28px; } .r2 .rest5:hover { background: var(--face); } .r2 .rest5 svg, .r2 .mt5 svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .16s; } .r2 [aria-expanded=true] > svg:last-child:not(.disc) { transform: rotate(180deg); } .r2 .rest5[aria-expanded=false] span + span, .r2 .rest5[aria-expanded=true] span:first-child { display: none; } .r2 .rest5 + .acts4 { margin-top: 8px; }
+/* The month is a part of the form, so the tick is never covered. */
+.r2 .cal6 { margin-top: 8px; padding: 6px 0; border-radius: 14px; background: var(--track); } .r2 .cal6 .ch6 { padding: 0 6px; } .r2 .ch6 > i { width: 28px; } .r2 .ds5 { padding: 0 4px; } .r2 .whs5 { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 2px 8px 4px; } .r2 .whs5::before { content: ''; position: absolute; inset: 30px 0 auto; height: 30px; border-radius: 10px; background: var(--face); }
+.r2 .wh5 { position: relative; height: 90px; padding: 30px 0; box-sizing: border-box; overflow: hidden; touch-action: none; cursor: ns-resize; user-select: none; border-radius: 10px; } .r2 .wh5 span { display: block; height: 30px; line-height: 30px; text-align: center; color: var(--m); } .r2 .wh5 .on { color: var(--t); font-size: 15px; font-weight: 600; } .r2 .wh5:focus-visible { outline: 2px solid var(--t); outline-offset: -2px; }
+.forms5 { grid-template-columns: repeat(3, 260px); align-items: start; } .forms5 figure:not(:first-child) .pop, .forms5 figure:last-child .pop { margin-bottom: 14px; }
+
+/* ---- fifth round, 2026-12-27 ---- */
+.final5 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-evenly; gap: 30px; padding: 34px; border-radius: 14px; background: #dfe4e9; } .final5 #sizes { display: flex; align-items: flex-end; gap: 26px; } .final5 figure, .zoom5 figure { margin: 0; text-align: center; } .final5 figcaption { display: block; width: max-content; margin: 8px auto 0; padding: 0; background: none; color: #1d2126; }
+.zoom5 { display: flex; flex-wrap: wrap; gap: 24px; } .zoom5 div { display: flex; gap: 10px; padding: 14px; border-radius: 14px; background: #dfe4e9; } .zoom5 canvas { width: 128px; height: 128px; image-rendering: pixelated; } .use5 .tb5 > span { white-space: nowrap; }

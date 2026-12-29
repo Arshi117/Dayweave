@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="light" data-wall="bright">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DW-037 应用图标</title>
+<link rel="stylesheet" href="../DW-027-mocks/mocks.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<header class="bar"><b>第五轮</b><span class="links"><a href="settings.html">设置</a><a href="import.html">导入文件</a><a href="date.html">选日期</a><a href="faults.html">六处小错</a><a href="icon.html" aria-current="page">应用图标</a></span><span class="tools"><button id="mode">深色</button></span></header>
+<main>
+<section class="dir"><h2>应用图标：织日，白底 <span class="yes5">已选</span></h2><p class="idea">一根线穿过太阳，左边在前，右边在后。白底加一圈很淡的边，放在白色背景上也看得出是一块图标。</p><div class="final5"><div id="hero"></div><div id="sizes"></div></div></section>
+<section class="dir"><h2>放在各处</h2><div class="use5" id="use"></div></section>
+<section class="dir"><h2>小尺寸放大看</h2><p class="idea">左边是直接缩小，右边是给小尺寸单独画的：线和圆环加粗，断口留宽，不会糊成一团。</p><div class="zoom5" id="zoom"></div></section>
+</main>
+<script>
+const root = document.documentElement, $ = id => document.getElementById(id)
+const INK = '#1f2637', SUN = '#f5b301', PAPER = '#fbf4e4', PI = Math.PI, f1 = v => v.toFixed(1)
+// One stroke of a pen: a line through points whose width follows the pressure of the hand.
+const spline = (p, n = 14) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c; for (let k = 0; k < n; k++) { const t = k / n, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); o.push([q(0), q(1)]) } } return [...o, p[p.length - 1]] }
+const press = (w, a = .55, b = .55) => t => w * (a + (1 - a) * Math.min(1, t * 5)) * (b + (1 - b) * Math.min(1, (1 - t) * 5)) * (1 + .09 * Math.sin(t * 17 + 1))
+const pen = (p, w, c = INK) => { const L = [], R = [], n = p.length; for (let i = 0; i < n; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, h = w(i / (n - 1)) / 2, x = -(b[1] - a[1]) / l * h, y = (b[0] - a[0]) / l * h; L.push([p[i][0] + x, p[i][1] + y]); R.unshift([p[i][0] - x, p[i][1] - y]) } const e = (q, r) => `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r)}" fill="${c}"/>`
+  return `<path fill="${c}" d="M${[...L, ...R].map(q => q.map(f1).join(' ')).join('L')}z"/>` + e(p[0], w(0) / 2) + e(p[n - 1], w(1) / 2) }
+const curl = (cx, cy, r0, r1, a0, turn, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = a0 + turn * t, r = r0 + (r1 - r0) * t; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] })
+const blob = (x, y, r, c = SUN) => `<path fill="${c}" d="M${Array.from({ length: 60 }, (_, i) => { const a = i * PI / 30, k = r * (1 + .035 * Math.sin(a * 2 + .6) + .02 * Math.sin(a * 3)); return f1(x + k * Math.cos(a)) + ' ' + f1(y + k * Math.sin(a)) }).join('L')}z"/>`
+// Each small size is drawn for itself: [line, ring, gap, radius].
+const SIZE = s => (s >= 48 ? [8, 8, 7, 36] : s >= 32 ? [9.5, 10, 7, 36] : s >= 24 ? [11.5, 12, 7, 36] : [14, 14, 6, 36])
+const icon = (s, as = s) => { const [w, r, gap, R] = SIZE(as), big = as >= 48, i = big ? 4 : 0, ring = (a, b) => curl(64, 60, R, R, a, b)
+  const wave = spline(big ? [[10, 80], [22, 69], [36, 65], [50, 72], [64, 80], [79, 77], [96, 63], [119, 53]] : [[8, 80], [22, 68], [36, 65], [50, 73], [64, 81], [80, 77], [98, 63], [124, 52]])
+  return `<svg viewBox="0 0 128 128" width="${s}" height="${s}" role="img" aria-label="Dayweave"><rect x="${i + 1}" y="${i + 1}" width="${126 - 2 * i}" height="${126 - 2 * i}" rx="29" fill="#fff" stroke="#1f2637" stroke-opacity=".16" stroke-width="${big ? 1.5 : 128 / as}"/>` + pen(ring(0, PI * 2), () => r, SUN) + pen(wave, big ? press(w) : () => w, INK) + pen(ring(-PI * .07, PI * .19), () => r + gap, '#fff') + pen(ring(-PI * .14, PI * .32), () => r, SUN) + '</svg>' }
+$('hero').innerHTML = icon(256)
+$('sizes').innerHTML = [128, 48, 32, 24, 16].map(s => `<figure>${icon(s)}<figcaption>${s}</figcaption></figure>`).join('')
+const row = (b, c, name, s) => `<div class="tb5" style="background:${b};color:${c}"><span>${name}</span><i></i><i></i>${icon(s)}<i></i><i></i></div>`
+$('use').innerHTML = row('#e8ecf0', '#22272d', '浅色任务栏', 24) + row('#1b1f24', '#e6e9ec', '深色任务栏', 24) + row('linear-gradient(90deg,#ffc3b0,#8a7bea,#3f7fe0)', '#1d2126', '桌面', 48) + row('#fff', '#22272d', '白色背景（开始菜单、文件夹）', 32) + row('#fff', '#22272d', '标题栏、通知', 16)
+$('zoom').innerHTML = [32, 24, 16].map(s => `<figure><div><canvas data-s="${s}" data-as="256"></canvas><canvas data-s="${s}" data-as="${s}"></canvas></div><figcaption>${s} 像素</figcaption></figure>`).join('')
+for (const c of document.querySelectorAll('#zoom canvas')) { const s = +c.dataset.s, im = new Image(); c.width = c.height = s; im.onload = () => c.getContext('2d').drawImage(im, 0, 0, s, s); im.src = 'data:image/svg+xml,' + encodeURIComponent(icon(s, +c.dataset.as).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) }
+const look = to => { root.dataset.mode = to; root.dataset.wall = to === 'dark' ? 'dark' : 'bright'; $('mode').textContent = to === 'dark' ? '浅色' : '深色' }
+$('mode').addEventListener('click', () => look(root.dataset.mode === 'dark' ? 'light' : 'dark'))
+look(new URLSearchParams(location.search).get('mode') === 'dark' ? 'dark' : 'light')
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-27 (DW-038)
+Updated: 2026-12-28 (DW-037)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -33,6 +33,8 @@ Updated: 2026-12-27 (DW-038)
 - DW-038 (step 6): the installer (`npm run dist:win`, version 0.2.0, nothing published); Electron and the Mac build are out of
   the repository. Its record says what was tried on a clean Windows and what was not. Left of ADR 0008: the updater (Q-16) and
   start at sign-in, each a task of its own; the website still offers 0.1.2 and is built from the interface before DW-029.
+- DW-037: the mocks are changed from the owner's notes and final again; accepted 2026-12-28. The app does not follow yet
+  (`docs/plans/DW-037-app-changes.md`, built in DW-039): until it does, `npm run verify:design` fails, and no release.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
