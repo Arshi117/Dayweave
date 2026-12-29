@@ -15,6 +15,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "task-id": "node scripts/task-id.mjs",
     "dist:win": "node scripts/dist.mjs",
+    "sign:win": "node scripts/sign.mjs",
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
     "verify:design": "npm run build && node scripts/verify-design.mjs"
   },

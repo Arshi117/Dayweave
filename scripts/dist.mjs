@@ -2,11 +2,12 @@
 // Builds the Windows installer into release/ (docs/RELEASING.md). `--without-accounts` leaves out the
 // registrations at Google and Microsoft: such a build cannot connect accounts and is only for checks.
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rust } from './cargo.mjs'
-import { trialConfig } from './trial-config.mjs'
+import { notForPeople } from './signature.mjs'
+import { TRIAL, trialConfig } from './trial-config.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // `--trial <version>`, for scripts/trial.mjs only: a second Dayweave that runs beside the installed one, with
@@ -22,6 +23,14 @@ function run(file, args, env = process.env) {
 const resources = { '../THIRD_PARTY_NOTICES.md': 'THIRD_PARTY_NOTICES.md' }
 if (trial || process.argv.includes('--without-accounts')) console.log('Without registrations: only for checks.')
 else {
+  const { updater } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8')).plugins
+  const tests = [JSON.parse(readFileSync(join(root, 'src-tauri/tests/updates/signatures.json'), 'utf8')).key]
+  if (existsSync(TRIAL.key + '.pub')) tests.push(readFileSync(TRIAL.key + '.pub', 'utf8').trim())
+  const why = notForPeople(updater, tests)
+  if (why) {
+    console.error('This app must not go to people: ' + why + ' (docs/RELEASING.md).')
+    process.exit(1)
+  }
   run('scripts/prepare-release.cjs', [])
   resources['../build/desktop-clients.json'] = 'desktop-clients.json'
 }

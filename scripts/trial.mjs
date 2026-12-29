@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { list, sign } from './signature.mjs'
 import { TRIAL } from './trial-config.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -18,8 +19,6 @@ function run(file, args) {
   const { status } = spawnSync(process.execPath, [join(root, file), ...args], { cwd: root, stdio: 'inherit' })
   if (status !== 0) process.exit(status ?? 1)
 }
-const signer = args => run('node_modules/@tauri-apps/cli/tauri.js', ['signer', ...args])
-
 const installer = version => `Dayweave-Trial-Setup-${version}-x64.exe`
 
 if (what === 'build') {
@@ -27,21 +26,22 @@ if (what === 'build') {
   // A key for this alone: git-ignored, with a password that is no secret. Never the key of a release.
   if (!existsSync(TRIAL.key)) {
     mkdirSync(join(TRIAL.key, '..'), { recursive: true })
-    signer(['generate', '--ci', '-p', TRIAL.password, '-w', TRIAL.key])
+    run('node_modules/@tauri-apps/cli/tauri.js', [
+      ...['signer', 'generate', '--ci', '-p', TRIAL.password, '-w', TRIAL.key]
+    ])
   }
+  const publicKey = readFileSync(TRIAL.key + '.pub', 'utf8')
   for (const version of rest) {
     run('scripts/dist.mjs', ['--trial', version])
-    const file = join(release, installer(version))
-    signer(['sign', '-f', TRIAL.key, '-p', TRIAL.password, '--app-version', version, file])
+    sign({ ...TRIAL, publicKey, file: join(release, installer(version)), version })
   }
 } else if (what === 'serve') {
   const [version] = rest
   const file = installer(version)
   const signature = readFileSync(join(release, file + '.sig'), 'utf8')
-  const platforms = { 'windows-x86_64': { url: `${TRIAL.place}/${file}`, signature } }
-  const list = Buffer.from(JSON.stringify({ version, platforms }))
+  const news = Buffer.from(JSON.stringify(list({ version, url: `${TRIAL.place}/${file}`, signature })))
   createServer(({ url }, answer) => {
-    const body = url === '/latest.json' ? list : url === '/' + file ? readFileSync(join(release, file)) : null
+    const body = url === '/latest.json' ? news : url === '/' + file ? readFileSync(join(release, file)) : null
     console.log(new Date().toTimeString().slice(0, 8), body ? 200 : 404, url)
     if (!body) return answer.writeHead(404).end()
     answer.writeHead(200, { 'Content-Length': body.length })

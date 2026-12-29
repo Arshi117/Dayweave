@@ -123,10 +123,10 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 4 · Sign and publish
 
-1. **Status**: not started.
+1. **Status**: built 2026-12-29, tried with the test key; waits for the owner's key and its public half in `tauri.conf.json`.
 2. **Waits for**: 2; A-24; the owner makes the key with a command they are given, and tells only that it is done. The public half
    (`dayweave.key.pub`) is read from the file beside it, nothing else.
-3. **Files**: new `scripts/sign.mjs` with a test, `package.json` (`sign:win`), `scripts/dist.mjs`, `tauri.conf.json` (the public key),
+3. **Files**: new `scripts/sign.mjs` and `scripts/signature.mjs` with a test, `package.json` (`sign:win`), `scripts/dist.mjs`, `tauri.conf.json` (the public key),
    `docs/RELEASING.md`.
 4. **Change**: `npm run sign:win` asks for the password unseen, signs, checks the result against the public key in the app, and writes
    `release/latest.json`. `dist.mjs` refuses to build an installer for people with a test key, without a key or with an address that
