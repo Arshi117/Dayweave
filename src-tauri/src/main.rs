@@ -7,6 +7,7 @@ mod log;
 mod old;
 mod shell;
 mod sources;
+mod updates;
 
 use log::Fact;
 use old::{Carried, Old};
@@ -51,6 +52,11 @@ fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }
         app.manage(old);
     }
+    if let Some(way) = updates::plugin::Plugin::new(app.handle()) {
+        let page = app.handle().clone();
+        let tell = move |shown| drop(page.emit_to(shell::MAIN, ipc::event::UPDATES, shown));
+        app.manage(updates::Updates::new(way, tell));
+    }
     app.manage(store);
     app.manage(Sources::start(folder, Clients::read(&clients), tell));
     shell::start(app, apart)
@@ -63,6 +69,7 @@ fn main() {
         return;
     }
     tauri::Builder::default()
+        .plugin(updates::plugin::plugin())
         .invoke_handler(tauri::generate_handler![ipc::page, ipc::sources])
         .setup(start)
         .run(tauri::generate_context!())

@@ -75,7 +75,8 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 1 · 检查更新
 
-1. **Status**: not started.
+1. **Status**: done 2026-12-29. Not checked: GitHub's own answer, as no release has a list yet; the size of the installer comes with the
+   trial of slice 2. The switch is drawn and does nothing before slice 3.
 2. **Waits for**: A-23, A-25, D-01, D-03.
 3. **Files**: `src-tauri/Cargo.toml`, `Cargo.lock`, `tauri.conf.json`, `src/main.rs`, `src/ipc.rs`; new `src-tauri/src/updates/`
    (`mod.rs` the work, `rule.rs` what is decided); `src/shared/{view,bridge,shell-ipc}.ts`, `src/tauri/{rust,shell}.ts`,
@@ -174,4 +175,5 @@ A trial fails, a decision has to change, and when every criterion is met, for th
 
 ## Found on the way
 
-- Nothing yet.
+- `verify:design` gives up after 100 s. While something is being compiled beside it, it takes 98 s instead of 79 and can fail for that
+  reason alone: it runs by itself.

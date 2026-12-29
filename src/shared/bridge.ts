@@ -3,7 +3,7 @@ import type { CalendarRange, SubscriptionSnapshot } from './focus'
 import type { GoogleCalendarState } from './google-calendar'
 import type { CalendarLinkResult, CalendarLinksState } from './import-links'
 import type { MicrosoftTodoState } from './imports'
-import type { Press, Status, Startup, Surroundings, Updates, View, WindowsPage } from './view'
+import type { Press, Status, Startup, Surroundings, UpdatePress, Updates, View, WindowsPage } from './view'
 
 type Listen<T> = (listener: (value: T) => void) => () => void
 
@@ -25,8 +25,9 @@ export interface FocusControls {
   openWindowsPage: (page: WindowsPage) => void
   /** 开机时启动: how it stands, after switching it where `on` is given. */
   startup: (on?: boolean) => Promise<Startup>
-  /** Not there: the app cannot update itself. */
-  updates?: Updates
+  /** How it stands with new versions, after a press where one is given. `null`: this copy cannot update itself. */
+  updates: (press?: UpdatePress) => Promise<Updates | null>
+  onUpdates: Listen<Updates>
   /** At the first start: the icon goes to the taskbar, out of ^. */
   showIcon: () => void
   quitMenu: () => void

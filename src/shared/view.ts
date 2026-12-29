@@ -34,15 +34,18 @@ export interface Startup {
   on: boolean
   blocked: boolean
 }
-/** What 通用 says of new versions. The app cannot update itself yet: these rows are only drawn (DW-039, D-01). */
+/** What 通用 says of new versions (P-17). */
 export interface Updates {
   /** 自动更新 is on. */
   auto: boolean
-  now: 'newest' | 'asking' | 'found' | 'loading' | 'failed'
+  /** `unasked`: nobody has looked yet, and nothing is said about it (DW-040, D-01). */
+  now: 'unasked' | 'newest' | 'asking' | 'found' | 'loading' | 'failed'
   /** The one that was found. */
   version?: string
   percent?: number
 }
+/** What can be pressed there: 检查更新 and 重试. */
+export type UpdatePress = 'look'
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */

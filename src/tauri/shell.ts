@@ -32,7 +32,7 @@ import {
 } from '../shared/stage'
 import { HALF_BUTTON, placeText } from '../shared/taskbar-text'
 import { trayPixels } from '../shared/tray-icon'
-import { pickedLook, type Press, type Status, type Surroundings, type View } from '../shared/view'
+import { pickedLook, type Press, type Status, type Surroundings, type Updates, type View } from '../shared/view'
 import { ask, hear, type Around, type Piece } from './rust'
 
 // The windows' side of the bridge for the Tauri app. The rules (places, motion, the icon's
@@ -74,6 +74,8 @@ export function shellControls(): Pick<
   | 'setGlass'
   | 'openWindowsPage'
   | 'startup'
+  | 'updates'
+  | 'onUpdates'
   | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'
@@ -129,7 +131,8 @@ export function shellControls(): Pick<
     panel: { run: resting(IN_ICON), animation: null, place: null }
   }
   const surroundingsHeard = new Set<(value: Surroundings) => void>(),
-    pressHeard = new Set<(press: Press) => void>()
+    pressHeard = new Set<(press: Press) => void>(),
+    updatesHeard = new Set<(now: Updates) => void>()
 
   // ---- places ----
   /** The screen the panel is on, in its own pixels of the page. */
@@ -426,6 +429,7 @@ export function shellControls(): Pick<
     showStatus()
     if (view.open) apply()
   })
+  hear('updates', now => updatesHeard.forEach(listener => listener(now)))
   hear('taskbar', ({ list, parts, screen, scale: k }) => {
     textRoom = { list, place: placeText(parts, screen, k, HALF_BUTTON), scale: k }
     placeWords()
@@ -498,6 +502,11 @@ export function shellControls(): Pick<
       void ask('windowsPage', page).catch(report)
     },
     startup: on => ask('startup', on ?? null),
+    updates: press => ask('updates', press ?? null),
+    onUpdates(listener) {
+      updatesHeard.add(listener)
+      return () => updatesHeard.delete(listener)
+    },
     showIcon() {
       void ask('showIcon', null).catch(report)
     },

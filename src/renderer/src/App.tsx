@@ -16,7 +16,7 @@ import {
   withTimed
 } from '../../shared/own-events'
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
-import { viewOf, type Surroundings } from '../../shared/view'
+import { viewOf, type Surroundings, type UpdatePress, type Updates } from '../../shared/view'
 import {
   DRAFT,
   drawnFrom,
@@ -95,6 +95,23 @@ function Sized({ onSize, children }: { onSize: (width: number, height: number) =
   )
 }
 
+/** How it stands with new versions; Rust keeps it, also while 设置 is closed. */
+function useUpdates() {
+  const api = window.focusControls!
+  const [updates, setUpdates] = useState<Updates | null>(null)
+  useEffect(() => {
+    const off = api.onUpdates(setUpdates)
+    void api.updates().then(
+      value => setUpdates(old => old ?? value),
+      () => {}
+    )
+    return off
+  }, [api])
+  // What comes of it is told: the answer to a press can be older than that.
+  const press = (what: UpdatePress) => void api.updates(what).catch(() => {})
+  return [updates, press] as const
+}
+
 export function App() {
   const api = window.focusControls!
   const planner = usePlanner()
@@ -102,6 +119,7 @@ export function App() {
   const sources = useSources(planner.names, planner.hidden, setTrouble)
   const around = useSurroundings(),
     { glass, transparency, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
+  const [updates, pressUpdate] = useUpdates()
   const now = useNow(),
     dark = useDark()
   const [screen, act] = useReducer(nextScreen, CLOSED)
@@ -654,7 +672,8 @@ export function App() {
               general: (
                 <GeneralPage
                   shown={sheet.page === 'general'}
-                  updates={api.updates}
+                  updates={updates}
+                  onUpdate={pressUpdate}
                   startup={api.startup}
                   onWindows={api.openWindowsPage}
                 />

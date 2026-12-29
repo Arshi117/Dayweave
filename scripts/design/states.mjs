@@ -728,7 +728,6 @@ export function states(mock) {
     both2
   )
   sources('S-04.32', whole, page('外观'), { ...both2, glassOff: true })
-  // The app cannot update itself yet and leaves these rows out (DW-039, D-01); they are drawn with made-up news.
   const general = (now, more, startup) => ({ ...whole, startup, updates: { auto: true, now, ...more } })
   const boot = { on: true, blocked: false }
   sources('S-04.33', general('newest'), page('通用'), both2)

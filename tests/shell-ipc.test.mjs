@@ -11,7 +11,9 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const constant = name => name.replace(/[A-Z]/g, letter => '_' + letter).toUpperCase()
 const page = ['rust', 'shell', 'carry-over'].map(file => read(`src/tauri/${file}.ts`)).join(''),
   asked = read('src-tauri/src/ipc.rs'),
-  rust = ['ipc.rs', 'shell/mod.rs', 'shell/win/taskbar.rs'].map(file => read('src-tauri/src/' + file)).join('\n')
+  rust = ['ipc.rs', 'main.rs', 'shell/mod.rs', 'shell/win/taskbar.rs']
+    .map(file => read('src-tauri/src/' + file))
+    .join('\n')
 
 test('message names are unique and written nowhere else', () => {
   const names = [...Object.values(ShellAsk), ...Object.values(ShellEvent)]
