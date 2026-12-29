@@ -54,6 +54,13 @@ export function pretend({ now, storage, sources, screen, dark }) {
     input.files = transfer.files
     input.dispatchEvent(new Event('change', { bubbles: true }))
   }
+  // A file is held over a sheet; `drop` lets it go there.
+  checks.over = (where, names = ['考试安排.ics'], kind = 'dragenter') => {
+    const dataTransfer = new DataTransfer()
+    for (const name of names) dataTransfer.items.add(new File(['BEGIN:VCALENDAR'], name))
+    const on = document.querySelector(where)
+    return on.dispatchEvent(new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer }))
+  }
   const open = window.open
   window.open = (url, name, ...rest) => {
     const child = open.call(window, url, name, ...rest)

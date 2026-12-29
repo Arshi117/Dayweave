@@ -9,20 +9,21 @@ import {
   type ReactNode,
   type SetStateAction
 } from 'react'
-import type { CalendarFilePreview } from '../../../shared/calendar-files'
+import { fileRows, type CalendarFilePreview, type FileRow, type Term } from '../../../shared/calendar-files'
 import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '../../../shared/connection-rows'
-import { clockAt, dayKey, daysBetween, minuteOf, monthDay } from '../../../shared/days'
+import { dayKey, daysBetween, minuteOf } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
 import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
 import { inOrder, orderAfter, SOURCE_ORDER_KEY, sourceOrderFromStorage } from '../../../shared/source-order'
 import { readStored, writeStored } from '../storage'
 import type { Planner } from '../usePlanner'
 import type { useSources } from '../useSources'
-import { Ctl, G, Hands, Mark } from './glyphs'
+import type { Dropped } from './Drop'
+import { Ctl, Fold, G, Hands, Mark } from './glyphs'
 
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
-const MAX_SOURCES = 10
+export const MAX_SOURCES = 10
 /** More sources than this scroll in a list of their own; more calendars of an account are folded. */
 const MANY = 5
 const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= MANY ? all : all.slice(0, MANY - 1))
@@ -35,7 +36,7 @@ type Doing =
   | { kind: 'idle' }
   | { kind: 'link' }
   | { kind: 'way'; way: Way }
-  | { kind: 'look'; preview: CalendarFilePreview; replaceId?: string; weeks?: number }
+  | { kind: 'look'; preview: CalendarFilePreview; replaceId?: string; term: Term | null; all: boolean }
 type Sources = ReturnType<typeof useSources>
 
 export function age(stamp: number | null, now: number): string {
@@ -52,12 +53,30 @@ const Say = ({ children, action, late = false }: { children: ReactNode; action?:
   </div>
 )
 
+const FileLine = (row: FileRow, index: number) =>
+  row.kind === 'heading' ? (
+    <h6 key={index}>{row.title}</h6>
+  ) : (
+    <div className="row" key={index}>
+      <Mark colour={row.kind === 'task' ? 'todo' : 'school'}>
+        {row.kind === 'task' ? G.check : <Hands minute={minuteOf(row.start)} />}
+      </Mark>
+      <b>
+        {row.title}
+        <small className="under">{row.kind === 'task' ? '待办' : row.when}</small>
+      </b>
+    </div>
+  )
+
 export function SourcesSheet({
   sources,
   planner,
   now,
   trouble,
   most,
+  dropped,
+  onRead,
+  onBusy,
   frame
 }: {
   sources: Sources
@@ -67,6 +86,11 @@ export function SourcesSheet({
   trouble: string
   /** The largest this sheet can be here. */
   most: { width: number; height: number }
+  /** What was let go over the window and is not read yet. */
+  dropped: Dropped | null
+  onRead: () => void
+  /** While a timetable is filled in no file is taken: it would throw that away. */
+  onBusy: (busy: boolean) => void
   /** 设置 around this page of it. The timetable stands there alone. */
   frame: (calendars: ReactNode) => ReactNode
 }) {
@@ -207,14 +231,14 @@ export function SourcesSheet({
     if (replaceId) setFailed({ id: replaceId, text })
     else setWrong({ way: 'file', text })
   }
-  async function preview(name: string, text: string, replaceId?: string, weeks?: number) {
+  async function preview(name: string, text: string, replaceId?: string, term: Term | null = null) {
     if (!api) return ''
     const current = ++request.current
     try {
       const result = await api.previewCalendarFile(name, text, replaceId)
       if (current !== request.current) return ''
       if (!result || result.error) return result?.error || FAILED
-      setDoing({ kind: 'look', preview: result, replaceId, weeks })
+      setDoing({ kind: 'look', preview: result, replaceId, term, all: false })
       return ''
     } catch {
       return current === request.current ? FAILED : ''
@@ -246,6 +270,23 @@ export function SourcesSheet({
     const problem = await preview(file.name, text, replaceId)
     if (problem) fileFailed(problem, replaceId)
   }
+  // A file that was let go over the window is read like a chosen one.
+  useEffect(() => {
+    if (!dropped) return
+    onRead()
+    replacing.current = undefined
+    setRemoving('')
+    if (adding) return setWrong({ way: 'file', text: '上一个还没加好，等一下再放' })
+    if (doing.kind === 'look') leaveFile()
+    clear()
+    if (dropped.files.length > 1) setWrong({ way: 'file', text: '一次放一个文件' })
+    else void readFile(dropped.files[0])
+    // Once for each time something is let go.
+  }, [dropped])
+  useEffect(() => {
+    onBusy(pdf !== null)
+    return () => onBusy(false)
+  }, [pdf])
   function chooseFile(replaceId?: string) {
     if (adding) return
     replacing.current = replaceId
@@ -592,7 +633,7 @@ export function SourcesSheet({
           file={pdf.file}
           most={most}
           onCancel={leaveFile}
-          onPreview={(name, text, weeks) => preview(name, text, pdf.replaceId, weeks)}
+          onPreview={(name, text, term) => preview(name, text, pdf.replaceId, term.weeks ? term : null)}
         />
       </Suspense>
     </div>
@@ -622,17 +663,16 @@ export function SourcesSheet({
     </div>
   )
   const look = doing.kind === 'look' && !doing.replaceId ? doing : null
-  const examples = look?.preview.examples.slice(0, 3) ?? [],
-    more = look && look.preview.eventCount + (look.weeks ? 0 : look.preview.taskCount) - examples.length
+  const held = look && fileRows(look.preview, look.term)
   const right = (
     <>
       {look ? (
         <>
           <h5>{look.preview.name}</h5>
           <p>
-            {look.weeks ? (
+            {look.term ? (
               <>
-                <b>{look.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
+                <b>{look.term.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
               </>
             ) : (
               <>
@@ -642,25 +682,25 @@ export function SourcesSheet({
             <b>{look.preview.taskCount}</b> 条待办
           </p>
           <div className="list">
-            {examples.map(event => (
-              <div className="row" key={event.id}>
-                <Mark colour="school">
-                  <Hands minute={minuteOf(event.start)} />
-                </Mark>
-                <b>
-                  {event.title}
-                  <small className="under">
-                    {monthDay(dayKey(event.start))} {event.allDay ? '全天' : clockAt(event.start)}
-                  </small>
-                </b>
+            {look.all ? (
+              <div className="full" tabIndex={0} role="group" aria-label="全部">
+                {held!.all.map(FileLine)}
               </div>
-            ))}
-            {more! > 0 && (
-              <p className="rest">
-                还有 {more} {look.weeks ? '节' : '项'}
-              </p>
+            ) : (
+              <div className="few">{held!.few.map(FileLine)}</div>
             )}
           </div>
+          {held!.rest && (
+            <button
+              type="button"
+              className="rest6"
+              aria-expanded={look.all}
+              onClick={() => setDoing({ ...look, all: !look.all })}
+            >
+              <span>{look.all ? '收起' : held!.rest}</span>
+              <Fold />
+            </button>
+          )}
           {look.preview.warnings.map(warning => (
             <p key={warning}>{warning}</p>
           ))}

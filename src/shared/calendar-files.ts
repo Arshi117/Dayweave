@@ -1,14 +1,58 @@
-import type { FocusEvent } from './focus'
+import { clockAt, dayKey, daysBetween, mondayOf, monthDay } from './days'
 
 export interface CalendarFilePreview {
   token: string
   name: string
+  /** How many there are, also of what is not listed. */
   eventCount: number
   taskCount: number
-  examples: FocusEvent[]
+  /** By time; one that repeats is here once, at its first time. */
+  events: { title: string; start: number; allDay: boolean }[]
+  tasks: string[]
   warnings: string[]
   error: string
   existingId?: string
+}
+/** The term a timetable was read for: how many weeks have a class, and the Monday of week 1. */
+export interface Term {
+  weeks: number
+  firstMonday: string
+}
+export type FileRow =
+  | { kind: 'heading'; title: string }
+  | { kind: 'event'; title: string; when: string; start: number }
+  | { kind: 'task'; title: string }
+/** Up to so many are listed without headings between them. */
+const PLAIN = 12
+/** What a file holds: the first three, all of it by month or week, and the words for what the three leave out. */
+export function fileRows(
+  { events, tasks, eventCount, taskCount }: Pick<CalendarFilePreview, 'events' | 'tasks' | 'eventCount' | 'taskCount'>,
+  term: Term | null
+): { few: FileRow[]; all: FileRow[]; rest: string } {
+  const all: FileRow[] = [],
+    plain = !term && events.length + tasks.length <= PLAIN
+  let group = ''
+  const under = (title: string) => {
+    if (!plain && title !== group) all.push({ kind: 'heading', title: (group = title) })
+  }
+  for (const { title, start, allDay } of events) {
+    const day = dayKey(start)
+    if (term) {
+      const monday = mondayOf(day)
+      under(`第 ${daysBetween(term.firstMonday, monday) / 7 + 1} 周，${monthDay(monday)}起`)
+    } else under(`${Number(day.slice(0, 4))} 年 ${Number(day.slice(5, 7))} 月`)
+    all.push({ kind: 'event', title, start, when: `${monthDay(day)} ${allDay ? '全天' : clockAt(start)}` })
+  }
+  for (const title of tasks) {
+    under('待办')
+    all.push({ kind: 'task', title })
+  }
+  const unlisted = eventCount + taskCount - events.length - tasks.length
+  if (unlisted > 0) all.push({ kind: 'heading', title: `另外 ${unlisted} 项没有列出，也会导入` })
+  const few = all.filter(row => row.kind !== 'heading').slice(0, 3),
+    lessons = term ? eventCount - few.length : 0,
+    more = eventCount + taskCount - few.length
+  return { few, all, rest: more <= 0 ? '' : lessons > 0 ? `还有 ${lessons} 节` : `还有 ${more} 项` }
 }
 export interface TimetableCourse {
   id: string

@@ -36,10 +36,11 @@ import {
 import { usePlanner } from './usePlanner'
 import { useSources } from './useSources'
 import { followPointer, inside, type DragPoint } from './ui/drag'
+import { Drop, type Dropped } from './ui/Drop'
 import { G, Mark } from './ui/glyphs'
 import { Panel, type Finished } from './ui/Panel'
 import { GeneralPage, LookPage, Settings } from './ui/Settings'
-import { SourcesSheet } from './ui/Sources'
+import { MAX_SOURCES, SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
 import { calm, useLeaving, useNow, useSize, useTextWindow, useTips } from './ui/windows'
@@ -119,6 +120,9 @@ export function App() {
     before?: EventDraft
   }>()
   const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
+  const [dropped, setDropped] = useState<Dropped | null>(null)
+  /** A timetable is being filled in. */
+  const [filling, setFilling] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const [panelRoot, setPanelRoot] = useState<HTMLElement | null>(null)
   const textWindow = useTextWindow()
@@ -623,6 +627,9 @@ export function App() {
         now={now}
         trouble={trouble}
         most={most.sheetMax}
+        dropped={dropped}
+        onRead={() => setDropped(null)}
+        onBusy={setFilling}
         frame={calendars => (
           <Settings
             page={sheet.page}
@@ -697,6 +704,17 @@ export function App() {
         onDragTask={dragTask}
         onMove={movePanel}
       />
+      {panelRoot && (
+        <Drop
+          takes={filling ? 'no' : rows.length >= MAX_SOURCES ? 'full' : 'yes'}
+          onDrop={files => {
+            // 设置 opens at 日历, or goes back there, and looks at it first.
+            if (sheetKind !== 'settings') act({ type: 'show-settings' })
+            act({ type: 'settings-page', page: 'calendars' })
+            setDropped(files)
+          }}
+        />
+      )}
       {/* Not inside the sheet where that is drawn by motion: its place would count from the sheet's corner. */}
       {panelRoot && chip(window)}
       {panelRoot &&

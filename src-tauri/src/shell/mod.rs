@@ -107,6 +107,8 @@ fn panel_window(app: &AppHandle, folder: Option<PathBuf>) -> tauri::Result<Webvi
             .visible(false)
             .focused(false)
             .zoom_hotkeys_enabled(false)
+            // A file dropped here goes to the page, which reads it as it reads a chosen one.
+            .disable_drag_drop_handler()
             // The first three are Tauri's own. The text in the taskbar is drawn by a page that is
             // hidden most of the time: its clock must not slow down to one look a minute.
             .additional_browser_args(

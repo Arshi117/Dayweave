@@ -186,19 +186,38 @@ const calendars = list =>
     primary: !index,
     accessRole: off ? 'freeBusyReader' : 'owner'
   }))
-const exams = ({ EXAMS }, count) =>
-  Array.from({ length: count }, (_, index) => {
-    const [title, when] = EXAMS[index % EXAMS.length],
-      { dueDate, dueAt } = dueOf(when)
-    void dueDate
-    return {
-      id: 'exam-' + index,
-      title,
-      start: dueAt + (index >= EXAMS.length ? 30 * DAY : 0),
-      end: dueAt + (index >= EXAMS.length ? 30 * DAY : 0) + 120 * MINUTE,
-      source: 'subscription'
-    }
+/** `9 月 7 日 08:00`: from September on it is 2026, before that 2027. */
+const startOf = when => {
+  const [month, day, hour, minute] = when.match(/\d+/g).map(Number)
+  return new Date(month > 8 ? 2026 : 2027, month - 1, day, hour, minute).getTime()
+}
+/** What Rust would say of a file with the lines the mocks draw. Their headings are the page's own work. */
+const looked = (name, lines) => {
+  const all = lines.filter(([title]) => title),
+    tasks = all.filter(([, when]) => when === '待办').map(([title]) => title),
+    events = all
+      .filter(([, when]) => when !== '待办')
+      .map(([title, when]) => ({ title, start: startOf(when), allDay: false }))
+  return {
+    token: 'looked',
+    name,
+    eventCount: events.length,
+    taskCount: tasks.length,
+    events,
+    tasks,
+    warnings: [],
+    error: ''
+  }
+}
+/** The exams of the mocks as events of a file that is taken in; past three they come again a month later. */
+const exams = ({ EXAMS2 }, count) => {
+  const { events } = looked('', EXAMS2.slice(0, 3))
+  return Array.from({ length: count }, (_, index) => {
+    const { title, start } = events[index % 3],
+      at = start + (index > 2 ? 30 * DAY : 0)
+    return { id: 'exam-' + index, title, start: at, end: at + 120 * MINUTE, source: 'subscription' }
   })
+}
 const ownId = (day, start) => `local:own-0-${day}:${key(MONDAY + Number(day[0]) * DAY)}:${clock(start)}`
 
 // ---- presses ----
@@ -604,16 +623,9 @@ export function states(mock) {
   })
   const stale = { error: '没有网络，先显示上次的内容', lastSynced: base.now - 120 * MINUTE }
   sources('S-04.09', { google: stale, file: {}, school: stale, microsoft: stale }, undefined, { offline: true })
-  const looked = (name, eventCount, taskCount, examples) => ({
-    token: 'looked',
-    name,
-    eventCount,
-    taskCount,
-    examples,
-    warnings: [],
-    error: ''
-  })
-  sources('S-04.10', { answers: { previewCalendarFile: looked('考试安排.ics', 6, 2, exams(mock, 6)) } }, app =>
+  const exam = looked('考试安排.ics', mock.EXAMS2),
+    semester = looked('2026 秋季课表', mock.TERM)
+  sources('S-04.10', { answers: { previewCalendarFile: exam } }, app =>
     chooseFile(app, '考试安排.ics', 'text/calendar', ICS)
   )
   sources('S-04.11', { ...full, storage: { 'dayweave.calendar.hidden-sources.v1': [FILE] } })
@@ -665,20 +677,11 @@ export function states(mock) {
     chooseFile(app, '考试安排.ics', 'text/calendar', ICS)
   )
   sources('S-04.23', { microsoft: false }, app => chooseFile(app, '课表.docx', 'application/msword', ICS))
-  sources('S-04.24', { ...full, answers: { previewCalendarFile: looked('考试安排.ics', 8, 0, exams(mock, 6)) } }, app =>
+  const six = mock.EXAMS2.slice(0, 6),
+    exchanged = looked('考试安排.ics', [...six, ...six.slice(0, 2)])
+  sources('S-04.24', { ...full, answers: { previewCalendarFile: exchanged } }, app =>
     chooseFile(app, '考试安排.ics', 'text/calendar', ICS, '.con .ctl | 换成新文件 考试安排.ics')
   )
-  const lessons = [
-    ['高等数学', '9 月 7 日', 480],
-    ['概率论与数理统计', '9 月 7 日', 600],
-    ['数据结构与算法', '9 月 7 日', 840]
-  ].map(([title, , minute], index) => ({
-    id: 'lesson-' + index,
-    title,
-    start: new Date(2026, 8, 7).getTime() + minute * MINUTE,
-    end: new Date(2026, 8, 7).getTime() + (minute + 95) * MINUTE,
-    source: 'subscription'
-  }))
   const term = async app => {
     await choosePdf(app, timetable(mock.FULL))
     await pdfRead(app)
@@ -688,7 +691,7 @@ export function states(mock) {
     await app.until('the plan of the term', `document.querySelector('.conn')?.offsetHeight > 0`)
     await app.fit()
   }
-  state('S-04.25', { answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } }, term, {
+  state('S-04.25', { answers: { previewCalendarFile: semester } }, term, {
     parts: ['.conn']
   })
   sources('S-04.26', {
@@ -729,7 +732,10 @@ export function states(mock) {
   sources('S-04.34', full, page('通用'))
   sources('S-04.35', full, page('通用'))
   sources('S-04.36', full, page('通用'))
-  const unfold = async app => app.click('.rest6')
+  const unfold = async app => {
+    await app.until('what the file holds', `Boolean(document.querySelector('.rest6'))`)
+    await app.click('.rest6')
+  }
   const lookedAt = (name, options, answer, then, more) =>
     sources(
       name,
@@ -740,13 +746,12 @@ export function states(mock) {
       },
       more
     )
-  const exam = looked('考试安排.ics', 6, 2, exams(mock, 6))
   lookedAt('S-04.37', {}, exam, unfold)
-  lookedAt('S-04.38', {}, looked('下学期活动.ics', 78, 2, exams(mock, 6)), unfold)
+  lookedAt('S-04.38', {}, looked('下学期活动.ics', mock.TERM2), unfold)
   lookedAt('S-04.39', { none: true }, exam)
   state(
     'S-04.40',
-    { none: true, answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } },
+    { none: true, answers: { previewCalendarFile: semester } },
     async app => {
       await term(app)
       await unfold(app)
@@ -794,7 +799,7 @@ export function states(mock) {
     await app.click('.unt .line | 劳动教育')
   })
   // 回去改 finds everything as it was filled in.
-  pdf('S-04.P5', { answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } }, async app => {
+  pdf('S-04.P5', { answers: { previewCalendarFile: semester } }, async app => {
     await term(app)
     await app.click('.acts4 .pill | 回去改')
     await app.until('the table again', `document.querySelector('.pdf .whead')?.offsetHeight > 0`)
@@ -804,7 +809,7 @@ export function states(mock) {
 
 /** Run in the mocks' page: every numbered picture, and the data the states above are made of. */
 export function readMocks() {
-  /* global NEXT, EARLY, NIGHT, TODO, LONG, ALLDAY, GCAL, MLIST, EXAMS, OWN, cls6, full6, WEEKS */
+  /* global NEXT, EARLY, NIGHT, TODO, LONG, ALLDAY, GCAL, MLIST, EXAMS2, TERM2, LESSONS, OWN, cls6, full6, WEEKS */
   const ids = [...document.querySelectorAll('[id^="S-"]')].map(element => element.id)
   for (const id of ids) {
     const at = document.getElementById(id),
@@ -828,7 +833,9 @@ export function readMocks() {
     ALLDAY,
     GCAL,
     MLIST,
-    EXAMS,
+    EXAMS2,
+    TERM2,
+    TERM: [...LESSONS, ['形势与政策', '待办']],
     OWN: [...OWN],
     CLASSES: cls6,
     FULL: full6,

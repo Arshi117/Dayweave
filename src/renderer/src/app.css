@@ -1294,11 +1294,11 @@ button.ev.own {
 .mname:hover {
   background: var(--face);
 }
-.mname svg {
+:is(.rest6, .mname) svg {
   stroke-width: 2;
   transition: transform 0.16s;
 }
-.mname[aria-expanded='true'] svg {
+:is(.rest6, .mname)[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 .mdays {
@@ -1605,20 +1605,20 @@ button.ev.own {
 .conl.many.end {
   mask: none;
 }
-.many::-webkit-scrollbar {
+:is(.many, .full)::-webkit-scrollbar {
   width: 6px;
 }
-.many::-webkit-scrollbar-track {
+:is(.many, .full)::-webkit-scrollbar-track {
   background: transparent;
 }
-.many::-webkit-scrollbar-thumb {
+:is(.many, .full)::-webkit-scrollbar-thumb {
   border-radius: 3px;
   background: color-mix(in srgb, var(--t) 55%, transparent);
 }
-.many::-webkit-scrollbar-thumb:hover {
+:is(.many, .full)::-webkit-scrollbar-thumb:hover {
   background: var(--t);
 }
-.many:focus-visible {
+:is(.many, .full):focus-visible {
   border-radius: 12px;
   outline: 2px solid var(--t);
 }
@@ -1765,11 +1765,44 @@ button.ev.own {
 .ways .err {
   margin: 2px 0 6px 38px;
 }
-.rest {
-  color: var(--m);
+/* What a file holds: the first three, or all of it in place; long lists scroll above the buttons. */
+.few,
+.list > .full {
+  display: grid;
 }
-.conr .rest {
-  margin-left: 38px;
+.list > .full {
+  max-height: 226px;
+  overflow: hidden auto;
+}
+.list > .full h6 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.conr .full {
+  margin-left: -8px;
+}
+.conr .full .row {
+  width: 100%;
+  margin-inline: 0;
+}
+.rest6 {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  height: 28px;
+  margin: 8px 0 0 28px;
+  padding: 0 6px 0 10px;
+  border-radius: 14px;
+  font-weight: 500;
+}
+.rest6:hover {
+  background: var(--face);
+}
+.rest6 + .acts4 {
+  margin-top: 8px;
 }
 /* The box a file goes into; a press on it chooses one. */
 .box6 {
@@ -1848,6 +1881,51 @@ button.box6:active {
 }
 .look6 .list {
   margin: 14px 0 0;
+}
+.look6 :is(.few, .full) {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.look6 .row {
+  width: 100%;
+  margin: 0;
+}
+.look6 .rest6 {
+  margin-left: 36px;
+}
+.look6 .acts4 {
+  margin-bottom: 2px;
+}
+/* A file held over the panel, the week or 设置: all of it takes the file. */
+.over6 {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 30px;
+  border-radius: 18px;
+  background: var(--opaque);
+  pointer-events: none;
+}
+.over6::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed var(--m);
+  border-radius: 12px;
+}
+.over6.full::before {
+  border-color: color-mix(in srgb, var(--m) 45%, transparent);
+}
+.over6 b {
+  font-weight: 500;
+  line-height: 28px;
+}
+.over6.full b {
+  color: var(--m);
 }
 
 /* 核对课表 */

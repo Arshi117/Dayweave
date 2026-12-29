@@ -198,7 +198,8 @@ export function madeUpSources(none = false): Omit<FocusControls, Shell> {
       name,
       eventCount: 6,
       taskCount: 2,
-      examples: school.events.slice(0, 4),
+      events: school.events.slice(0, 6).map(({ title, start }) => ({ title, start, allDay: false })),
+      tasks: ['打印准考证', '还图书馆的书'],
       warnings: [],
       error: ''
     }),
