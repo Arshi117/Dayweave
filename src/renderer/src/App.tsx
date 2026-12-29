@@ -5,10 +5,20 @@ import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days
 import type { ImportedTask } from '../../shared/imports'
 import { isTuned, saturation } from '../../shared/glass'
 import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
-import { draftError, ownAllDay, ownIdOf, withDraft, withoutEvent, withTimed } from '../../shared/own-events'
+import {
+  atSlot,
+  draftError,
+  ownAllDay,
+  ownIdOf,
+  readTyped,
+  withDraft,
+  withoutEvent,
+  withTimed
+} from '../../shared/own-events'
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
 import { viewOf, type Surroundings } from '../../shared/view'
 import {
+  DRAFT,
   drawnFrom,
   importedAllDay,
   movedTo,
@@ -105,6 +115,8 @@ export function App() {
     faint: string
     pulled: string
     held?: { title: string; at: DragPoint }
+    /** The form that goes along, as it was. */
+    before?: EventDraft
   }>()
   const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -297,6 +309,7 @@ export function App() {
 
   // ---- own events ----
   const { own, saveOwn } = planner
+  const forms = useRef(0)
   const form = (draft: Partial<EventDraft> & Pick<EventDraft, 'at' | 'first'>) => {
     const whole: EventDraft = {
       id: null,
@@ -308,6 +321,11 @@ export function App() {
       place: '',
       error: '',
       askedAt: 0,
+      typed: null,
+      month: null,
+      placed: false,
+      was: null,
+      opened: ++forms.current,
       ...draft
     }
     const [start, end] = [whole.start, whole.end].map(text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3)))
@@ -336,6 +354,7 @@ export function App() {
         title: item.title,
         first: item.first,
         last: item.last,
+        was: { first: item.first, last: item.last },
         at: at ?? { day: item.first, minute: 480 }
       })
     else {
@@ -346,15 +365,16 @@ export function App() {
         first: day,
         start: clockOf(item.start),
         end: clockOf(item.end),
+        was: { first: day, last: day },
         at: { day, minute: item.start }
       })
     }
   }
   function save() {
     if (popup?.kind !== 'form' || !week) return
-    const { draft } = popup,
+    const draft = { ...popup.draft, ...readTyped(popup.draft, today()) },
       error = draftError(draft)
-    if (error) return act({ type: 'type', change: { error, askedAt: 0 } })
+    if (error) return act({ type: 'type', change: { ...draft, error, askedAt: 0 } })
     const id = draft.id ?? crypto.randomUUID()
     const next = withDraft(own, draft, id)
     if (!saveOwn(next)) return act({ type: 'type', change: { error: '没存上，请再试一次' } })
@@ -404,29 +424,44 @@ export function App() {
     slotAt: (at: { day: number; minute: number }) => Slot,
     drop: (slot: Slot, monday: string) => void,
     /** `pulls`: whether this place only changes the end of `item`, or moves it. */
-    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void } = {}
+    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void; form?: EventDraft } = {}
   ) {
     let slot: Slot | null = null
-    const { title, item = '', pulls, tap } = more
+    const { title, item = '', pulls, tap, form: before } = more
+    /** The form as it was, unless something closed it meanwhile. */
+    const undo = () => {
+      if (before && live.current.popup?.kind === 'form') act({ type: 'type', change: before })
+    }
     followPointer(event, {
-      start: () => act({ type: 'close-popup' }),
+      start: () => {
+        if (!before) act({ type: 'close-popup' })
+      },
       move: at => {
         const place = under(at)
         slot = place && slotAt(place)
-        const pulled = slot !== null && Boolean(pulls?.(slot))
+        const pulled = slot !== null && Boolean(pulls?.(slot)),
+          shown = live.current.week
+        // What was typed as the name stays.
+        if (before && slot && shown)
+          act({ type: 'type', change: atSlot(before, shiftDay(shown.monday, slot.day), slot) })
         setDrag({
           ghost: slot && { slot, colour, pulled },
           faint: pulled ? '' : item,
           pulled: pulled ? item : '',
-          held: title === undefined ? undefined : { title, at }
+          held: title === undefined ? undefined : { title, at },
+          before
         })
       },
       end: () => {
         const shown = live.current.week
         setDrag(undefined)
         if (slot && shown) drop(slot, shown.monday)
+        else undo()
       },
-      cancel: () => setDrag(undefined),
+      cancel: () => {
+        setDrag(undefined)
+        undo()
+      },
       tap
     })
   }
@@ -441,10 +476,29 @@ export function App() {
         { title: task.title }
       )
   }
+  /** Back to typing, at the end of the name. */
+  const toName = () => {
+    const name = panelRoot?.querySelector<HTMLInputElement>('.pop input')
+    name?.focus({ preventScroll: true })
+    name?.setSelectionRange(name.value.length, name.value.length)
+  }
   function dragItem(event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) {
     const column = event.currentTarget.closest('.day')!.getBoundingClientRect(),
       at = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES,
       short = Boolean(event.currentTarget.closest('.ev.short'))
+    // The item of the open form takes the form along.
+    const open = popup?.kind === 'form' && (item.key === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined
+    const saved = open && own.timed.some(entry => (entry as { id?: string }).id === open.id)
+    const drop = (slot: Slot, monday: string) => {
+      const day = shiftDay(monday, slot.day)
+      if (slot.day === item.day && slot.start === item.start && slot.end === item.end && item.key !== DRAFT) return
+      // A new one is saved with the tick.
+      if (open && !saved) return
+      if (put(slot, monday, { id: open?.id ?? item.id })) {
+        if (open) act({ type: 'type', change: { was: { first: day, last: day } } })
+      } else if (open) act({ type: 'type', change: { ...open, error: '没存上，请再试一次' } })
+      else setTrouble('没存上，请再试一次')
+    }
     dragTo(
       event,
       'own',
@@ -454,11 +508,11 @@ export function App() {
           ? resizedTo(item, minute)
           : movedTo(item.end - item.start, day, minute - (at - item.start)),
       (slot, monday) => {
-        if (slot.day === item.day && slot.start === item.start && slot.end === item.end) return
-        if (!put(slot, monday, { id: item.id })) setTrouble('没存上，请再试一次')
+        drop(slot, monday)
+        if (open) toName()
       },
       // A very short one shows no edge to pull: S-03.36.
-      { item: item.key, pulls: slot => edge && slot.day === item.day && !short }
+      { item: item.key, pulls: slot => edge && slot.day === item.day && !short, form: open }
     )
   }
   function draw(event: PointerEvent<HTMLElement>, day: number) {
@@ -534,6 +588,7 @@ export function App() {
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
       pulled={drag?.pulled ?? ''}
+      before={drag?.before ?? null}
       lit={lit}
       unsaved={unsaved}
       side={sheetSide}

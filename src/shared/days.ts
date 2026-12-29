@@ -47,6 +47,50 @@ export function readClock(text: string): number | null {
 export const monthDay = (key: string): string => `${Number(key.slice(5, 7))} 月 ${Number(key.slice(8, 10))} 日`
 export const fullDay = (key: string): string => `${monthDay(key)} 周${DAY_NAMES[weekday(key)]}`
 
+/** The years a date can be picked from. */
+export const YEARS = Array.from({ length: 101 }, (_, index) => 2000 + index)
+const PASSED = 60
+/**
+ * A date as a person types it: `1/15`, `1 月 15 日` or `2027-1-15`; else `null`. Without a year it
+ * is the next such day, or one of the last sixty.
+ */
+export function readDay(text: string, today: string): string | null {
+  const match = /^\s*(?:(\d{4})\D+)?(\d{1,2})\D+(\d{1,2})\D*$/.exec(text)
+  if (!match) return null
+  const [, year, month, day] = match,
+    here = Number(today.slice(0, 4)),
+    oldest = shiftDay(today, -PASSED)
+  const real = (year: number) => {
+    const key = [year, pad(Number(month)), pad(Number(day))].join('-')
+    return YEARS.includes(year) && dayStart(key) ? key : null
+  }
+  if (year) return real(Number(year))
+  return [here - 1, here, here + 1].map(real).find(key => key !== null && key >= oldest) ?? null
+}
+/** The line of a date: `12 月 24 日 周四`, or a stretch of days. The year only when it is another one. */
+export function dateLabel(first: string, last: string, today: string): string {
+  const year = first.slice(0, 4) === today.slice(0, 4) ? '' : `${Number(first.slice(0, 4))} 年 `
+  return year + (first === last ? fullDay(first) : `${monthDay(first)} – ${monthDay(last)}`)
+}
+export interface Month {
+  year: number
+  /** 1 to 12. */
+  month: number
+}
+export const monthOf = (key: string): Month => ({ year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) })
+/** Not beyond the years a date can be picked from. */
+export function shiftMonth({ year, month }: Month, by: number): Month {
+  const all = year * 12 + month - 1 + by,
+    [low, high] = [YEARS[0] * 12, YEARS.at(-1)! * 12 + 11],
+    at = Math.min(high, Math.max(low, all))
+  return { year: Math.floor(at / 12), month: (at % 12) + 1 }
+}
+/** Six weeks from Monday that hold the whole month. */
+export function monthDays({ year, month }: Month): string[] {
+  const first = mondayOf([year, pad(month), '01'].join('-'))
+  return Array.from({ length: 42 }, (_, index) => shiftDay(first, index))
+}
+
 /** 昨天, 今天, 明天, 周五 within six days, else 1 月 4 日. */
 export function nearDay(key: string, today: string): string {
   const away = daysBetween(today, key)

@@ -1,4 +1,4 @@
-import { mondayOf, shiftDay } from './days'
+import { mondayOf, shiftDay, type Month } from './days'
 
 // The one value that says what is on screen (ADR 0007 A-11). A mix of two screens cannot
 // be written down in these types, and nothing here waits for an animation.
@@ -22,8 +22,18 @@ export interface EventDraft {
   error: string
   /** When 删除 was pressed the first time; 0 before that. */
   askedAt: number
-  /** Where the form stands: the day and minute it was opened at. */
+  /** What is typed as the date and not read yet. */
+  typed: string | null
+  /** The month that is open to pick a day from, or its years and months. */
+  month: (Month & { view: 'days' | 'months' }) | null
+  /** The day and minute the form stands beside. */
   at: { day: string; minute: number }
+  /** It has a day of its own choosing, so its item stands among the others; before that it is only a mark. */
+  placed: boolean
+  /** The days it is saved with; `null` while it is new. */
+  was: { first: string; last: string } | null
+  /** Another form is another number. */
+  opened: number
 }
 export type Popup =
   | { kind: 'event'; id: string }
@@ -156,7 +166,11 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
     }
     case 'type':
       return week?.popup?.kind === 'form'
-        ? inWeek({ popup: { kind: 'form', draft: { ...week.popup.draft, ...action.change } } })
+        ? inWeek({
+            popup: { kind: 'form', draft: { ...week.popup.draft, ...action.change } },
+            // The form goes to another day, and the week with it.
+            monday: action.change.at ? mondayOf(action.change.at.day) : week.monday
+          })
         : screen
     case 'saved':
       return week ? inWeek({ popup: null, monday: mondayOf(action.day), page: action.page ?? week.page }) : screen

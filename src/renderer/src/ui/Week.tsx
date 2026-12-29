@@ -8,21 +8,12 @@ import {
   type PointerEvent,
   type ReactNode
 } from 'react'
-import {
-  clockOf,
-  dayKey,
-  DAY_NAMES,
-  daysBetween,
-  fullDay,
-  minuteOf,
-  readClock,
-  shiftDay,
-  weekday
-} from '../../../shared/days'
+import { clockOf, dayKey, DAY_NAMES, daysBetween, fullDay, minuteOf, shiftDay, weekday } from '../../../shared/days'
 import type { EventDraft, HourPage, Popup, WeekSheet } from '../../../shared/screen'
 import {
   allDayBars,
   blockBox,
+  DRAFT,
   inLanes,
   MIN_SLOT,
   nextPage,
@@ -31,6 +22,8 @@ import {
   peeks,
   slotLabel,
   weekMonths,
+  withDraftDays,
+  withDraftItem,
   type AllDayItem,
   type Slot,
   type WeekItem
@@ -40,6 +33,10 @@ import { EventForm } from './EventForm'
 import { Ctl, G, Mark } from './glyphs'
 import { calm, useSize } from './windows'
 
+/** Lower than this, the form and an open month do not fit under one another. */
+const LOW = 540
+/** The room a form with an open month takes from the lower edge, about. */
+const WITH_MONTH = 494
 export interface Ghost {
   slot: Slot
   colour: 'own' | 'todo'
@@ -55,6 +52,8 @@ export interface WeekProps {
   /** The block that is being moved, by key, and the one whose end is being pulled. */
   faint: string
   pulled: string
+  /** The form as it was before its item was dragged: the item stays there while the form goes along. */
+  before: EventDraft | null
   /** Just saved: an id whose block or bar lights up. */
   lit: string
   /** A new block that could not be stored. */
@@ -129,6 +128,9 @@ function Pop({
   label,
   role = 'dialog',
   way = 'right',
+  along = false,
+  from = 8,
+  most = Infinity,
   children
 }: {
   left: number
@@ -138,29 +140,52 @@ function Pop({
   label: string
   role?: string
   way?: 'left' | 'right' | 'down'
+  /** It goes along with something that is dragged. */
+  along?: boolean
+  /** How high and, where there is room, how low its upper edge may be. */
+  from?: number
+  most?: number
   children: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const element = ref.current!,
       sheet = element.parentElement!
-    element.style.left = Math.max(6, Math.min(left, sheet.clientWidth - element.offsetWidth - 6)) + 'px'
-    element.style.top = Math.max(8, Math.min(top, sheet.clientHeight - element.offsetHeight - 17)) + 'px'
+    element.style.left = Math.max(8, Math.min(left, sheet.clientWidth - element.offsetWidth - 6)) + 'px'
+    element.style.top = Math.max(from, Math.min(top, most, sheet.clientHeight - element.offsetHeight - 16)) + 'px'
   })
+  // It comes in once; to another day it goes without that, and out it goes to where it is then.
+  const [came] = useState(way),
+    goes = useRef(way)
+  useLayoutEffect(() => {
+    goes.current = way
+  }, [way])
   useLayoutEffect(() => {
     const element = ref.current!
-    return () => slideBack(element, way)
-  }, [way])
+    return () => slideBack(element, goes.current)
+  }, [])
   return (
-    <div ref={ref} className={`pop from-${way} ${className}`} role={role} aria-label={label} style={{ width }}>
+    <div
+      ref={ref}
+      className={`pop from-${came} ${className}${along ? ' along' : ''}`}
+      role={role}
+      aria-label={label}
+      style={{ width }}
+    >
       {children}
     </div>
   )
 }
 
 export function Week(props: WeekProps) {
-  const { sheet, items, now, ghost } = props
+  const { sheet, now, ghost, before } = props
   const { monday, page, popup } = sheet
+  const editing = popup?.kind === 'form' ? popup.draft : null,
+    stands = before ?? editing
+  const items = useMemo(() => withDraftItem(props.items, stands, monday), [props.items, stands, monday])
+  const mark = stands && !stands.placed ? items.find(item => item.key === DRAFT) : undefined
+  const onPage = (item: WeekItem, day: number) =>
+    item.day === day && item.end > page && item.start < page + PAGE_MINUTES
   const ref = useRef<HTMLElement>(null)
   const [size, setSize] = useState({ width: 770, height: 614 })
   useSize(ref, (width, height) =>
@@ -168,11 +193,12 @@ export function Week(props: WeekProps) {
   )
   const today = daysBetween(monday, dayKey(now)),
     minute = minuteOf(now)
-  const bars = useMemo(() => allDayBars(props.allDay, monday), [props.allDay, monday])
+  const bars = useMemo(() => allDayBars(withDraftDays(props.allDay, stands), monday), [props.allDay, stands, monday])
   const hasAllDay = bars.some(bar => bar.items.length)
   const hints = useMemo(() => peeks(items, page), [items, page])
   const ups = hints.some(hint => hint.way === 'up') ? 26 : 0,
-    downs = hints.some(hint => hint.way === 'down') ? 26 : 0
+    downs = hints.some(hint => hint.way === 'down') ? 26 : 0,
+    low = size.height < LOW
   const small = size.width < 640,
     head = small ? 52 : 60
   const height = Math.max(120, size.height - head - 34 - 16 - (hasAllDay ? 34 : 0) - ups - downs)
@@ -208,7 +234,6 @@ export function Week(props: WeekProps) {
   }, [page])
 
   const selected = popup?.kind === 'event' ? items.find(item => item.key === popup.id) : undefined
-  const editing = popup?.kind === 'form' ? popup.draft : null
   const Peeks = ({ way }: { way: 'up' | 'down' }) => (
     <>
       <i />
@@ -282,8 +307,9 @@ export function Week(props: WeekProps) {
             const own = here.filter(item => item.own).length,
               name = here.length > 1 ? `${here.length} 项全天` : here[0]?.title
             const marked =
-              (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
-              here.some(item => item.id === editing?.id)
+                (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
+                here.some(item => item.id === editing?.id),
+              drafted = here.some(item => item.id === DRAFT)
             return (
               <div className="ad" key={from} style={{ gridColumn: 'span ' + (to - from + 1) }}>
                 {here.length ? (
@@ -294,11 +320,12 @@ export function Week(props: WeekProps) {
                       own === here.length ? 'own' : own ? 'mix' : 'school',
                       to < today ? 'past' : '',
                       marked ? 'sel' : '',
+                      drafted && here.length === 1 ? 'faint' : '',
                       here.some(item => item.id === props.lit) ? 'drop fresh' : ''
                     ].join(' ')}
                     aria-label={here.length > 1 ? name : name + '，全天'}
                     onClick={() => {
-                      if (here.some(item => item.id === editing?.id)) props.onClosePopup()
+                      if (drafted || marked) props.onClosePopup()
                       else if (here.length === 1 && own)
                         props.onEdit(here[0], { day: shiftDay(monday, from), minute: page })
                       else props.onPopup({ kind: 'all-day', day: shiftDay(monday, from) })
@@ -360,17 +387,23 @@ export function Week(props: WeekProps) {
               })
             }}
           >
-            {inLanes(
-              items.filter(item => item.day === day && item.end > page && item.start < page + PAGE_MINUTES),
-              (MIN_SLOT / height) * PAGE_MINUTES
-            ).map(item => {
+            {[
+              ...inLanes(
+                items.filter(item => onPage(item, day) && item !== mark),
+                (MIN_SLOT / height) * PAGE_MINUTES
+              ),
+              // Over the others, which keep their width while its times are typed.
+              ...(mark && onPage(mark, day) ? [{ ...mark, title: '', lane: 0, lanes: 1 }] : [])
+            ].map(item => {
               const box = blockBox(item, page, height),
                 running = day === today && item.start <= minute && minute < item.end,
                 past = day < today || (day === today && item.end <= minute),
                 tight = small || item.lanes > 1 || box.height < 28,
                 line = item.lanes > 2 ? 14 : tight ? 16 : 17
               const marked =
-                item.key === selected?.key || item.key === props.pulled || (item.own && item.id === editing?.id)
+                item.key === selected?.key ||
+                item.key === props.pulled ||
+                (item.own && item.id === editing?.id && item.key !== DRAFT)
               const style: CSSProperties & Record<'--p', string> = {
                 ...box,
                 left: (100 * item.lane) / item.lanes + '%',
@@ -387,11 +420,12 @@ export function Week(props: WeekProps) {
                     past ? 'past' : '',
                     box.height < 22 ? 'short' : tight ? 'half' : '',
                     item.lanes > 2 ? 'third' : '',
-                    props.faint === item.key ? 'faint' : '',
+                    props.faint === item.key || item.key === DRAFT ? 'faint' : '',
+                    item.key === DRAFT && mark ? 'new' : '',
                     marked ? 'sel' : '',
                     item.id === props.lit ? 'drop fresh' : ''
                   ].join(' ')}
-                  aria-label={[item.title, item.times, item.place, item.own ? '自己加的' : '']
+                  aria-label={[item.title || '新日程', item.times, item.place, item.own ? '自己加的' : '']
                     .filter(Boolean)
                     .join('，')}
                   style={style}
@@ -401,7 +435,7 @@ export function Week(props: WeekProps) {
                     props.onDragItem(event, item, Boolean((event.target as Element).closest('.grip')))
                   }
                   onClick={() => {
-                    if (item.own && item.id === editing?.id) props.onClosePopup()
+                    if (item.key === DRAFT || (item.own && item.id === editing?.id)) props.onClosePopup()
                     else if (item.own) props.onEdit(item)
                     else props.onPopup({ kind: 'event', id: item.key })
                   }}
@@ -424,9 +458,6 @@ export function Week(props: WeekProps) {
                 <b>{slotLabel(ghost.slot)}</b>
                 {ghost.pulled && <u className="grab" />}
               </div>
-            )}
-            {editing && editing.id === null && !editing.allDay && editing.first === shiftDay(monday, day) && !ghost && (
-              <Draft draft={editing} page={page} height={height} />
             )}
             {props.unsaved?.monday === monday && props.unsaved.slot.day === day && (
               <Unsaved
@@ -526,17 +557,21 @@ export function Week(props: WeekProps) {
       )}
       {editing && (
         <Pop
-          key={editing.id ?? 'new' + editing.at.day + editing.at.minute}
+          key={editing.opened}
           {...beside(weekday(editing.at.day), 244)}
           top={place(weekday(editing.at.day), editing.at.minute).y}
           width={244}
+          className={low ? 'low' : ''}
+          from={low ? 62 : 66}
+          // Days and years are not equally high. High up, the form hardly moves from one to the other.
+          most={editing.month ? size.height - WITH_MONTH : undefined}
+          along={before !== null}
           label={editing.id === null ? '新建日程' : '改日程'}
         >
           <EventForm
             draft={editing}
-            monday={monday}
+            today={dayKey(now)}
             onType={props.onType}
-            onTurn={props.onTurnWeek}
             onSave={props.onSave}
             onCancel={props.onClosePopup}
             onDelete={props.onDelete}
@@ -567,16 +602,6 @@ function Unsaved(props: { title: string; box: ReturnType<typeof blockBox>; small
       </b>
     </button>
   )
-}
-
-/** The place of the event in the form. While its end is not after its start, an hour from there. */
-function Draft({ draft, page, height }: { draft: EventDraft; page: HourPage; height: number }) {
-  const start = readClock(draft.start)
-  if (start === null || start >= 1440) return null
-  const typed = readClock(draft.end),
-    end = typed !== null && typed > start ? typed : Math.min(1440, start + 60)
-  if (end <= page || start >= page + PAGE_MINUTES) return null
-  return <div className="ev own new faint" style={blockBox({ start, end }, page, height)} />
 }
 
 function AllDayPop({

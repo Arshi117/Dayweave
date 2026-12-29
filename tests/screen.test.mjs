@@ -17,6 +17,11 @@ const draft = {
   place: '',
   error: '',
   askedAt: 0,
+  typed: null,
+  month: null,
+  placed: false,
+  was: null,
+  opened: 1,
   at: { day: '2026-12-25', minute: 540 }
 }
 const form = { type: 'form', draft, page: null, start }
@@ -104,4 +109,10 @@ test('one press or a double click on 删除 deletes nothing', () => {
   assert.equal(mayDelete(0, 10_000), false)
   assert.equal(mayDelete(10_000, 10_200), false)
   assert.equal(mayDelete(10_000, 10_400), true)
+})
+
+test('the form goes to a day in another week, and the week goes with it', () => {
+  const next = run(form, { type: 'type', change: { first: '2027-01-05', at: { day: '2027-01-05', minute: 540 } } })
+  assert.equal(next.sheet.monday, '2027-01-04')
+  assert.equal(run(form, { type: 'type', change: { title: 'x' } }).sheet.monday, '2026-12-21')
 })

@@ -133,3 +133,10 @@ export function Title({ children }: { children: string }) {
     </>
   )
 }
+
+/** Beside something that unfolds; turned over while it is open. */
+export const Fold = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7 10l5 5 5-5" />
+  </svg>
+)

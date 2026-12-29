@@ -28,6 +28,7 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 
 - Seven days from Monday, all-day events in a row of their own, overlapping events side by side. The arrows at the top change the week, those at the side the hours.
 - Drag over free space, right-click it, or press + to add an event. Your own events (green) can be moved, stretched, changed and deleted; events from a source are read-only and show their place and notes when pressed.
+- The date in the form is one line: type 1/15 and press Enter, or open the month beside it. 全天 takes one day, or a second one for a stretch. While the form is open its event can still be dragged; the form goes along.
 - Drag the outer edges to change the size, or focus an edge and use the arrow keys.
 
 ## Settings

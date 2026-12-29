@@ -1,4 +1,4 @@
-import { clockOf, dayStart, readClock } from './days'
+import { clockOf, dayStart, monthOf, readClock, readDay } from './days'
 import type { EventDraft } from './screen'
 import type { AllDayItem } from './week'
 
@@ -41,8 +41,44 @@ export function allDayFromStorage(value: unknown): AllDayEntry[] {
 export const ownAllDay = (entries: readonly AllDayEntry[]): AllDayItem[] =>
   entries.map(entry => ({ ...entry, own: true, place: '', notes: '' }))
 
+export const WRONG_DATE = '日期写成 1/15 这样'
+/** One day, and the form beside it. A month that is open for 全天 stays, for the last day. */
+export function onDay(draft: EventDraft, day: string): Partial<EventDraft> {
+  return {
+    first: day,
+    last: day,
+    placed: true,
+    typed: null,
+    month: draft.allDay ? { ...monthOf(day), view: 'days' } : null,
+    at: { ...draft.at, day },
+    error: '',
+    askedAt: 0
+  }
+}
+/** Where its item was dragged to. A month that is open shows that day. */
+export const atSlot = (draft: EventDraft, day: string, slot: { start: number; end: number }): Partial<EventDraft> => ({
+  ...onDay(draft, day),
+  month: draft.month && { ...monthOf(day), view: 'days' },
+  start: clockOf(slot.start),
+  end: clockOf(slot.end),
+  at: { day, minute: slot.start }
+})
+/** A day pressed in the month. All day, a second one makes it a stretch, and a third starts again. */
+export function pickedDay(draft: EventDraft, day: string): Partial<EventDraft> {
+  const { allDay, first, last } = draft
+  if (!allDay || first !== last || day === first) return onDay(draft, day)
+  const [from, to] = day < first ? [day, first] : [first, day]
+  return { ...onDay(draft, day), first: from, last: to, at: { ...draft.at, day: from } }
+}
+/** What was typed as the date is read, or stays as it is. */
+export function readTyped(draft: EventDraft, today: string): Partial<EventDraft> | null {
+  const day = draft.typed === null ? null : readDay(draft.typed, today)
+  return day ? onDay(draft, day) : null
+}
+
 /** Why the form cannot be saved, in the words under the wrong field, or `''`. */
 export function draftError(draft: EventDraft): string {
+  if (draft.typed !== null) return WRONG_DATE
   if (!draft.title.trim()) return '写个名称'
   if (draft.allDay) return ''
   const start = readClock(draft.start),
