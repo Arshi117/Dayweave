@@ -1,6 +1,6 @@
 import type { FocusControls } from '../../shared/bridge'
 import { dayKey } from '../../shared/days'
-import type { Press } from '../../shared/view'
+import type { Press, Updates } from '../../shared/view'
 import { at, madeUpSources } from './made-up'
 
 // Development-only preview in a browser: the real components, the browser's own storage and
@@ -29,6 +29,8 @@ export function initializeUiPreview() {
     none = kind === 'empty'
   const quiet = () => () => {}
   let boot = false
+  const news = new Set<(now: Updates) => void>()
+  let updates: Updates = { auto: true, now: 'unasked' }
   const pressed = new Set<(press: Press) => void>()
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
@@ -46,6 +48,16 @@ export function initializeUiPreview() {
     setGlass() {},
     openWindowsPage() {},
     startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
+    updates: async press => {
+      if (press === 'on' || press === 'off') updates = { ...updates, auto: press === 'on' }
+      else if (press) updates = { ...updates, now: 'found', version: '0.4.0' }
+      if (press) news.forEach(listener => listener(updates))
+      return updates
+    },
+    onUpdates(listener) {
+      news.add(listener)
+      return () => news.delete(listener)
+    },
     showIcon() {},
     quitMenu() {},
     getSurroundings: async () => ({

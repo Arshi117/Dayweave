@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { version } from '../../../../package.json'
 import { AS_MADE, isTuned, type Glass } from '../../../shared/glass'
 import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
-import type { Startup, Updates, WindowsPage } from '../../../shared/view'
+import type { Startup, UpdatePress, Updates, WindowsPage } from '../../../shared/view'
 
 const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
 
@@ -234,23 +234,30 @@ export function LookPage({
   )
 }
 
-const NEWS: Record<Updates['now'], (updates: Updates) => readonly [says: string, button?: string]> = {
-  newest: () => ['已经是最新', '检查更新'],
+const NEWS: Record<
+  Updates['now'],
+  (updates: Updates) => readonly [says: string, button?: string, press?: UpdatePress]
+> = {
+  unasked: () => ['', '检查更新', 'look'],
+  newest: () => ['已经是最新', '检查更新', 'look'],
   asking: () => ['正在检查'],
-  found: ({ version }) => [`有新版本 ${version}`, '更新'],
+  found: ({ version }) => [`有新版本 ${version}`, '更新', 'install'],
   loading: ({ percent = 0 }) => [`正在下载 ${percent}%`],
-  failed: () => ['没连上，稍后再试', '重试']
+  failed: () => ['没连上，稍后再试', '重试', 'look'],
+  refused: () => ['新版本有问题，没有安装', '重试', 'look']
 }
 /** 通用. */
 export function GeneralPage({
   shown,
   updates,
+  onUpdate,
   startup,
   onWindows
 }: {
   shown: boolean
-  /** Not there: the app cannot update itself, so it does not speak of it. */
-  updates?: Updates
+  /** `null`: this copy cannot update itself, so it does not speak of it. */
+  updates: Updates | null
+  onUpdate: (press: UpdatePress) => void
   startup: (on?: boolean) => Promise<Startup>
   onWindows: (page: WindowsPage) => void
 }) {
@@ -280,7 +287,7 @@ export function GeneralPage({
       },
       () => setFailed(true)
     )
-  const [says, button] = updates ? NEWS[updates.now](updates) : []
+  const [says, button, press] = updates ? NEWS[updates.now](updates) : []
   return (
     <>
       <Switch name="开机时启动" on={now.on && !now.blocked} onSet={on => void set(on)} />
@@ -289,12 +296,20 @@ export function GeneralPage({
           在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave
         </Help>
       )}
-      {updates && <Switch name="自动更新" on={updates.auto} onSet={() => {}} />}
+      {updates && <Switch name="自动更新" on={updates.auto} onSet={on => onUpdate(on ? 'on' : 'off')} />}
       <div className="srow">
         <span>版本 {version}</span>
-        {says && <span className={'news' + (updates?.now === 'failed' ? ' late' : '')}>{says}</span>}
+        {says && (
+          <span className={'news' + (updates?.now === 'failed' || updates?.now === 'refused' ? ' late' : '')}>
+            {says}
+          </span>
+        )}
         {button && (
-          <button type="button" className={updates?.now === 'found' ? 'main' : 'pill'}>
+          <button
+            type="button"
+            className={updates?.now === 'found' ? 'main' : 'pill'}
+            onClick={() => press && onUpdate(press)}
+          >
             {button}
           </button>
         )}

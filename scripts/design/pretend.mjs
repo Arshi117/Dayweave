@@ -85,6 +85,7 @@ export function pretend({ now, storage, sources, screen, dark }) {
       if (on !== null) startup.on = on
       return { on: startup.on, blocked: startup.blocked }
     },
+    updates: () => updates ?? null,
     'windows-page': page => ((checks.windowsPage = page), null),
     'show-icon': () => ((checks.outside = (checks.outside ?? 0) + 1), null),
     text: value => ((checks.place = value.place), null),
@@ -119,8 +120,7 @@ export function pretend({ now, storage, sources, screen, dark }) {
     onMicrosoft: quiet,
     onCalendarLinks: quiet,
     chooseCalendarFile: open => (checks.asked = open) && new Promise(done => (handOver = done)),
-    cancelCalendarFile: async () => {},
-    updates
+    cancelCalendarFile: async () => {}
   }
   const asks = {
     feed: 'getSubscription refreshSubscription removeSubscription setCalendarRange',

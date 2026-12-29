@@ -64,7 +64,7 @@ pub fn say(line: std::fmt::Arguments) {
 /// `folder`: where the engine keeps the page's storage, if not in the app's own place.
 pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    if folder.is_none() {
+    if !crate::aside() {
         win::startup::follow();
     }
     let window = panel_window(&handle, folder)?;
@@ -340,17 +340,17 @@ pub fn colour(window: &WebviewWindow, saturation: f32) {
     });
     lost(window, was_on);
 }
-/// The first start. Never for a profile of the checks: Windows keeps this for all programs.
+/// The first start. Never for a copy that is only for trying things out: Windows keeps this for all programs.
 pub fn show_icon() {
-    if crate::named("DAYWEAVE_PROFILE").is_none() {
+    if !crate::aside() {
         win::outside::ask();
     }
 }
-/// 开机时启动, switched first where `on` is given. A copy with a folder of its own (`DAYWEAVE_PROFILE`)
-/// is for trying things out and stays out of the registry.
+/// 开机时启动, switched first where `on` is given. A copy that is only for trying things out
+/// stays out of the registry.
 pub fn startup(on: Option<bool>) -> Result<win::startup::Startup, &'static str> {
-    if crate::named("DAYWEAVE_PROFILE").is_some() {
-        return if on.is_some() { Err("not with a folder of its own") } else { Ok(Default::default()) };
+    if crate::aside() {
+        return if on.is_some() { Err("not in a copy for trying things out") } else { Ok(Default::default()) };
     }
     if on.is_some_and(|on| !win::startup::set(on)) {
         return Err("not saved");

@@ -15,6 +15,7 @@ export const ShellAsk = {
   glass: 'shell:glass',
   windowsPage: 'shell:windows-page',
   startup: 'shell:startup',
+  updates: 'shell:updates',
   keep: 'shell:keep',
   showIcon: 'shell:show-icon',
   quitMenu: 'shell:quit-menu'
@@ -24,5 +25,6 @@ export const ShellAsk = {
 export const ShellEvent = {
   press: 'shell:press',
   around: 'shell:around',
-  taskbar: 'shell:taskbar'
+  taskbar: 'shell:taskbar',
+  updates: 'shell:updates-now'
 } as const

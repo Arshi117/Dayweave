@@ -11,6 +11,7 @@ use crate::{
         pieces::Piece,
     },
     sources::{Sources, Store},
+    updates::{Press, Updates},
 };
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
@@ -274,6 +275,14 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
                 _ => return Err("not a valid message".into()),
             };
             return serde_json::to_value(shell::startup(on)?).map_err(|error| error.to_string());
+        }
+        ask::UPDATES => {
+            // Nothing in a copy that cannot update itself.
+            let Some(updates) = window.try_state::<Arc<Updates>>() else { return Ok(Value::Null) };
+            if !value.is_null() {
+                updates.press(Press::read(&value).ok_or("not a valid message")?)?;
+            }
+            return serde_json::to_value(updates.shown()).map_err(|error| error.to_string());
         }
         ask::KEEP => store.write(KEPT, &Kept::read(value)?).map_err(|_| "not saved")?,
         ask::SHOW_ICON => {

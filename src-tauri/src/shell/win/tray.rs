@@ -19,7 +19,7 @@ impl Tray {
         let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?])?;
         app.on_menu_event(|app, event| {
             if event.id() == "quit" {
-                app.exit(0);
+                crate::leave(app);
             }
         });
         let mut icon = TrayIconBuilder::with_id("clock")

@@ -3,7 +3,7 @@ import { IpcInvoke } from '../shared/ipc'
 import { ShellAsk, ShellEvent } from '../shared/shell-ipc'
 import type { Look as Drawn, Curve } from '../shared/stage'
 import type { TaskbarPart } from '../shared/taskbar-text'
-import type { Look, Press, Startup, WindowsPage } from '../shared/view'
+import type { Look, Press, Startup, UpdatePress, Updates, WindowsPage } from '../shared/view'
 
 // The messages to and from Rust, with their types. Real pixels, except where it says otherwise.
 
@@ -57,6 +57,8 @@ interface Asks {
   windowsPage: { value: WindowsPage; answer: null }
   /** `null` only asks. */
   startup: { value: boolean | null; answer: Startup }
+  /** `null` only asks. Nothing comes back from a copy that cannot update itself. */
+  updates: { value: UpdatePress | null; answer: Updates | null }
   /** `panel-window.v1.json`, as src/shared/panel-place.ts writes and reads it. */
   keep: { value: unknown; answer: null }
   /** The first start: the icon goes to the taskbar, out of ^. */
@@ -67,6 +69,7 @@ interface Events {
   press: { press: Press; icon: Point | null }
   around: Around
   taskbar: { list: number; parts: TaskbarPart[]; screen: Rect; scale: number }
+  updates: Updates
 }
 interface Tauri {
   core: { invoke: (command: string, args: object) => Promise<unknown> }

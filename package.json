@@ -1,6 +1,6 @@
 {
   "name": "dayweave-desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A calm, always-visible desktop planner.",
   "scripts": {
@@ -15,8 +15,9 @@
     "check:docs": "node scripts/check-docs.mjs",
     "task-id": "node scripts/task-id.mjs",
     "dist:win": "node scripts/dist.mjs",
+    "sign:win": "node scripts/sign.mjs",
     "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
-    "verify:design": "npm run build && node scripts/verify-design.mjs"
+    "verify:design": "node scripts/verify-design.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
