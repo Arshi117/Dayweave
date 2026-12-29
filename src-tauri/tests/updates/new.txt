@@ -1,0 +1,1 @@
+A pretended installer, version 1.1.0. Only its signature is looked at.

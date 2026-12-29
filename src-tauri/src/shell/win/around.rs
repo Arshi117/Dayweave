@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 use windows::{
-    core::{w, Result, PCWSTR},
+    core::{w, Result, HSTRING, PCWSTR},
     Win32::{
         Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, WPARAM},
         System::{
@@ -34,12 +34,12 @@ thread_local! {
 }
 
 /// `false`: Dayweave runs already and was asked to open.
-/// One with a folder of its own runs beside it and is not asked anything.
-pub fn only_one(apart: bool) -> bool {
+/// One that is only for trying things out runs beside it and is not asked anything.
+pub fn only_one(identifier: &str, apart: bool) -> bool {
     unsafe {
         // Kept until the process ends.
-        let name = if apart { w!("Local\\dayweave.windows.apart") } else { w!("Local\\dayweave.windows") };
-        let _ = CreateMutexW(None, false, name);
+        let name = HSTRING::from(format!("Local\\{identifier}{}", if apart { ".apart" } else { "" }));
+        let _ = CreateMutexW(None, false, &name);
         if GetLastError() != ERROR_ALREADY_EXISTS {
             return true;
         }

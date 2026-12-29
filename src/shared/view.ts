@@ -38,14 +38,14 @@ export interface Startup {
 export interface Updates {
   /** 自动更新 is on. */
   auto: boolean
-  /** `unasked`: nobody has looked yet, and nothing is said about it (DW-040, D-01). */
-  now: 'unasked' | 'newest' | 'asking' | 'found' | 'loading' | 'failed'
+  /** `unasked`: nobody has looked yet, and nothing is said about it. `refused`: the file was not the owner's (DW-040, D-01). */
+  now: 'unasked' | 'newest' | 'asking' | 'found' | 'loading' | 'failed' | 'refused'
   /** The one that was found. */
   version?: string
   percent?: number
 }
-/** What can be pressed there: 检查更新 and 重试. */
-export type UpdatePress = 'look'
+/** What can be pressed there: 检查更新 and 重试; 更新. */
+export type UpdatePress = 'look' | 'install'
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */

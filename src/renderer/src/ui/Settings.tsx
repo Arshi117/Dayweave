@@ -241,9 +241,10 @@ const NEWS: Record<
   unasked: () => ['', '检查更新', 'look'],
   newest: () => ['已经是最新', '检查更新', 'look'],
   asking: () => ['正在检查'],
-  found: ({ version }) => [`有新版本 ${version}`, '更新'],
+  found: ({ version }) => [`有新版本 ${version}`, '更新', 'install'],
   loading: ({ percent = 0 }) => [`正在下载 ${percent}%`],
-  failed: () => ['没连上，稍后再试', '重试', 'look']
+  failed: () => ['没连上，稍后再试', '重试', 'look'],
+  refused: () => ['新版本有问题，没有安装', '重试', 'look']
 }
 /** 通用. */
 export function GeneralPage({
@@ -298,7 +299,11 @@ export function GeneralPage({
       {updates && <Switch name="自动更新" on={updates.auto} onSet={() => {}} />}
       <div className="srow">
         <span>版本 {version}</span>
-        {says && <span className={'news' + (updates?.now === 'failed' ? ' late' : '')}>{says}</span>}
+        {says && (
+          <span className={'news' + (updates?.now === 'failed' || updates?.now === 'refused' ? ' late' : '')}>
+            {says}
+          </span>
+        )}
         {button && (
           <button
             type="button"

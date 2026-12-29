@@ -6,30 +6,42 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rust } from './cargo.mjs'
+import { trialConfig } from './trial-config.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+// `--trial <version>`, for scripts/trial.mjs only: a second Dayweave that runs beside the installed one, with
+// a name and a folder of its own, and takes updates signed with a test key from this computer.
+const trial = process.argv.includes('--trial') ? process.argv[process.argv.indexOf('--trial') + 1] : null
+const name = trial ? 'Dayweave Trial' : 'Dayweave'
+const version = trial ?? JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 function run(file, args, env = process.env) {
   const { status } = spawnSync(process.execPath, [join(root, file), ...args], { cwd: root, env, stdio: 'inherit' })
   if (status !== 0) process.exit(status ?? 1)
 }
 
 const resources = { '../THIRD_PARTY_NOTICES.md': 'THIRD_PARTY_NOTICES.md' }
-if (process.argv.includes('--without-accounts')) console.log('Without registrations: only for checks.')
+if (trial || process.argv.includes('--without-accounts')) console.log('Without registrations: only for checks.')
 else {
   run('scripts/prepare-release.cjs', [])
   resources['../build/desktop-clients.json'] = 'desktop-clients.json'
 }
-const made = join(root, `src-tauri/target/release/bundle/nsis/Dayweave_${version}_x64-setup.exe`)
+const made = join(root, `src-tauri/target/release/bundle/nsis/${name}_${version}_x64-setup.exe`)
 rmSync(made, { force: true })
 run('node_modules/typescript/bin/tsc', ['--noEmit'])
-run('node_modules/vite/bin/vite.js', ['build', '--config', 'vite.tauri.config.ts'])
+run('node_modules/vite/bin/vite.js', ['build', '--config', 'vite.tauri.config.ts'], {
+  ...process.env,
+  DAYWEAVE_VERSION: version
+})
+const config = { bundle: { resources } }
+// The part that takes version 0.1 away belongs to the real one only.
+if (trial)
+  Object.assign(config, trialConfig(trial), { bundle: { resources, windows: { nsis: { installerHooks: null } } } })
 run(
   'node_modules/@tauri-apps/cli/tauri.js',
-  ['build', '--bundles', 'nsis', '--config', JSON.stringify({ bundle: { resources } })],
+  ['build', '--bundles', 'nsis', '--config', JSON.stringify(config)],
   rust().env
 )
 mkdirSync(join(root, 'release'), { recursive: true })
-const installer = join(root, `release/Dayweave-Setup-${version}-x64.exe`)
+const installer = join(root, `release/${name.replace(' ', '-')}-Setup-${version}-x64.exe`)
 copyFileSync(made, installer)
 console.log(installer)

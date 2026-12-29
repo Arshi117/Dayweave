@@ -16,6 +16,7 @@ use sources::{Clients, Sources, Store, WindowsVault};
 use std::{
     env, fs,
     path::PathBuf,
+    sync::OnceLock,
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{App, Emitter, Manager};
@@ -24,10 +25,19 @@ use tauri::{App, Emitter, Manager};
 fn named(folder: &str) -> Option<PathBuf> {
     env::var_os(folder).map(PathBuf::from).filter(|folder| folder.is_absolute())
 }
+/// The owner's Dayweave, with their data. A copy with another identifier is for trying things out
+/// (`scripts/trial.mjs`): it runs beside this one and leaves alone what belongs to it.
+const IDENTIFIER: &str = "dayweave.windows";
+static OTHER: OnceLock<bool> = OnceLock::new();
+/// Not the user's own Dayweave with the user's own folder.
+fn aside() -> bool {
+    *OTHER.get().unwrap_or(&false) || named("DAYWEAVE_PROFILE").is_some()
+}
 fn start(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let apart = named("DAYWEAVE_PROFILE");
     let old = match apart {
         Some(_) => named("DAYWEAVE_OLD_PROFILE"),
+        None if aside() => None,
         None => Some(app.path().data_dir()?.join("dayweave-desktop")),
     };
     let folder = apart.clone().map_or_else(|| app.path().app_data_dir(), Ok)?;
@@ -65,13 +75,16 @@ fn main() {
     if env::args().nth(1).as_deref() == Some(reader::ARGUMENT) {
         return reader::run();
     }
-    if !around::only_one(named("DAYWEAVE_PROFILE").is_some()) {
+    let context = tauri::generate_context!();
+    let identifier = context.config().identifier.clone();
+    let _ = OTHER.set(identifier != IDENTIFIER);
+    if !around::only_one(&identifier, aside()) {
         return;
     }
     tauri::Builder::default()
         .plugin(updates::plugin::plugin())
         .invoke_handler(tauri::generate_handler![ipc::page, ipc::sources])
         .setup(start)
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("the app could not start");
 }

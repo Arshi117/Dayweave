@@ -91,11 +91,12 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 2 · 更新
 
-1. **Status**: not started.
+1. **Status**: built 2026-12-29; the trial waits for the owner's word. The file is kept on the disk from slice 3 on, which needs it;
+   更新 installs what it has just loaded.
 2. **Waits for**: 1; D-02, D-05; the owner's word before the trial runs, as it runs installers and shows windows.
 3. **Files**: `src-tauri/src/updates/`, `sources/store.rs` (writes a file that is not JSON, in the same way: first `.tmp`),
    `src-tauri/tests/updates/` (new: signed files), `src/shell/win/around.rs` and `main.rs` (a copy with another identifier has its own
-   lock and takes nothing over from 0.1), `scripts/dist.mjs` (`--trial`), new `scripts/update-server.mjs`.
+   lock and takes nothing over from 0.1), `scripts/dist.mjs` (`--trial`), new `scripts/trial.mjs` (builds both, signs, serves), `vite.tauri.config.ts` (its version).
 4. **Change**: 更新 loads with progress, checks, keeps the file, closes the app, installs without a window and opens it again.
 5. **Done when**: the owner presses 更新 in Dayweave Trial 0.4.0 and some seconds later has 0.4.1 with the same events, look and
    sources. A refused file says so, and the old version goes on.
@@ -175,5 +176,9 @@ A trial fails, a decision has to change, and when every criterion is met, for th
 
 ## Found on the way
 
+- The installer closes the program at its own path, not every program of that name, so a trial cannot end the real Dayweave.
+- A trial stays out of the registry, so 开机时启动 cannot be on in it. That an update leaves the line under `Run` alone is to be seen
+  with `check-installer.mjs` on a Windows that can be thrown away.
+- The installer grows from 4.46 MB (0.3.0) to 4.76 MB (the trial, without registrations).
 - `verify:design` gives up after 100 s. While something is being compiled beside it, it takes 98 s instead of 79 and can fail for that
   reason alone: it runs by itself.
