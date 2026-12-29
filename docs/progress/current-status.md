@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2026-12-27 (DW-038)
+Updated: 2026-12-29 (DW-039)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -31,10 +31,10 @@ Updated: 2026-12-27 (DW-038)
 - DW-035 (step 5) is done (owner, 2026-12-27): of 322 differences none is left and none is accepted; where the mocks disagree with
   themselves, the written documents decided (C-01 to C-08 in its record).
 - DW-038 (step 6): the installer (`npm run dist:win`, version 0.2.0, nothing published); Electron and the Mac build are out of
-  the repository. Its record says what was tried on a clean Windows and what was not. Left of ADR 0008: the updater (Q-16) and
-  start at sign-in, each a task of its own; the website still offers 0.1.2 and is built from the interface before DW-029.
-- Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
-  inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
+  the repository. Its record says what was tried on a clean Windows and what was not. Left of ADR 0008: the updater (Q-16),
+  a task of its own; the website still offers 0.1.2 and is built from the interface before DW-029.
+- DW-039: the app has the design of DW-037 (rows 1 to 16, 18 and 19 of `docs/plans/DW-037-app-changes.md`), version 0.3.0. Row 17,
+  updates, is left: until then 通用 does not speak of them. What waits for the owner's screen is in its record.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
   Everything outside it is in `docs/validation.md`.
 - Product: `docs/product/2026-12-23-product-v2.md` P-01–P-16, N-01–N-07 and

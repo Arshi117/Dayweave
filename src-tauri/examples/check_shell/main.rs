@@ -652,6 +652,15 @@ fn glass(path: &str, x: i32, y: i32, size: (i32, i32)) -> bool {
     check("gap", different(gap.0, p.y as i32 + 40, gap.1, p.height as i32 - 80) == 0, format!("{} px wide, largest difference from the bare picture {}", gap.1, different(gap.0, p.y as i32 + 40, gap.1, p.height as i32 - 80)));
     check("around", different(x, y, size.0, 40) == 0, format!("largest difference {}", different(x, y, size.0, 40)));
 
+    // 颜色浓淡: how far the channels of the glass are apart.
+    let mut spread = |strength: &str| {
+        app.page(&format!("colours {strength}"));
+        sleep(400);
+        let mean = Picture::take(p.x as i32 + 60, p.y as i32 + 150, 300, 90).mean();
+        mean.iter().max().unwrap() - mean.iter().min().unwrap()
+    };
+    let (grey, most, made) = (spread("0"), spread("3"), spread("1.6"));
+    check("strength of the colours", grey <= 6 && made >= grey + 10 && most >= made + 10, format!("{grey} at 0 %, {made} at 50 %, {most} at 100 %"));
     let mut live = |name: &str, dx: i32, dy: i32, pieces: &[(&str, Piece)]| {
         for &(which, piece) in pieces {
             let take = || Picture::take(piece.x as i32 + dx + 60, piece.y as i32 + dy + 150, 300, 90);
@@ -987,7 +996,7 @@ fn spent(id: u32) -> Option<f64> {
 fn rest(path: &str, words: bool, minutes: u64) -> bool {
     {
         let mut app = App::start_closed(path, 150 + minutes * 60, &[]);
-        app.page(if words { "text" } else { "no-text" });
+        app.page(if words { "keep-text" } else { "keep-no-text" });
         // The page keeps it for the next start.
         sleep(6000);
     }
