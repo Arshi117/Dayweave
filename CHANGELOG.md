@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.4.0 - 2026-12-29
+
+The first release since 0.1.2, for Windows only. It holds everything since then.
+
 - 0.4.0: Dayweave updates itself (DW-040). 自动更新 in 通用, on until switched off, looks once a day, loads quietly and installs at 退出; 检查更新 and 更新 do it at once. Only versions signed with the project's own key are taken. 0.3.0 cannot do this: 0.4.0 has to be installed by hand once.
 - 0.3.0, the new design (DW-039). **设置** has three pages, 日历, 外观 and 通用; the panel's foot keeps two buttons. Two sliders change how clear the glass is and how strong its colours are.
 - 开机时启动 in 通用: off until switched on, and it says so when Windows has switched it off. At the first start the icon goes to the taskbar, out of ^.

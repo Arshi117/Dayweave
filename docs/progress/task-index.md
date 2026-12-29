@@ -47,3 +47,4 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-038 | 2026-12-27 | Windows installer, and Electron and the Mac build removed | dw-038-windows-installer | 2026-12-27-dw-038-windows-installer.md | - |
 | DW-039 | 2026-12-28 | Build the new design in the app | dw-039-build-the-new-design | 2026-12-28-dw-039-build-the-new-design.md | - |
 | DW-040 | 2026-12-29 | Updates | dw-040-updates | 2026-12-29-dw-040-updates.md | - |
+| DW-041 | 2026-12-29 | Release 0.4.0 | dw-041-release-0-4-0 | 2026-12-29-dw-041-release-0-4-0.md | - |
