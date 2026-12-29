@@ -154,10 +154,6 @@ async function openMocks() {
           solid
         )
         await page.do(still)
-        // Once: what it changes stays through the other looks.
-        for (const name of look === LOOKS[0].name ? names : [])
-          if (table[name].mend)
-            await page.run(`(${table[name].mend})(document.querySelector('[data-check="${name}"]'))`)
         for (const name of names)
           for (const part of table[name].parts) {
             const read = await page.do(measure, {
@@ -249,12 +245,12 @@ async function look(name, browser) {
       await page.look(dark, true)
       await page.text?.look(dark, true)
       await page.do(
-        (dark, solid) => {
-          window.checks.around({ glass: !solid, systemDark: dark, taskbarDark: dark })
+        (dark, glass) => {
+          window.checks.around({ glass, systemDark: dark, taskbarDark: dark })
           window.checks.looked()
         },
         dark,
-        solid
+        !solid && !state.glassOff
       )
       await page.drawn()
       await page.do(still, state.page ?? null)

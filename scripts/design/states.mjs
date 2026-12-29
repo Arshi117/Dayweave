@@ -152,7 +152,14 @@ export function world(mock, options = {}) {
       sources: [
         ...(none || !school ? [] : [{ id: SCHOOL, ...feed('学校课表', { events, ...school }) }]),
         ...(file ? [{ id: FILE, ...feed('考试安排.ics', { events: exams(mock, 6), ...file }, 'file') }] : []),
-        ...links.map((name, index) => ({ id: id(index + 10), ...feed(name) }))
+        ...links.map(({ name, file = false }, index) => ({
+          id: id(index + 10),
+          ...feed(
+            name,
+            { lastSynced: ago(8), sourceLabel: name.startsWith('Google') ? 'calendar.google.com' : name },
+            file ? 'file' : 'feed'
+          )
+        }))
       ]
     }
   }
@@ -208,7 +215,7 @@ const openWeek = async (app, ahead = 0) => {
 const openSources = async app => {
   await openPanel(app)
   await app.click('.foot .ctl:nth-child(2)')
-  await app.until('日历设置', `document.querySelector('.beside .conn')?.offsetHeight > 0`)
+  await app.until('设置', `document.querySelector('.beside .conn')?.offsetHeight > 0`)
   await app.fit()
 }
 /** A place in the hours of a day; `page`: the first minute on show. */
@@ -223,6 +230,8 @@ const fill = async (app, { title, start, end }) => {
   if (start) await app.type('.pop .fld | 开始', start)
   if (end) await app.type('.pop .fld | 结束', end)
 }
+const openMonth = app => app.click('.pop .ctl | 打开月历')
+const pickDay = (app, name) => app.click('.mdays button | ' + name)
 const save = app => app.click('.pop .ctl | 保存')
 const LINK = 'https://a.example/cal.ic',
   WRONG = 'https://ticktick.com/web'
@@ -230,7 +239,7 @@ const paste = async (app, address) => {
   await app.type('.paste input', address)
   await app.click('.paste .ctl')
 }
-const chooseFile = async (app, name, type, base64, opener = '.ways .row | 导入文件') => {
+const chooseFile = async (app, name, type, base64, opener = '.box6') => {
   if (opener.startsWith('.con ')) await app.hover('.con | 考试安排.ics')
   await app.click(opener)
   await app.do((...args) => window.checks.file(...args), name, type, base64)
@@ -262,47 +271,6 @@ const only = (days, wanted) => days.map(day => day.filter(wanted))
 const not = reason => ({ reason })
 const SCREEN = 'only the real screen shows it: check_shell'
 const EMPTY_WEEK = [[], [], [], [], [], [], []]
-
-/**
- * Where a still picture goes against what the design says in words or does in its working part, the
- * picture is put right before it is compared (`mend`), each time with the words. These run in the
- * mocks' page and use its own drawing. Never for a wish of the app: the record of DW-035 lists them.
- */
-/* global hands, ghost */
-const byItsTime = box => {
-  // DW-027 plan, "The mark": an event shows a small clock with its hands at the start time. The
-  // picture draws nine o'clock beside every time.
-  for (const row of box.querySelectorAll('.list .row')) {
-    const [, hour, minute] = /(\d\d):(\d\d)/.exec(row.querySelector('.under').textContent)
-    row.querySelector('.disc g').innerHTML = hands(hour * 60 + Number(minute))
-  }
-}
-const byTheSizes = box => {
-  // Sizes: 圆环线宽 1.4. It is 1.4 on the working taskbar too; here a rule for the signs beside it (1.3) wins.
-  for (const icon of box.closest('figure').querySelectorAll('.tico')) icon.style.strokeWidth = '1.4px'
-}
-const latestFirst = box => {
-  // The working part sorts what is running by `b.s - a.s`, and S-02.03 shows the same: 14:30 is above 14:00.
-  const [, second, third] = box.querySelectorAll('.nowb')
-  second.before(third)
-}
-const besideTheEvent = box => {
-  // Motion: a popup slides out of the place that was pressed; the working part: `box(at, d, e.s, …)`.
-  box.querySelector('.pop').style.top = 94 + parseFloat(box.querySelector('.ev.sel').style.top) + 'px'
-}
-const whereItOpened = box => {
-  // P-13: choosing another day leaves the form where it is, and it opened beside today. The working
-  // part draws every new event faintly at its time: `m.id || … ? '' : ghost(…, 'own', '', 'faint')`.
-  const pop = box.querySelector('.pop'),
-    wide = (770 - 52) / 7,
-    at = (day, minute) => ({ x: 38 + wide * day, y: 94 + ((minute - 480) / 840) * 504, cw: wide })
-  pop.style.left = parseFloat(pop.style.left) - wide + 'px'
-  pop.insertAdjacentHTML('beforebegin', ghost(at, 3, 900, 34, 'own', '', 'faint'))
-}
-const toDrag = box => {
-  // Actions: an own event is dragged as it is; the working part: `#live .ev[data-own] { cursor: grab }`.
-  for (const own of box.querySelectorAll('.ev[data-own]')) own.style.cursor = 'grab'
-}
 
 export function states(mock) {
   const { WEEK: days, NEXT, TODO, LONG, ALLDAY } = mock
@@ -379,7 +347,6 @@ export function states(mock) {
     (list[name] = {
       parts: [],
       icon: true,
-      mend: byTheSizes,
       world: () => world(mock, options),
       go: app => app.until('the icon', 'Boolean(window.checks.status)'),
       ...more
@@ -391,15 +358,11 @@ export function states(mock) {
   icon('S-01.25', {}, { tip: true })
   panel('S-01.26', { todo: TODO }, { corner: true })
   list['S-01.27'] = not('the menu is the system’s own')
-  state(
-    'S-01.28',
-    { none: true, storage: { 'dayweave.hints.seen.v1': {} } },
-    async app => {
-      await app.until('the hint', `document.querySelector('.beside .first1')?.offsetHeight > 0`)
-      await app.fit()
-    },
-    { parts: ['.first1', PANEL] }
-  )
+  // The first start: the panel comes by itself, and Rust is asked to put the icon outside ^.
+  state('S-01.28', { none: true, storage: { 'dayweave.hints.seen.v1': {} } }, async app => {
+    await app.until('the panel', `Number(getComputedStyle(document.querySelector('.panel')).opacity) === 1`)
+    await app.until('the icon outside ^', 'window.checks.outside === 1')
+  })
   for (const number of [29, 30, 31, 32, 33, 34, 35, 36]) list['S-01.' + number] = not(SCREEN)
   state(
     'S-01.37',
@@ -409,11 +372,7 @@ export function states(mock) {
       await app.run(`window.checks.text.document.querySelector('.tbt').click()`)
       await app.until('the panel', `Number(getComputedStyle(document.querySelector('.panel')).opacity) === 1`)
     },
-    {
-      corner: true,
-      // The still picture left out that 显示文字 is on here; the mocks' working part shows it.
-      mend: box => box.querySelector('[data-words]').setAttribute('aria-pressed', 'true')
-    }
+    { corner: true }
   )
   panel('S-01.38', { weeks: { 0: without(event => event.title === '数据结构与算法') } }, { dark: 'S-01.38 dark' })
 
@@ -464,11 +423,7 @@ export function states(mock) {
   panel('S-02.13', { none: true, answers: { getGoogle: 'never' } })
   panel('S-02.15', { at: 1260, todo: TODO.slice(3) })
   const guitar = { s: 870, e: 990, title: '吉他社排练', place: '活动中心' }
-  panel(
-    'S-02.16',
-    { at: 912, weeks: { 0: days.map((day, index) => (index === 2 ? [...day, guitar] : day)) } },
-    { mend: latestFirst }
-  )
+  panel('S-02.16', { at: 912, weeks: { 0: days.map((day, index) => (index === 2 ? [...day, guitar] : day)) } })
   panel('S-02.17', {
     ...nothing,
     todo: [
@@ -486,9 +441,12 @@ export function states(mock) {
     await app.hover({ x, y: top + 10 })
   })
 
+  const longer = { 'dayweave.focus.extended.v1': { 'class-0-2-1': WEDNESDAY + 710 * MINUTE } }
+  panel('S-02.23', { todo: TODO.slice(0, 3), storage: longer })
+
   // S-03 the week
   const both = { 0: days, 1: NEXT }
-  week('S-03.01', {}, undefined, { mend: toDrag })
+  week('S-03.01', {})
   week('S-03.02', { weeks: both, allDay: { 1: ALLDAY[0] } }, undefined, {}, 1)
   week('S-03.03', {}, undefined, {}, 4)
   week(
@@ -521,7 +479,7 @@ export function states(mock) {
     await refuse(app)
     await dragJob(true)(app)
   })
-  week('S-03.12', {}, async app => {
+  const small = async app => {
     const corner = await app.where('.pull.xy'),
       { width, height } = await app.where(WEEK)
     await app.drag(
@@ -529,7 +487,8 @@ export function states(mock) {
       { x: corner.x + width - app.mock[WEEK].width, y: corner.y + height - app.mock[WEEK].height },
       true
     )
-  })
+  }
+  week('S-03.12', {}, small)
   const { EARLY, NIGHT } = mock
   week('S-03.13', { weeks: { 0: EARLY } })
   week('S-03.14', { weeks: { 0: EARLY } }, app => app.click('.hours .ctl | 更早'))
@@ -548,22 +507,21 @@ export function states(mock) {
   week('S-03.16', {}, move('英语角', 5, 840), { pointer: true })
   week('S-03.17', {}, stretch('英语角', 5, 750), { pointer: true })
   week('S-03.18', {}, async app => app.click(await slot(app, 1, 750), 'right'))
-  week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'), {
-    mend: besideTheEvent
-  })
+  week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'))
   week('S-03.21', { weeks: both, allDay: { 1: ALLDAY[0] } }, app => app.click('.ad .ev'), {}, 1)
   week('S-03.22', { allDay: { 0: ALLDAY[1] } }, app => app.click('.ad .ev'))
-  week(
-    'S-03.23',
-    { todo: TODO },
+  // A to-do gets its time by the keyboard: Thursday, picked in the month.
+  const planned =
+    (then = async () => {}) =>
     async app => {
       await app.hover('.job | 英语演讲稿第二版')
       await app.click('.job .ctl | 给 英语演讲稿第二版 排时间')
-      await app.click('.d7 >> 3')
       await fill(app, { start: '15:00', end: '16:00' })
-    },
-    { mend: whereItOpened }
-  )
+      await openMonth(app)
+      await pickDay(app, '12 月 24 日 周四')
+      await then(app)
+    }
+  week('S-03.23', { todo: TODO }, planned())
   week('S-03.25', {}, async app => {
     await tap(app, 4, 840)
     await fill(app, { start: '16:00', end: '17:00' })
@@ -595,10 +553,14 @@ export function states(mock) {
   week('S-03.32', { weeks: { 0: night } })
   week('S-03.33', { weeks: { 0: EARLY } }, app => app.click('.hours .ctl | 更晚'))
   const threeDays = { 0: ALLDAY[1].slice(0, 3) }
-  const home = async app => {
+  const friday = async app => {
     await app.click('.adnew >> 3')
     await fill(app, { title: '回家' })
-    await app.click('.d7 >> 6')
+    await openMonth(app)
+  }
+  const home = async app => {
+    await friday(app)
+    await pickDay(app, '12 月 27 日 周日')
   }
   week('S-03.34', { allDay: threeDays }, home)
   week('S-03.35', { allDay: threeDays }, async app => {
@@ -606,8 +568,22 @@ export function states(mock) {
     await save(app)
   })
   week('S-03.36', {}, stretch('还书', 4, 840), { pointer: true })
+  week('S-03.37', { todo: TODO }, planned(openMonth))
+  week(
+    'S-03.38',
+    { todo: TODO },
+    planned(async app => {
+      await openMonth(app)
+      await app.click('.mname')
+    })
+  )
+  week('S-03.39', { allDay: threeDays }, friday)
+  week('S-03.40', { todo: TODO }, async app => {
+    await small(app)
+    await planned(openMonth)(app)
+  })
 
-  // S-04 calendar settings
+  // S-04 settings
   sources('S-04.01', { none: true }, undefined, { parts: ['.conn', PANEL] })
   sources('S-04.02', { ...full, todo: TODO }, undefined, { parts: ['.conn', PANEL] })
   sources('S-04.03', full, app => app.hover('.con | 学校课表'), { pointer: true })
@@ -637,11 +613,8 @@ export function states(mock) {
     warnings: [],
     error: ''
   })
-  sources(
-    'S-04.10',
-    { answers: { previewCalendarFile: looked('考试安排.ics', 6, 2, exams(mock, 6)) } },
-    app => chooseFile(app, '考试安排.ics', 'text/calendar', ICS),
-    { mend: byItsTime }
+  sources('S-04.10', { answers: { previewCalendarFile: looked('考试安排.ics', 6, 2, exams(mock, 6)) } }, app =>
+    chooseFile(app, '考试安排.ics', 'text/calendar', ICS)
   )
   sources('S-04.11', { ...full, storage: { 'dayweave.calendar.hidden-sources.v1': [FILE] } })
   sources('S-04.13', full, async app => {
@@ -682,7 +655,11 @@ export function states(mock) {
   sources('S-04.19', { microsoft: false, google: { connected: false, configured: false } }, app =>
     app.click('.ways .row | Google 日历')
   )
-  sources('S-04.20', { ...full, links: ['一班', '二班', '三班', '四班', '五班', '六班'].map(name => name + '课表') })
+  const others = ['社团日历', '图书馆讲座', 'Google 日历 2', '校历.ics', '实习安排', '校队训练.ics'].map(name => ({
+    name,
+    file: name.endsWith('.ics')
+  }))
+  sources('S-04.20', { ...full, links: others })
   sources('S-04.21', { school: { importWarnings: ['有 2 项重复日程认不了，没有显示'] } })
   sources('S-04.22', { microsoft: false, answers: { previewCalendarFile: 'never' } }, app =>
     chooseFile(app, '考试安排.ics', 'text/calendar', ICS)
@@ -702,23 +679,84 @@ export function states(mock) {
     end: new Date(2026, 8, 7).getTime() + (minute + 95) * MINUTE,
     source: 'subscription'
   }))
-  state(
-    'S-04.25',
-    { answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } },
-    async app => {
-      await choosePdf(app, timetable(mock.FULL))
-      await pdfRead(app)
-      await fillTable(app, mock.FULL)
-      await app.type('.pdf .whead .fld', '2026-09-07')
-      await app.click('.pdf .main')
-      await app.until('the plan of the term', `document.querySelector('.conn')?.offsetHeight > 0`)
-      await app.fit()
-    },
-    { parts: ['.conn'], mend: byItsTime }
-  )
+  const term = async app => {
+    await choosePdf(app, timetable(mock.FULL))
+    await pdfRead(app)
+    await fillTable(app, mock.FULL)
+    await app.type('.pdf .whead .fld', '2026-09-07')
+    await app.click('.pdf .main')
+    await app.until('the plan of the term', `document.querySelector('.conn')?.offsetHeight > 0`)
+    await app.fit()
+  }
+  state('S-04.25', { answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } }, term, {
+    parts: ['.conn']
+  })
   sources('S-04.26', {
     school: { importWarnings: ['这个链接不带课程名称。请在学校日历里改成共享“全部详情”，再复制一次'] }
   })
+  sources('S-04.27', { ...full, links: others.slice(0, 4) })
+  const expired = { reconnectRequired: true, lastSynced: base.now - DAY }
+  const page = (name, then) => async app => {
+    await app.click('.seg button | ' + name)
+    if (then) await then(app)
+  }
+  sources('S-04.28', { google: expired, file: {} }, page('外观'))
+  const whole = { ...full, todo: TODO },
+    both2 = { parts: ['.conn', PANEL] }
+  sources('S-04.29', whole, page('外观'), both2)
+  /** To one end, by the keyboard. */
+  const slide = async (app, name, key) => {
+    await app.run(`document.querySelector('.srow input[aria-label="${name}"]').focus()`)
+    await app.key(key)
+  }
+  sources(
+    'S-04.30',
+    whole,
+    page('外观', async app => {
+      await slide(app, '透明度', 'End')
+      await slide(app, '颜色浓淡', 'End')
+    }),
+    both2
+  )
+  sources(
+    'S-04.31',
+    whole,
+    page('外观', app => slide(app, '透明度', 'Home')),
+    both2
+  )
+  sources('S-04.32', whole, page('外观'), { ...both2, glassOff: true })
+  sources('S-04.33', whole, page('通用'), both2)
+  sources('S-04.34', full, page('通用'))
+  sources('S-04.35', full, page('通用'))
+  sources('S-04.36', full, page('通用'))
+  const unfold = async app => app.click('.rest6')
+  const lookedAt = (name, options, answer, then, more) =>
+    sources(
+      name,
+      { ...options, answers: { previewCalendarFile: answer } },
+      async app => {
+        await chooseFile(app, answer.name, 'text/calendar', ICS)
+        if (then) await then(app)
+      },
+      more
+    )
+  const exam = looked('考试安排.ics', 6, 2, exams(mock, 6))
+  lookedAt('S-04.37', {}, exam, unfold)
+  lookedAt('S-04.38', {}, looked('下学期活动.ics', 78, 2, exams(mock, 6)), unfold)
+  lookedAt('S-04.39', { none: true }, exam)
+  state(
+    'S-04.40',
+    { none: true, answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } },
+    async app => {
+      await term(app)
+      await unfold(app)
+    },
+    { parts: ['.conn'] }
+  )
+  const held = { apart: ['.deskf'] }
+  sources('S-04.41', {}, app => app.do(() => window.checks.over('.conn')), held)
+  panel('S-04.42', { todo: TODO }, held, app => app.do(() => window.checks.over('.panel')))
+  sources('S-04.43', { ...full, links: others }, app => app.do(() => window.checks.over('.conn')), held)
   // The original on the left is another file than the mocks' drawing: only its frame counts.
   const pdf = (name, options, then, more = {}) =>
     state(
@@ -754,6 +792,12 @@ export function states(mock) {
     await pdfRead(app)
     await fillTable(app, mock.FULL)
     await app.click('.unt .line | 劳动教育')
+  })
+  // 回去改 finds everything as it was filled in.
+  pdf('S-04.P5', { answers: { previewCalendarFile: looked('2026 秋季课表', 96, 1, lessons) } }, async app => {
+    await term(app)
+    await app.click('.acts4 .pill | 回去改')
+    await app.until('the table again', `document.querySelector('.pdf .whead')?.offsetHeight > 0`)
   })
   return list
 }

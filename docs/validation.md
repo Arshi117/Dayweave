@@ -24,7 +24,7 @@ this computer. Ask the owner first, say how long it takes, and run them together
 | Check | Command | Why not in the gate | Run it when |
 | --- | --- | --- | --- |
 | Rust tests | `node scripts/cargo.mjs test` | Needs Rust, which CI does not have | Changing `src-tauri/` |
-| App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. Pictures that a written rule of the design overrules are put right first (`mend` in `scripts/design/states.mjs`, listed in the DW-035 record) | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
+| App against the mocks | `npm run verify:design` | About a minute; needs Edge; shows nothing. | Before each release, about once a month, and when `src/renderer/`, `src/tauri/` or the mocks change |
 | Same, on the next engine | `node scripts/verify-design.mjs --keep r.json`, then `--engine beta --against r.json` | Two minutes; needs Edge Beta on the computer; shows nothing. The second run also says what the new engine changes in the app itself | Before each release and about once a month |
 | At rest | `check_shell rest <app> [text] [minutes]` | One minute or more; opens nothing, `text` shows the text in the taskbar | Changing anything that runs while closed |
 | Sources | `check_shell sources <app> [an https calendar]` | Half a minute; opens nothing; removes what it added | Changing `src-tauri/src/sources/`, `src-tauri/src/ipc.rs` or `src/tauri/` |

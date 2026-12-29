@@ -79,6 +79,7 @@ export function pretend({ now, storage, sources, screen, dark }) {
     start: () => around,
     stand: value => ((checks.stand = value), null),
     play: value => (checks.plays.push(value), null),
+    'show-icon': () => ((checks.outside = (checks.outside ?? 0) + 1), null),
     text: value => ((checks.place = value.place), null),
     status(value) {
       checks.status = value
