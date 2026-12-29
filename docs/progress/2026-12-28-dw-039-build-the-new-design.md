@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-28
 task: DW-039
 scope: The Tauri app looks and behaves as the final mocks of DW-037 say
@@ -52,9 +52,9 @@ What the plan did not say:
   new states are compared. No limit was raised.
 - `npm run check`: passes. Rust: 116 tests and 3 of the check program pass.
 - `node scripts/create-icon.mjs --check`: ten sizes, at most 1 of 255 away from the mocks.
-- `npm run dist:win -- --without-accounts`: `release/Dayweave-Setup-0.3.0-x64.exe`, 4.5 MB, for checks only: it cannot sign
-  in to Google and Microsoft. The path of this computer's user is not in the program.
-- With the program from it: `check_shell sources` passes; `check_shell rest`, closed and without the text, uses 0.36 % of one
+- `npm run dist:win`: `release/Dayweave-Setup-0.3.0-x64.exe`, with the registrations at Google and Microsoft (D-04; the file came from
+  the main folder, on the owner's word, unread). Not installed, not published.
+- With an earlier build of the program: `check_shell sources` passes; `check_shell rest`, closed and without the text, uses 0.36 % of one
   core (limit 1).
 
 On the owner's screen (2026-12-29, on their word), with the program before row 15:
@@ -69,12 +69,14 @@ On the owner's screen (2026-12-29, on their word), with the program before row 1
 | `text` | **misses in one of its four runs**: the text lay on icons in 7 of 205 looks, about half a second, while 24 windows were closed one after the other; in two others in none of 249 and 210, and of the fourth this number was not kept. The rest passes |
 
 - The code of the text did not change in this task. DW-031 had 1 of 710 looks, and the owner accepted that for now.
+- With row 15 in it: `check_shell file`, new, 5 of 5: the window opens, the app stays switched on, the second press closes it after 29 to
+  59 ms, and so does leaving 设置 (72 ms). `sources` passes again.
 - Two checks looked at the wrong place and were mended, no limit was changed: `glass` looked below the panel, which is lower now
   when it is empty; `text` pressed 40 px beside the text, where the owner's taskbar has an icon.
 
 ## Not checked
 
-- `check_shell file`, new for row 15, and `rest text`.
+- `check_shell rest text`: the code of the text did not change.
 - `check_shell carry`: it needs a folder of the Electron app; nothing in `src-tauri/src/old/` changed.
 - A file dragged from Explorer itself: the experiment used a window of its own in its place.
 - 开机时启动 at a real sign-in, and Windows' own switch for it: the tests use keys of their own.
