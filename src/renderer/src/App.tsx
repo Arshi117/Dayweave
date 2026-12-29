@@ -651,7 +651,14 @@ export function App() {
                   onWindows={api.openWindowsPage}
                 />
               ),
-              general: <GeneralPage />
+              general: (
+                <GeneralPage
+                  shown={sheet.page === 'general'}
+                  updates={api.updates}
+                  startup={api.startup}
+                  onWindows={api.openWindowsPage}
+                />
+              )
             }}
           />
         )}

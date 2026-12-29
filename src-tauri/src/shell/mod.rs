@@ -64,6 +64,9 @@ pub fn say(line: std::fmt::Arguments) {
 /// `folder`: where the engine keeps the page's storage, if not in the app's own place.
 pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
+    if folder.is_none() {
+        win::startup::follow();
+    }
     let window = panel_window(&handle, folder)?;
     let shell = Shell {
         under: Under::default(),
@@ -342,6 +345,17 @@ pub fn show_icon() {
     if crate::named("DAYWEAVE_PROFILE").is_none() {
         win::outside::ask();
     }
+}
+/// 开机时启动, switched first where `on` is given. A copy with a folder of its own (`DAYWEAVE_PROFILE`)
+/// is for trying things out and stays out of the registry.
+pub fn startup(on: Option<bool>) -> Result<win::startup::Startup, &'static str> {
+    if crate::named("DAYWEAVE_PROFILE").is_some() {
+        return if on.is_some() { Err("not with a folder of its own") } else { Ok(Default::default()) };
+    }
+    if on.is_some_and(|on| !win::startup::set(on)) {
+        return Err("not saved");
+    }
+    Ok(win::startup::read())
 }
 pub fn quit_menu(window: &WebviewWindow) {
     // Not under `with`: Windows runs the menu before it returns.

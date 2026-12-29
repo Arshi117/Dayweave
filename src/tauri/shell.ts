@@ -73,6 +73,7 @@ export function shellControls(): Pick<
   | 'setLook'
   | 'setGlass'
   | 'openWindowsPage'
+  | 'startup'
   | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'
@@ -496,6 +497,7 @@ export function shellControls(): Pick<
     openWindowsPage(page) {
       void ask('windowsPage', page).catch(report)
     },
+    startup: on => ask('startup', on ?? null),
     showIcon() {
       void ask('showIcon', null).catch(report)
     },

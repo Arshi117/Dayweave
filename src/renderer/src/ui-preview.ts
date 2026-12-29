@@ -28,6 +28,7 @@ export function initializeUiPreview() {
   const kind = new URLSearchParams(location.search).get('preview'),
     none = kind === 'empty'
   const quiet = () => () => {}
+  let boot = false
   const pressed = new Set<(press: Press) => void>()
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
@@ -44,6 +45,7 @@ export function initializeUiPreview() {
     setLook() {},
     setGlass() {},
     openWindowsPage() {},
+    startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
     showIcon() {},
     quitMenu() {},
     getSurroundings: async () => ({

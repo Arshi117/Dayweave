@@ -195,6 +195,7 @@ fn saturation(value: &Value) -> Result<f32, String> {
 fn windows_page(value: &Value) -> Result<&'static str, String> {
     match value.as_str() {
         Some("transparency") => Ok("ms-settings:personalization-colors"),
+        Some("startup") => Ok("ms-settings:startupapps"),
         _ => Err("not a valid message".into()),
     }
 }
@@ -266,6 +267,14 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             // Off the window's thread: Windows starts its settings first.
             std::thread::spawn(move || page.parse().is_ok_and(|page| crate::sources::open(&page)));
         }
+        ask::STARTUP => {
+            let on = match value {
+                Value::Null => None,
+                Value::Bool(on) => Some(on),
+                _ => return Err("not a valid message".into()),
+            };
+            return serde_json::to_value(shell::startup(on)?).map_err(|error| error.to_string());
+        }
         ask::KEEP => store.write(KEPT, &Kept::read(value)?).map_err(|_| "not saved")?,
         ask::SHOW_ICON => {
             nothing(value)?;
@@ -308,7 +317,9 @@ mod tests {
         for bad in [json!(-0.1), json!(3.1), json!("1"), json!(null), json!([1])] {
             assert!(saturation(&bad).is_err(), "{bad}");
         }
-        assert!(windows_page(&json!("transparency")).unwrap().starts_with("ms-settings:"));
+        for page in ["transparency", "startup"] {
+            assert!(windows_page(&json!(page)).unwrap().starts_with("ms-settings:"));
+        }
         for bad in [json!("ms-settings:privacy"), json!("https://example.com"), json!(null), json!(1)] {
             assert!(windows_page(&bad).is_err(), "{bad}");
         }

@@ -28,7 +28,21 @@ export type Look = 'system' | 'light' | 'dark'
 /** App → page: what the user did outside the page. */
 export type Press = 'icon' | 'toggle' | 'toggle-week' | 'open' | 'close' | 'close-sheet'
 /** A page of Windows' settings that says what the app cannot change itself. */
-export type WindowsPage = 'transparency'
+export type WindowsPage = 'transparency' | 'startup'
+/** 开机时启动. `blocked`: it is on here, and Windows has switched it off. */
+export interface Startup {
+  on: boolean
+  blocked: boolean
+}
+/** What 通用 says of new versions. The app cannot update itself yet: these rows are only drawn (DW-039, D-01). */
+export interface Updates {
+  /** 自动更新 is on. */
+  auto: boolean
+  now: 'newest' | 'asking' | 'found' | 'loading' | 'failed'
+  /** The one that was found. */
+  version?: string
+  percent?: number
+}
 /** App → page: what the page needs to know about its windows. */
 export interface Surroundings {
   /** The tallest the panel can be here. */

@@ -66,6 +66,7 @@ type Shell =
   | 'setLook'
   | 'setGlass'
   | 'openWindowsPage'
+  | 'startup'
   | 'showIcon'
   | 'quitMenu'
   | 'getSurroundings'

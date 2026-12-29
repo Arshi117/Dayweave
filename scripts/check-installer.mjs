@@ -122,17 +122,31 @@ const EVENT = { id: 'check', title: '安装检查', date: '2026-12-28', startTim
 const put = `localStorage.setItem('dayweave.entries.v1', ${JSON.stringify(JSON.stringify([EVENT]))}), 1`
 const get = `localStorage.getItem('dayweave.entries.v1') ?? 'nothing'`
 await inPage(9333, 'http://tauri.localhost/', put)
+// 开机时启动, through the page's own message; the line must outlive an update and go with the app.
+const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
+const boot = value =>
+  inPage(
+    9333,
+    'http://tauri.localhost/',
+    `window.__TAURI__.core.invoke('page', { channel: 'shell:startup', value: ${value} }).then(JSON.stringify)`
+  )
+check('new: it does not start at sign-in by itself', !registry(RUN, 'Dayweave'))
+check('new: 开机时启动 goes on', (await boot(true)) === '{"on":true,"blocked":false}')
+const line = registry(RUN, 'Dayweave')
+check('new: and Windows would start this one', line?.toLowerCase() === program().toLowerCase(), line)
 await pause(7000)
 check('again: installs over itself while it runs', install() === 0)
 await stop(program())
 await start('again')
 const kept = await inPage(9333, 'http://tauri.localhost/', get)
 check('again: what was added is still there', kept?.includes('安装检查'), kept)
+check('again: it still starts at sign-in', registry(RUN, 'Dayweave') === line)
 await stop(program())
 const folder = dirname(program())
 check('removed: the uninstaller ends well', run(join(folder, 'uninstall.exe'), ['/S']) === 0)
 await pause(5000)
 check('removed: the program is gone', !existsSync(join(folder, 'dayweave.exe')))
+check('removed: nothing is left to start at sign-in', !registry(RUN, 'Dayweave'))
 check('removed: so are its shortcuts', shortcuts().length === 0, JSON.stringify(shortcuts()))
 check('removed: what the user made stays', existsSync(DATA[0]) && existsSync(DATA[1]))
 

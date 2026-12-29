@@ -59,7 +59,7 @@ const EMPTY = {
  */
 export function world(mock, options = {}) {
   const { at = 642, weeks = { 0: mock.WEEK }, allDay = {}, todo = [], done = [], storage = {}, answers = {} } = options
-  const { google, file, school = {}, microsoft = {}, links = [], notes = {}, none = false } = options
+  const { google, file, school = {}, microsoft = {}, links = [], notes = {}, none = false, startup, updates } = options
   const now = WEDNESDAY + at * MINUTE,
     entries = [],
     events = [],
@@ -175,7 +175,7 @@ export function world(mock, options = {}) {
       ),
       ...storage
     },
-    sources: { state, answers }
+    sources: { state, answers, startup, updates }
   }
 }
 const calendars = list =>
@@ -728,10 +728,13 @@ export function states(mock) {
     both2
   )
   sources('S-04.32', whole, page('外观'), { ...both2, glassOff: true })
-  sources('S-04.33', whole, page('通用'), both2)
-  sources('S-04.34', full, page('通用'))
-  sources('S-04.35', full, page('通用'))
-  sources('S-04.36', full, page('通用'))
+  // The app cannot update itself yet and leaves these rows out (DW-039, D-01); they are drawn with made-up news.
+  const general = (now, more, startup) => ({ ...whole, startup, updates: { auto: true, now, ...more } })
+  const boot = { on: true, blocked: false }
+  sources('S-04.33', general('newest'), page('通用'), both2)
+  sources('S-04.34', general('found', { version: '0.4.0' }, boot), page('通用'))
+  sources('S-04.35', general('loading', { percent: 40 }, boot), page('通用'))
+  sources('S-04.36', general('failed', {}, { on: true, blocked: true }), page('通用'))
   const unfold = async app => {
     await app.until('what the file holds', `Boolean(document.querySelector('.rest6'))`)
     await app.click('.rest6')

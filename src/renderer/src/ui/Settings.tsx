@@ -1,8 +1,8 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { version } from '../../../../package.json'
 import { AS_MADE, isTuned, type Glass } from '../../../shared/glass'
 import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
-import type { WindowsPage } from '../../../shared/view'
+import type { Startup, Updates, WindowsPage } from '../../../shared/view'
 
 const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
 
@@ -234,9 +234,76 @@ export function LookPage({
   )
 }
 
+const NEWS: Record<Updates['now'], (updates: Updates) => readonly [says: string, button?: string]> = {
+  newest: () => ['已经是最新', '检查更新'],
+  asking: () => ['正在检查'],
+  found: ({ version }) => [`有新版本 ${version}`, '更新'],
+  loading: ({ percent = 0 }) => [`正在下载 ${percent}%`],
+  failed: () => ['没连上，稍后再试', '重试']
+}
 /** 通用. */
-export const GeneralPage = () => (
-  <div className="srow">
-    <span>版本 {version}</span>
-  </div>
-)
+export function GeneralPage({
+  shown,
+  updates,
+  startup,
+  onWindows
+}: {
+  shown: boolean
+  /** Not there: the app cannot update itself, so it does not speak of it. */
+  updates?: Updates
+  startup: (on?: boolean) => Promise<Startup>
+  onWindows: (page: WindowsPage) => void
+}) {
+  const [now, setNow] = useState<Startup>({ on: false, blocked: false })
+  const [failed, setFailed] = useState(false)
+  // Windows has a switch for it too, so it is asked again whenever someone comes back from there.
+  useEffect(() => {
+    if (!shown) return
+    let here = true
+    const look = () =>
+      startup().then(
+        next => here && setNow(next),
+        () => {}
+      )
+    void look()
+    window.addEventListener('focus', look)
+    return () => {
+      here = false
+      window.removeEventListener('focus', look)
+    }
+  }, [shown, startup])
+  const set = (on: boolean) =>
+    startup(on).then(
+      next => {
+        setNow(next)
+        setFailed(false)
+      },
+      () => setFailed(true)
+    )
+  const [says, button] = updates ? NEWS[updates.now](updates) : []
+  return (
+    <>
+      <Switch name="开机时启动" on={now.on && !now.blocked} onSet={on => void set(on)} />
+      {now.blocked && (
+        <Help title="Windows 不让它开机启动" onOpen={() => onWindows('startup')}>
+          在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave
+        </Help>
+      )}
+      {updates && <Switch name="自动更新" on={updates.auto} onSet={() => {}} />}
+      <div className="srow">
+        <span>版本 {version}</span>
+        {says && <span className={'news' + (updates?.now === 'failed' ? ' late' : '')}>{says}</span>}
+        {button && (
+          <button type="button" className={updates?.now === 'found' ? 'main' : 'pill'}>
+            {button}
+          </button>
+        )}
+      </div>
+      {failed && (
+        <p className="err" role="alert">
+          没存上，请再试一次
+        </p>
+      )}
+    </>
+  )
+}

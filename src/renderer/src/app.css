@@ -1475,6 +1475,12 @@ button.ev.own {
   background: var(--w);
 }
 /* A name on the left, its control on the right. */
+.srow .news {
+  color: var(--m);
+}
+.srow .news.late {
+  color: var(--w);
+}
 .srow {
   display: flex;
   align-items: center;

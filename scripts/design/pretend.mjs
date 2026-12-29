@@ -83,10 +83,18 @@ export function pretend({ now, storage, sources, screen, dark }) {
   }
   checks.press = press => say('press', { press, icon: around.icon })
   checks.around = change => say('around', { ...Object.assign(around, change) })
+  const { startup = { on: false, blocked: false }, updates } = sources
+  checks.startup = startup
   const asked = {
     start: () => around,
     stand: value => ((checks.stand = value), null),
     play: value => (checks.plays.push(value), null),
+    startup: on => {
+      if (startup.refuse && on !== null) throw 'not saved'
+      if (on !== null) startup.on = on
+      return { on: startup.on, blocked: startup.blocked }
+    },
+    'windows-page': page => ((checks.windowsPage = page), null),
     'show-icon': () => ((checks.outside = (checks.outside ?? 0) + 1), null),
     text: value => ((checks.place = value.place), null),
     status(value) {
@@ -119,7 +127,8 @@ export function pretend({ now, storage, sources, screen, dark }) {
     onTickTick: quiet,
     onMicrosoft: quiet,
     onCalendarLinks: quiet,
-    cancelCalendarFile: async () => {}
+    cancelCalendarFile: async () => {},
+    updates
   }
   const asks = {
     feed: 'getSubscription refreshSubscription removeSubscription setCalendarRange',
