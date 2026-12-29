@@ -5,8 +5,10 @@
 //   [--keep readings.json] [--against readings.json]
 // Mocks and app are drawn by one engine, so what a new engine changes in both alike is no difference
 // here. For that, keep the app's readings on one engine and compare them on the other.
-// It reads the page that is built: `npm run verify:design` builds it first.
+// It builds the page for itself, into a folder of its own: the app's code with made-up data, to which the number
+// of the version belongs. The mocks draw one version, and the app gets a new one with every release.
 // The glass and the motion on the real screen are the other half: src-tauri/examples/check_shell.
+import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { allowed, compare, NEAR, together } from './design/compare.mjs'
@@ -34,6 +36,21 @@ const LOOKS = [
   { name: 'light, solid', dark: false, solid: true },
   { name: 'dark, solid', dark: true, solid: true }
 ]
+const mocksAt = join(root, 'docs/plans/DW-027-mocks'),
+  /** Another build of the page, to see whether this check notices what was changed in it. */
+  pageAt = option('page') || join(root, 'src-tauri/target/design-page')
+if (!option('page')) {
+  const [, drawn] = /版本 \$\{o\.ver \|\| '([\d.]+)'\}/.exec(readFileSync(join(mocksAt, 'screens.js'), 'utf8'))
+  const { status } = spawnSync(
+    process.execPath,
+    [
+      join(root, 'node_modules/vite/bin/vite.js'),
+      ...['build', '--config', 'vite.tauri.config.ts', '--logLevel', 'warn', '--outDir', pageAt]
+    ],
+    { cwd: root, env: { ...process.env, DAYWEAVE_VERSION: drawn }, stdio: ['ignore', 'ignore', 'inherit'] }
+  )
+  if (status !== 0) process.exit(status ?? 1)
+}
 /** Never longer than this, whatever happens; the engine goes with it. */
 const LIMIT_MS = 100_000
 setTimeout(() => {
@@ -41,9 +58,6 @@ setTimeout(() => {
   process.exit(3)
 }, LIMIT_MS).unref()
 const looks = LOOKS.map(({ name }) => name)
-const mocksAt = join(root, 'docs/plans/DW-027-mocks'),
-  /** Another build of the page, to see whether this check notices what was changed in it. */
-  pageAt = option('page') || join(root, 'src-tauri/page')
 
 const server = await serve({ '/held/app/': pageAt, '/app/': pageAt, '/mocks/': mocksAt })
 const browsers = await Promise.all(Array.from({ length: ENGINES }, () => launch(engine)))

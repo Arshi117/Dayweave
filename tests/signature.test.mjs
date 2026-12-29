@@ -31,3 +31,7 @@ test('an app that takes updates from anyone or from nobody is not built for peop
   ])
     assert.match(notForPeople({ ...good, ...change }, ['test']), why)
 })
+test('the app as it stands may go to people', () => {
+  const { plugins } = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'))
+  assert.equal(notForPeople(plugins.updater, [made.key]), null)
+})

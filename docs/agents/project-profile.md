@@ -18,7 +18,7 @@ facts go under Unknowns instead of being guessed.
 - the app: `npm run build:tauri` → `src-tauri/target/release/dayweave.exe` (source: package.json)
 - the app's page against the mocks: `npm run verify:design`; other checks of the
   built app: `docs/validation.md`
-- the installer: `npm run dist:win` → `release/` (source: docs/RELEASING.md)
+- the installer: `npm run dist:win` → `release/`; signing it is the owner's: `npm run sign:win` (source: docs/RELEASING.md)
 - the licences inside it, after a change of dependencies: `node scripts/notices.mjs`
 
 ## Stack
@@ -29,7 +29,8 @@ facts go under Unknowns instead of being guessed.
 
 ## Layout
 - `src-tauri/src/shell/` window, glass, tray, taskbar; `sources/` calendars,
-  accounts, storage; `old/` what comes from version 0.1; `ipc.rs` every message
+  accounts, storage; `updates/` the app's next version (ADR 0009); `old/` what
+  comes from version 0.1; `ipc.rs` every message
   from the page; `log.rs` (source: tree, ADR 0008 A-21)
 - `src/tauri/` the page's side of Rust, the only place that calls Tauri
 - `src/renderer/src/` React UI; `src/shared/` pure logic and contracts
@@ -42,7 +43,7 @@ facts go under Unknowns instead of being guessed.
 
 ## Runtime data
 - `%APPDATA%\dayweave.windows`: sources, accounts, `panel-window.v1.json`,
-  `logs/main.log`; `%LOCALAPPDATA%\dayweave.windows`: the page's local storage,
+  `updates.v1.json`, `updates/`, `logs/main.log`; `%LOCALAPPDATA%\dayweave.windows`: the page's local storage,
   keys `dayweave.*.v1` (source: src-tauri/tauri.conf.json `identifier`)
 - Another folder for tries: `DAYWEAVE_PROFILE` (source: src-tauri/src/main.rs)
 - Version 0.1 kept `%APPDATA%\dayweave-desktop`; only read (source: src-tauri/src/old/)

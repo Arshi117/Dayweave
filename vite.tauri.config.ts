@@ -3,9 +3,9 @@ import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { cspPlugin, pdfResourcePlugin } from './vite.plugins'
 
-/** A trial says its own version instead of the one in package.json (scripts/dist.mjs). */
-const trialVersion: Plugin = {
-  name: 'dayweave-trial-version',
+/** Another version than the one in package.json: for a trial (scripts/dist.mjs) and against the mocks (scripts/verify-design.mjs). */
+const otherVersion: Plugin = {
+  name: 'dayweave-other-version',
   enforce: 'pre',
   transform(code, id) {
     const version = process.env.DAYWEAVE_VERSION
@@ -19,6 +19,6 @@ export default defineConfig({
   root: resolve(__dirname, 'src/tauri'),
   base: './',
   resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-  plugins: [trialVersion, react(), pdfResourcePlugin, cspPlugin({ tauri: true })],
+  plugins: [otherVersion, react(), pdfResourcePlugin, cspPlugin({ tauri: true })],
   build: { outDir: resolve(__dirname, 'src-tauri/page'), emptyOutDir: true }
 })

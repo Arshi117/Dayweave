@@ -52,10 +52,12 @@ An installed Dayweave reads `latest.json` of the newest release on GitHub and ta
 **The key, once.** Only the owner makes and uses it, in their own terminal, never through an agent or on GitHub:
 
 ```powershell
-npx tauri signer generate -w "$env:USERPROFILE\.tauri\dayweave.key"
+node node_modules/@tauri-apps/cli/tauri.js signer generate -w "$env:USERPROFILE\.tauri\dayweave.key"
 ```
 
-It asks for a password; put that into a password manager, and a copy of `dayweave.key` in a second place that is not this
+Run it in this folder, after `npm ci`. (`node` and not `npx` or `npm`: Windows' PowerShell can refuse those two as scripts. In the
+same way `node scripts/sign.mjs` is `npm run sign:win`.) It asks for a password; type it only when it asks, as whatever is typed at
+the prompt itself is kept in PowerShell's history. Put it into a password manager, and a copy of `dayweave.key` in a second place that is not this
 computer. The content of `dayweave.key.pub` goes into `src-tauri/tauri.conf.json`, `plugins.updater.pubkey`. **If the key or the
 password is lost, no installed Dayweave ever takes an update again**: everyone has to install one version by hand.
 

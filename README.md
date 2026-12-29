@@ -4,7 +4,7 @@ Dayweave keeps what you planned for right now in sight while you work, on Window
 
 ## Install
 
-Dayweave is made for Windows 11; on Windows 10 it has not been tried. The installer needs no administrator, makes a shortcut in the Start menu, and takes an older Dayweave (0.1) away first. What you added there comes along at the first start; Google and Microsoft accounts are connected once more. Windows may warn of an unknown publisher, because the installer is not signed.
+Dayweave is made for Windows 11; on Windows 10 it has not been tried. The installer needs no administrator, makes a shortcut in the Start menu, and takes an older Dayweave (0.1) away first. What you added there comes along at the first start; Google and Microsoft accounts are connected once more. Windows may warn of an unknown publisher, because the installer has no certificate that Windows knows.
 
 The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2), with the older floating strip. **Everything below describes the source here**, which is not published yet: build its installer with `npm run dist:win` (see `docs/RELEASING.md`). Version 0.1.2 is also the last one for the Mac; there is no newer Mac version for now.
 
@@ -24,6 +24,8 @@ The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117
 - **设置 › 外观 › 主题** is light or dark; choosing the one the system has follows the system again.
 - On Windows 11 the panel and the week are glass. Two sliders in **设置 › 外观**, 透明度 and 颜色浓淡, change how much shows through and how strong its colours are; texts stay readable at every position, and 恢复默认 goes back. With transparency off, with high contrast, or on older Windows they are solid and work the same.
 - **设置 › 通用 › 开机时启动** is off until you switch it on; only the icon comes then. If Windows has switched it off, the page says where to change that.
+
+- **设置 › 通用 › 自动更新** is on until you switch it off: Dayweave asks GitHub once a day at most, loads a newer version quietly and installs it when you choose 退出. If Windows is shut down instead, it is installed at the next start, before anything is shown. **检查更新** and **更新** do it at once; what you added stays. Only versions signed with the project's own key are taken. Versions up to 0.3.0 cannot do this, so the first one that can has to be installed by hand.
 
 ## Week
 

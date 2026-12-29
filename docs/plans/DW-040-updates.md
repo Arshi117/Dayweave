@@ -92,7 +92,7 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 ### 2 · 更新
 
 1. **Status**: built 2026-12-29. In the trial 更新 made 0.4.1 of 0.4.0 and opened it, and the installed Dayweave stayed as it was.
-   That the data stays is still to be seen: the trial's storage held no event. The file is kept on the disk from slice 3 on, which needs it;
+   From 0.4.1 to 0.4.2 an event of the owner's stayed. The file is kept on the disk from slice 3 on, which needs it;
    更新 installs what it has just loaded.
 2. **Waits for**: 1; D-02, D-05; the owner's word before the trial runs, as it runs installers and shows windows.
 3. **Files**: `src-tauri/src/updates/`, `sources/store.rs` (writes a file that is not JSON, in the same way: first `.tmp`),
@@ -108,7 +108,7 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 3 · 自动更新
 
-1. **Status**: built 2026-12-29; the trial is still to come.
+1. **Status**: done 2026-12-29. In the trial a version came by itself after a hard end and a new start, and another after 退出.
 2. **Waits for**: 2; A-26.
 3. **Files**: `src-tauri/src/updates/`, `shell/win/tray.rs` (退出), `main.rs` (the next start), `src/ipc.rs`, `src/shared/shell-ipc.ts`,
    `src/tauri/{rust,shell}.ts`, `ui/Settings.tsx`.
@@ -123,7 +123,7 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 4 · Sign and publish
 
-1. **Status**: built 2026-12-29, tried with the test key; waits for the owner's key and its public half in `tauri.conf.json`.
+1. **Status**: done 2026-12-29, tried with the test key. The public half of the owner's key is in `tauri.conf.json`.
 2. **Waits for**: 2; A-24; the owner makes the key with a command they are given, and tells only that it is done. The public half
    (`dayweave.key.pub`) is read from the file beside it, nothing else.
 3. **Files**: new `scripts/sign.mjs` and `scripts/signature.mjs` with a test, `package.json` (`sign:win`), `scripts/dist.mjs`, `tauri.conf.json` (the public key),
@@ -139,7 +139,7 @@ are worth nothing. It comes as early as it can; 1 is what it needs to be started
 
 ### 5 · Everything once more
 
-1. **Status**: not started.
+1. **Status**: done 2026-12-29; the record names what was not checked. The installer was built without registrations.
 2. **Waits for**: 3 and 4.
 3. **Files**: `package.json` (0.4.0), `scripts/check-installer.mjs` (an update by the app itself), `CHANGELOG.md`, `README.md`,
    `docs/validation.md`, the profile, `current-status.md`, the record.

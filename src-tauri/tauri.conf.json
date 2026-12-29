@@ -10,7 +10,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFGNEZFN0Y4QTJFQjlENEUKUldST25ldWkrT2RQSDRkNkV2ZldOa3dLbnFoelU1bno5RTJNTVZ4Snd6b3pIZis4OUJaVzB0bVUK",
       "endpoints": ["https://github.com/Arshi117/Dayweave/releases/latest/download/latest.json"],
       "requireSignedVersion": true,
       "windows": { "installMode": "quiet" }
