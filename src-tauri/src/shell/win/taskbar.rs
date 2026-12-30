@@ -30,7 +30,7 @@ const SILENCE: Duration = Duration::from_secs(20);
 /// In case a message was missed.
 const SAFETY_MS: u32 = 2000;
 /// Looks after a window came to the front: the taskbar rises and full screen begins a little later.
-const AGAIN_MS: [u32; 4] = [30, 100, 300, 900];
+const AGAIN_MS: [u32; 6] = [30, 100, 300, 450, 650, 900];
 const RESTART: Duration = Duration::from_secs(5);
 const RESTARTS: u32 = 5;
 
@@ -369,6 +369,19 @@ mod tests {
         }
     }
 
+    /// The taskbar covers the text from when it rises until the next look (DW-042, line 3).
+    #[test]
+    fn a_taskbar_that_rises_late_is_noticed_before_the_limit() {
+        const LIMIT: u32 = 500;
+        // A timer can come this much later than it was set for.
+        const LATE: u32 = 50;
+        let next = |rises: u32| AGAIN_MS.into_iter().find(|look| *look > rises);
+        for rises in 0..LIMIT {
+            let covered = next(rises).map(|look| look + LATE - rises);
+            assert!(covered.is_some_and(|ms| ms < LIMIT), "rises after {rises} ms, covers for {covered:?}");
+        }
+        assert!(next(300).is_some_and(|look| look + LATE <= LIMIT), "one that rises after the third look");
+    }
     #[test]
     fn touching_an_icon_is_not_covering_it() {
         let text = Rect { x: 18.0, y: 0.0, width: 100.0, height: 72.0 };
