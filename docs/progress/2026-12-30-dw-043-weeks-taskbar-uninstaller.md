@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-30
 task: DW-043
 scope: Weeks near this one are there at once, the taskbar text comes back in time, the uninstaller says what it deletes
@@ -15,6 +15,7 @@ Branch: `dw-043-weeks-taskbar-uninstaller`
 
 Lines 3, 4 and 5 of the 0.4.0 trial: part B (B1 to B3) of the plan `docs/plans/DW-042-fix-plan.md`, which is on the branch
 `dw-042-small-problems-0-4-0` until that is merged. The owner approved it with D-01 to D-06 on 2026-12-30 ("全部批准").
+Accepted by the owner on 2026-12-30 ("验收").
 
 ## B1 · Earlier weeks are there at once
 
