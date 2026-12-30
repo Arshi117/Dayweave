@@ -92,7 +92,7 @@ export function SourcesSheet({
   /** While a timetable is filled in no file is taken: it would throw that away. */
   onBusy: (busy: boolean) => void
   /** 设置 around this page of it. The timetable stands there alone. */
-  frame: (calendars: ReactNode) => ReactNode
+  frame: (calendars: ReactNode, sync: ReactNode) => ReactNode
 }) {
   const { google, microsoft, feed, ticktick, links } = sources
   const [address, setAddress] = useState('')
@@ -105,6 +105,8 @@ export function SourcesSheet({
   const [removing, setRemoving] = useState('')
   const [failed, setFailed] = useState<{ id: string; text: string } | null>(null)
   const [busy, setBusy] = useState('')
+  /** Sources that were asked together and have not answered yet. */
+  const [syncing, setSyncing] = useState<string[]>([])
   const [lit, setLit] = useState('')
   const [order, setOrder] = useState(() => sourceOrderFromStorage(readStored<unknown>(SOURCE_ORDER_KEY, [])))
   /** A link that was just added stays on top, where it was read, as long as this sheet is open. */
@@ -380,10 +382,18 @@ export function SourcesSheet({
   const again = (row: ConnectionRow) => api && act(row.id, () => refresh(row))
   async function allAgain() {
     if (!api || busy) return
+    const asked = rows.filter(row => row.kind !== 'file')
     setBusy('all')
+    setSyncing(asked.map(row => row.id))
     clear()
-    // What fails says so at its own source.
-    await Promise.allSettled(rows.filter(row => row.kind !== 'file').map(refresh))
+    // Each says when it is done, and what fails says so at its own place.
+    await Promise.all(
+      asked.map(row =>
+        refresh(row)
+          .catch(() => setFailed({ id: row.id, text: FAILED }))
+          .finally(() => setSyncing(left => left.filter(id => id !== row.id)))
+      )
+    )
     setBusy('')
   }
   function toggleCalendar(id: 'google' | 'microsoft', item: string) {
@@ -438,7 +448,7 @@ export function SourcesSheet({
         : id === 'microsoft'
           ? microsoft.lists.map(item => ({ ...item, off: false }))
           : null
-    const reading = busy === id || row.refreshing,
+    const reading = busy === id || syncing.includes(id) || row.refreshing,
       unread = choices !== null && !choices.length && !reading && !row.reconnect && !problem,
       late = Boolean(row.error) || Boolean(row.reconnect) || unread
     const some = folded(choices ?? [], unfolded.includes(id))
@@ -799,6 +809,18 @@ export function SourcesSheet({
     </>
   )
   const many = rows.length > MANY
+  const syncs = busy === 'all' || rows.some(row => row.refreshing)
+  // Nothing to ask where there are only files.
+  const sync = rows.some(row => row.kind !== 'file') && (
+    <Ctl
+      name={syncs ? '正在同步' : '全部同步'}
+      data-busy={syncs ? '' : undefined}
+      aria-disabled={Boolean(busy) || undefined}
+      onClick={() => void allAgain()}
+    >
+      {G.again}
+    </Ctl>
+  )
   const calendars = (
     <>
       {rows.length > 0 || doing.kind === 'link' ? (
@@ -846,7 +868,7 @@ export function SourcesSheet({
   return (
     <>
       {check}
-      {!wide && frame(calendars)}
+      {!wide && frame(calendars, sync)}
     </>
   )
 }

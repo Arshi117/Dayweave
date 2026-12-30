@@ -648,8 +648,9 @@ export function App() {
         dropped={dropped}
         onRead={() => setDropped(null)}
         onBusy={setFilling}
-        frame={calendars => (
+        frame={(calendars, sync) => (
           <Settings
+            sync={sync}
             page={sheet.page}
             problem={problem || trouble !== ''}
             most={most.sheetMax}

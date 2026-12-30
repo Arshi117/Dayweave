@@ -175,7 +175,7 @@ const PAGES6 = [['cal', '日历'], ['look', '外观'], ['more', '通用']]
 const conn = (rows, add = adding(), note = '', o = {}) => {
   o = { tab: 'cal', clear: 50, tone: 50, ...o }
   const cal = rows ? `<div class="conns"><div class="conl${rows.length > 5 ? ' many" tabindex="0' : ''}">${note}${rows.join('')}</div><div class="conr">${add}</div></div>` : `<div class="${add.startsWith('<h5>添加') ? 'alone6' : 'look6'}">${add}</div>`
-  return `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${seg('设置的三页', PAGES6, 'page6', o.tab, true, o.dot && 'cal')}</span></div><div class="pages">${[['cal', cal], ['look', looks6(o)], ['more', general6(o)]].map(([k, html]) => `<div data-of="${k}" ${o.tab === k ? '' : 'data-off'}>${html}</div>`).join('')}</div></div>`
+  return `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${rows && o.tab === 'cal' && !o.files ? ctl(o.sync ? '正在同步' : '全部同步', G.again, o.sync ? 'data-busy' : '') : ''}${seg('设置的三页', PAGES6, 'page6', o.tab, true, o.dot && 'cal')}</span></div><div class="pages">${[['cal', cal], ['look', looks6(o)], ['more', general6(o)]].map(([k, html]) => `<div data-of="${k}" ${o.tab === k ? '' : 'data-off'}>${html}</div>`).join('')}</div></div>`
 }
 const GCAL = [['主日历', 1], ['社团活动', 1], ['课程提醒', 1], ['生日', 0], ['同学共享（只有忙闲）', 0, 1]], MLIST = [['任务', 1], ['作业', 1], ['购物', 0]]
 const S = { school: (o, t = '3 分钟前') => item('school', 'cal', '学校课表', t, o), google: (o, t = '3 分钟前') => item('school', 'web', 'Google 日历', t, { cals: GCAL, ...o }), file: o => item('school', 'file', '考试安排.ics', '文件', o), todo: (o, t = '1 分钟前') => item('todo', 'check', 'Microsoft To Do', t, { cals: MLIST, ...o }) }

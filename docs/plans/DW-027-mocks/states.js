@@ -96,7 +96,8 @@ SOURCES.push(
   ['占整页时展开整学期：按周分组，滚动，“导入”不用滚到底', () => conn(null, lessons(true))],
   ['把文件拖到设置上：哪一页都行，整块都能接', () => laid(conn([S.school(), S.todo()]))],
   ['把文件拖到面板上：松手后设置自己打开，接着就是 S-04.10', () => laid(BACKS[0][1]())],
-  ['已经有 10 个来源：不接，松手什么也不会发生', () => laid(conn(MANY, '<h5>添加</h5><p>最多 10 个，先移除不用的</p>'), true)]
+  ['已经有 10 个来源：不接，松手什么也不会发生', () => laid(conn(MANY, '<h5>添加</h5><p>最多 10 个，先移除不用的</p>'), true)],
+  ['按了“全部同步”：按钮转着，读完的来源先写“刚刚”', () => conn([S.school({}, '刚刚'), S.google({}, '正在读取'), S.file(), S.todo({}, '正在读取')], adding(), '', { sync: true })]
 )
 // Every message the app can show when adding or reading a source, in the words of the new design.
 const WORDS = [

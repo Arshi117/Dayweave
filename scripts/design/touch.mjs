@@ -23,6 +23,7 @@ export const TOUCH = {
     '.paste .ctl',
     '.ways .row'
   ],
+  'S-04.03': ['.whead .ctl'],
   'S-04.14': ['.con .main', '.con .pill'],
   'S-04.P1': [':is(.grid6, .cells) input', '.row.add', '.whead .main', '.whead input']
 }
