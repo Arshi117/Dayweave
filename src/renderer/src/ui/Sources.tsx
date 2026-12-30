@@ -14,7 +14,14 @@ import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '.
 import { dayKey, daysBetween, minuteOf } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
 import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
-import { inOrder, orderAfter, SOURCE_ORDER_KEY, sourceOrderFromStorage } from '../../../shared/source-order'
+import {
+  FOLDED_KEY,
+  foldedAfter,
+  inOrder,
+  orderAfter,
+  SOURCE_ORDER_KEY,
+  sourceOrderFromStorage
+} from '../../../shared/source-order'
 import { readStored, writeStored } from '../storage'
 import type { Planner } from '../usePlanner'
 import type { useSources } from '../useSources'
@@ -24,9 +31,8 @@ import { Ctl, Fold, G, Hands, Mark } from './glyphs'
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
 export const MAX_SOURCES = 10
-/** More sources than this scroll in a list of their own; more calendars of an account are folded. */
+/** More sources than this scroll in a list of their own. */
 const MANY = 5
-const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= MANY ? all : all.slice(0, MANY - 1))
 const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
 const FAILED = '没有完成，请再试一次'
 
@@ -111,8 +117,7 @@ export function SourcesSheet({
   const [order, setOrder] = useState(() => sourceOrderFromStorage(readStored<unknown>(SOURCE_ORDER_KEY, [])))
   /** A link that was just added stays on top, where it was read, as long as this sheet is open. */
   const [newest, setNewest] = useState('')
-  /** Accounts whose calendars are all on show. */
-  const [unfolded, setUnfolded] = useState<string[]>([])
+  const [folded, setFolded] = useState(() => sourceOrderFromStorage(readStored<unknown>(FOLDED_KEY, [])))
   /** The list is at its end: nothing fades out below. */
   const [atEnd, setAtEnd] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -368,6 +373,14 @@ export function SourcesSheet({
     if (!done) return
     setRemoving('')
     planner.show(row.id, true)
+    // Connected again, its calendars are there to choose from.
+    fold(row.id, false)
+  }
+  function fold(id: string, away: boolean) {
+    const next = foldedAfter(folded, id, away)
+    // Not stored, it still folds here; the next start shows it unfolded.
+    setFolded(next)
+    writeStored(FOLDED_KEY, next)
   }
   const refresh = ({ id }: ConnectionRow): Promise<{ error: string }> =>
     id === 'google'
@@ -451,7 +464,8 @@ export function SourcesSheet({
     const reading = busy === id || syncing.includes(id) || row.refreshing,
       unread = choices !== null && !choices.length && !reading && !row.reconnect && !problem,
       late = Boolean(row.error) || Boolean(row.reconnect) || unread
-    const some = folded(choices ?? [], unfolded.includes(id))
+    const shown = choices !== null && choices.length > 0 && !off && !row.reconnect && (offline || !row.error)
+    const open = !folded.includes(id)
     const keys = (event: KeyboardEvent) => {
       if (event.key === 'F2' && !renaming) {
         event.preventDefault()
@@ -490,6 +504,18 @@ export function SourcesSheet({
               <b className={'ell' + (off ? ' dim' : '')} title={name} onDoubleClick={() => setRenaming({ id, name })}>
                 {name}
               </b>
+              {shown && (
+                <button
+                  type="button"
+                  className="fold5"
+                  aria-expanded={open}
+                  aria-label={(open ? '收起 ' : '展开 ') + name}
+                  data-tip={open ? '收起' : '展开'}
+                  onClick={() => fold(id, open)}
+                >
+                  <Fold />
+                </button>
+              )}
               <span className={'t soft' + (late ? ' late' : '')}>
                 {row.reconnect
                   ? '要重新登录'
@@ -530,9 +556,9 @@ export function SourcesSheet({
             </>
           )}
         </div>
-        {choices && some.length > 0 && !off && !row.reconnect && (offline || !row.error) && (
+        {shown && open && (
           <div className="cals">
-            {some.map(item => (
+            {choices.map(item => (
               <button
                 type="button"
                 key={item.id}
@@ -546,11 +572,6 @@ export function SourcesSheet({
                 {item.off ? '（只有忙闲）' : ''}
               </button>
             ))}
-            {some.length < choices.length && (
-              <button type="button" className="cal5" onClick={() => setUnfolded([...unfolded, id])}>
-                还有 {choices.length - some.length} 个
-              </button>
-            )}
           </div>
         )}
         {removing === id ? (

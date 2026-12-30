@@ -769,6 +769,7 @@ export function states(mock) {
     { ...full, school: { lastSynced: base.now }, answers: { refreshGoogle: 'never', refreshMicrosoft: 'never' } },
     app => app.click('.conn .whead .ctl | 全部同步')
   )
+  sources('S-04.45', { ...full, storage: { 'dayweave.sources.folded.v1': ['google'] } })
   // The original on the left is another file than the mocks' drawing: only its frame counts.
   const pdf = (name, options, then, more = {}) =>
     state(

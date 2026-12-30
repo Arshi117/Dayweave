@@ -82,6 +82,7 @@ function pressConn(b, n, t) {
   const add = s => { L.srcs.push(s); done(s); setTimeout(() => { if (L.con.lit === s) { L.con = {}; if (L.src) live() } }, 1600) }
   if (b.role === 'switch') { s.off = !s.off; return live() }
   if (b.classList.contains('cal5')) { const k = s.cals.find(k => k[0] === t); k[1] = !k[1]; return live() }
+  if (b.classList.contains('fold5')) { s.fold = !s.fold; return live() }
   if (n === '全部同步') { L.sync = true; live(); return void setTimeout(() => { L.sync = false; for (const s of L.srcs) if (s.g !== 'file') s.t = '刚刚'; if (L.src) live() }, 900) }
   if (n === '正在同步') return
   if (n.startsWith('改名 ')) { L.con = { ren: s }; live(); return q('[aria-label=来源名称]').select() }

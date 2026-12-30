@@ -18,6 +18,7 @@ export const TOUCH = {
     '.con | 学校课表',
     '.con | Google 日历',
     '.con .cal5',
+    '.con .fold5',
     '.con .sw',
     '.paste input',
     '.paste .ctl',

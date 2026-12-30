@@ -70,7 +70,7 @@ SOURCES.push(
   ['移除前再问一次', () => conn(all5({ file: { msg: say5('里面的 6 项日程也会从周历上消失', '<button class="pill">留着</button><button class="main danger">移除</button>', false) } }))],
   ['刚加好：亮一下', () => conn([item('school', 'cal', '教务日历', '刚刚', { lit: 1 }), S.school(), S.todo()])],
   ['不再使用', null],
-  ['选得太多', () => conn([S.school(), S.google({ cals: [...GCAL.slice(0, 4), ['还有 18 个', 0]], msg: say5('最多选 20 个，先去掉一个') })])],
+  ['选得太多', () => conn([S.school(), S.google({ cals: [...GCAL.slice(0, 4), ...Array.from({ length: 18 }, (_, i) => ['班级日历 ' + (i + 1), i < 17])], msg: say5('最多选 20 个，先去掉一个') })])],
   ['清单没读出来', () => conn([S.school(), S.google({ late: 1, cals: null, msg: say5('没读到日历列表', ctl('重试', G.again)) }, '没读到')])],
   ['这个版本连不了', () => conn([S.school()], adding({ no: 'Google 日历', say: '这个版本连不了 Google，请更新应用，或粘贴日历链接' }))],
   ['已经有 10 个来源：一列自己滚动，不能再加', () => conn(MANY, '<h5>添加</h5><p>最多 10 个，先移除不用的</p>')],
@@ -97,7 +97,8 @@ SOURCES.push(
   ['把文件拖到设置上：哪一页都行，整块都能接', () => laid(conn([S.school(), S.todo()]))],
   ['把文件拖到面板上：松手后设置自己打开，接着就是 S-04.10', () => laid(BACKS[0][1]())],
   ['已经有 10 个来源：不接，松手什么也不会发生', () => laid(conn(MANY, '<h5>添加</h5><p>最多 10 个，先移除不用的</p>'), true)],
-  ['按了“全部同步”：按钮转着，读完的来源先写“刚刚”', () => conn([S.school({}, '刚刚'), S.google({}, '正在读取'), S.file(), S.todo({}, '正在读取')], adding(), '', { sync: true })]
+  ['按了“全部同步”：按钮转着，读完的来源先写“刚刚”', () => conn([S.school({}, '刚刚'), S.google({}, '正在读取'), S.file(), S.todo({}, '正在读取')], adding(), '', { sync: true })],
+  ['点名称旁边的箭头：这个账号的日历收起来，下次打开还是收着', () => conn(all5({ google: { fold: 1 } }))]
 )
 // Every message the app can show when adding or reading a source, in the words of the new design.
 const WORDS = [
