@@ -29,4 +29,4 @@ together when the owner says so. Until then nothing in the app changes.
 ## Next steps
 
 - Add what the owner finds, one line each.
-- On the owner's word: the choices, the order, then the fixes.
+- [The plan](../plans/DW-042-fix-plan.md) is proposed (2026-12-30): two sessions side by side. It waits for the owner's yes to D-01 to D-06.
