@@ -1,6 +1,7 @@
 # DW-042 · Fixing the small problems
 
-Status: **proposed** 2026-12-30. Nothing is built.
+Status: approved by the owner on 2026-12-30 ("全部批准", replying to the question that named the plan and D-01 to D-06): all as
+recommended.
 
 ## Goal
 
