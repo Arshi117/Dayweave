@@ -86,10 +86,13 @@ test('from the strip only a week size the user had changed comes along, never it
   assert.deepEqual(fromStripSettings(null).week, WEEK_SIZE)
 })
 test('only the to-dos scroll when there are many, and every list on a low screen', () => {
-  const heights = { above: 120, events: 80, tasks: 200, below: 60, most: 900 }
+  const heights = { above: 120, events: 80, tasks: 200, below: 60, most: 900, unfolded: false }
   assert.equal(listsThatScroll(heights), 'none')
   assert.equal(listsThatScroll({ ...heights, tasks: 400 }), 'tasks')
   assert.equal(listsThatScroll({ ...heights, tasks: 400, most: 400 }), 'all')
   assert.equal(listsThatScroll({ ...heights, most: 400 }), 'all')
   assert.equal(listsThatScroll({ ...heights, events: 0, most: 400 }), 'none')
+  // What is done, unfolded: the panel grows as long as there is room.
+  assert.equal(listsThatScroll({ ...heights, tasks: 400, most: 900, unfolded: true }), 'none')
+  assert.equal(listsThatScroll({ ...heights, tasks: 900, most: 900, unfolded: true }), 'all')
 })

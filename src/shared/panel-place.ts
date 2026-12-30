@@ -114,6 +114,7 @@ const LIST_GAP = 16
 /**
  * Which list of the panel scrolls: none, the to-dos when there are many, or all of them together
  * where the screen is too low for that. Heights are those of what is in the lists, 0 for no list.
+ * `unfolded`: what is done was asked for, so the to-dos take the room there is instead of scrolling early.
  */
 export function listsThatScroll(heights: {
   above: number
@@ -121,11 +122,13 @@ export function listsThatScroll(heights: {
   tasks: number
   below: number
   most: number
+  unfolded: boolean
 }): 'none' | 'tasks' | 'all' {
-  const { above, events, tasks, below, most } = heights,
+  const { above, events, tasks, below, most, unfolded } = heights,
+    tasksMax = unfolded ? Infinity : TASKS_MAX,
     list = (height: number) => (height ? LIST_GAP + height : 0)
-  if (above + list(events) + list(Math.min(tasks, TASKS_MAX)) + below > most) return 'all'
-  return tasks > TASKS_MAX ? 'tasks' : 'none'
+  if (above + list(events) + list(Math.min(tasks, tasksMax)) + below > most) return 'all'
+  return tasks > tasksMax ? 'tasks' : 'none'
 }
 
 /** A panel let go close to one of its own places goes back to it. */

@@ -184,10 +184,10 @@ export function App() {
         at: completedTasks[task.id]
       }))
   ].sort((a, b) => b.at - a.at)
-  const donePage = screen.kind === 'open' && screen.page === 'done'
+  const unfolded = screen.kind === 'open' && screen.finished
   useEffect(() => {
-    if (donePage && !finished.length) act({ type: 'page', page: 'now' })
-  }, [donePage, finished.length])
+    if (unfolded && !finished.length) act({ type: 'finished', open: false })
+  }, [unfolded, finished.length])
 
   // ---- the windows ----
   // A sheet that was not measured yet is 0 by 0; src/tauri/shell.ts waits for its size.
@@ -700,10 +700,10 @@ export function App() {
     >
       <Panel
         open={open}
-        page={donePage ? 'done' : 'now'}
         plan={plan}
         now={now}
         finished={finished}
+        unfolded={unfolded}
         empty={empty}
         sheet={sheet?.kind ?? null}
         problem={problem || trouble !== ''}
@@ -718,7 +718,7 @@ export function App() {
           act({ type: 'toggle-settings' })
         }}
         onTuck={() => act({ type: 'close' })}
-        onPage={page => act({ type: 'page', page })}
+        onUnfold={open => act({ type: 'finished', open })}
         onNew={() => newNow()}
         onPick={id => {
           if (popup) act({ type: 'close-popup' })

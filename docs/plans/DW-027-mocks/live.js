@@ -25,11 +25,10 @@ function liveSays() {
   return on.length > 1 ? { both: on.map(e => [e.title, hm(stop(e))]) } : on.length ? { title: on[0].title, t: '到 ' + hm(stop(on[0])) } : j ? { title: j[0], t: j[1] } : e ? { title: e.title, t: hm(e.s) + ' 起' } : TEXTS[3][1]
 }
 function liveBack() {
-  if (L.view === 'fin') return finPage(L.fin.map(f => [f.name, f.src]))
   const { on, next, job } = liveNow(), j = jobs().find(x => x[0] === L.pick) || job, top = on.map(e => nowIs({ ...e, src: srcOf(e) }, L.now, L.ext[e.id], next[0])); let rest = next
   if (j) top.push(`<div class="nowb" ${L.pick ? 'data-pick="' + j[0] + '"' : ''}>${lead('todo', G.todo, null, j[0]).replace('<div class="lead"', L.pick ? `<div class="lead" tabindex="0" role="button" aria-label="收回 ${j[0]}"` : '$&')}${where(j[1] || '', ctl('完成', G.check))}</div>`)
   if (!top.length) { const e = next[0]; rest = next.slice(1); top.push(e ? lead(srcOf(e), hands(e.s), null, e.title) + where(`<b>${hm(e.s)}</b> 起${e.place ? '<br>' + e.place : ''}`) : hid('school') ? none : lead('school', hands(480), null, '大学英语') + where('明天 <b>08:00</b> 起<br>教学楼 C301')) }
-  return back(...top, `<div class="scroll live">${list(rest.map(e => row(e, L.now, { open: L.row === e.id })))}${list([...jobs().filter(x => x !== j).map(t => jobRow(t)), ...(L.fin.length ? [doneRow(L.fin.length)] : [])])}</div>`, foot(L.wk !== null, { bad: L.bad, src: L.src }))
+  return back(...top, `<div class="scroll live">${list(rest.map(e => row(e, L.now, { open: L.row === e.id })))}${list([...jobs().filter(x => x !== j).map(t => jobRow(t)), ...(!L.fin.length ? [] : L.view === 'fin' ? finRows(L.fin.map(f => [f.name, f.src])) : [doneRow(L.fin.length)])])}</div>`, foot(L.wk !== null, { bad: L.bad, src: L.src }))
 }
 const jobRow = t => job(t)
 const clockOf = v => { const m = /^(\d{1,2})[:：](\d{2})$/.exec(v.trim()); return m && +m[1] * 60 + +m[2] <= 1440 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null }
@@ -242,14 +241,13 @@ function press(b) {
   if (b.classList.contains('ev')) { const f = find(b.dataset.id); if (!f) return; L.last = f.e.id; if (L.edit?.id === f.e.id || L.sel === f.e.id) { L.edit = null; L.sel = ''; return fold('.week .pop') } if (b.dataset.own != null) return startEdit({ id: f.e.id, d: f.d, s: f.e.s, e: f.e.e, title: f.e.title, place: f.e.place }); L.edit = L.menu = null; L.sel = f.e.id; return live() }
   if (n === '收起') return shut()
   if (n === '周历') return L.wk === null ? openWeek() : shutWeek()
-  if (n === '回到详情') { L.view = 'main'; return live() }
   if (n === '延长 15 分钟') { L.ext[cur.id] = Math.min(1440, stop(cur) + 15); return live() }
   if (n === '改回原来的时间') { delete L.ext[cur.id]; return live() }
   if (n === '完成') { if (!cur) return finish((L.jobs.find(x => x[0] === L.pick) || liveNow().job)[0]); L.done.add(cur.id); L.fin.unshift({ name: cur.title, src: srcOf(cur), back: () => L.done.delete(cur.id) }); return live() }
   if (n.startsWith('完成 ')) return finish(n.slice(3))
   if (n.startsWith('放回去 ')) { const i = L.fin.findIndex(f => f.name === n.slice(4)); L.fin.splice(i, 1)[0].back(); if (!L.fin.length) L.view = 'main'; return live() }
   if (n.startsWith('给 ')) { const name = n.slice(2, -4), d = b.dataset.d ? +b.dataset.d : L.wk ? 0 : TODAY, s = b.dataset.d && (L.wk || d !== TODAY) ? 540 : Math.min(1380, Math.ceil(L.now / 60) * 60); if (L.wk === null) { goWk(0); L.a = startAt(); L.src = false } return startEdit({ d, s, e: s + 60, title: name }) }
-  if (b.classList.contains('fin')) { L.view = 'fin'; return live() }
+  if (b.classList.contains('fin')) { L.view = L.view === 'fin' ? 'main' : 'fin'; return smooth() }
   if (n === '上一周' || n === '下一周') { goWk(L.wk + (n === '上一周' ? -1 : 1)); Object.assign(L, { sel: '', edit: null, menu: null }); return live() }
   if (t === '今天') { Object.assign(L, { wk: 0, a: startAt(), sel: '', edit: null }); return live() }
   if (n === '新建日程' && L.edit && !L.edit.id) { L.edit = null; return fold('.week .pop') }
@@ -347,7 +345,6 @@ function startLive() {
     if (e.key !== 'Escape' || !L.open) return
     if (L.edit || L.sel || L.menu) { Object.assign(L, { edit: null, sel: '', menu: null }); return fold('.week .pop') }
     if (L.src && Object.keys(L.con).length) { L.con = {}; return live() }
-    if (L.view !== 'main') { L.view = 'main'; return live() }
     L.wk !== null || L.src ? shutWeek() : shut()
   })
   r.addEventListener('contextmenu', e => { if (e.target.closest('.tbt')) { e.preventDefault(); return menu('text') } const s = slot(e); if (!s) return; e.preventDefault(); if (e.target.closest('.ev')) return; L.edit = null; L.sel = ''; L.menu = { d: s.d, s: clampN(Math.floor(s.m / 15) * 15, 0, 1380) }; live(); r.querySelector('.menu button')?.focus({ preventScroll: true }) })

@@ -555,8 +555,7 @@ input.bad {
 }
 .nowb,
 .lone,
-.foot,
-.shead {
+.foot {
   flex: none;
 }
 .lead {
@@ -760,7 +759,8 @@ input.bad {
 .job:focus-within .sched {
   display: block;
 }
-.fin > b {
+.fin > b,
+.find > b {
   color: var(--m);
 }
 .find .ctl {
@@ -780,17 +780,6 @@ input.bad {
   display: flex;
   gap: 6px;
   margin: 18px 16px 0;
-}
-.shead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-}
-.shead h4 {
-  font-size: 16px;
-  line-height: 28px;
-  font-weight: 600;
 }
 /* 收起 floats in while the pointer is along the top edge. */
 .tuck {

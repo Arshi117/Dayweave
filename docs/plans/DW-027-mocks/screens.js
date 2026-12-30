@@ -48,8 +48,9 @@ const list = (rows, cls = '') => (rows.length ? `<div class="list ${cls}">${rows
 // 收起 is out of the way until the pointer comes to the top edge; the icon and Esc do the same.
 const TUCK = ctl('收起', G.tuck, 'data-tuck').replace('class="ctl"', 'class="ctl tuck"'), back = (...parts) => `<div class="panel">${parts.join('')}${TUCK}</div>`
 const D = ev('数据结构与算法'), after = now => day.filter(e => e.s > now)
-const doneRow = n => `<button class="row fin">${mk('', G.check)}<b>已完成</b><span class="t due">${n}</span></button>`
-const finPage = l => back(shead('已完成'), `<div class="list">${l.map(([t, src]) => `<div class="row find">${mk(src, G.check)}<b class="ell">${t}</b>${ctl('放回去 ' + t, G.back).replace(/data-tip="[^"]*"/, 'data-tip="放回去"')}</div>`).join('')}</div>`)
+const doneRow = (n, open = false) => `<button class="row fin" aria-expanded="${open}">${mk('', G.check)}<b>已完成</b><span class="t due">${n}</span></button>`
+// Unfolded in place: the same press folds it again.
+const finRows = l => [doneRow(l.length, true), ...l.map(([t, src]) => `<div class="row find">${mk(src, G.check)}<b class="ell">${t}</b>${ctl('放回去 ' + t, G.back).replace(/data-tip="[^"]*"/, 'data-tip="放回去"')}</div>`)]
 const X = (t, id) => ({ ...ev(t), id }), GUITAR = { s: 870, e: 990, title: '吉他社排练', place: '活动中心' }
 const base = (mid, bad) => back(nowIs(D, 642), mid, foot(false, { bad })), rest = (o = {}) => list(after(642).map((e, i) => row(e, 642, { open: o.open === i })))
 const first0 = f => back(`<div class="list first">${[['school', 'link', '连接日历'], ['own', 'pen', '新建日程']].map(([c, g, t]) => `<button class="row">${mk(c, G[g])}<b>${t}</b>${go}</button>`).join('')}</div>`, f)
@@ -60,7 +61,7 @@ const BACKS = [
   ['下一项还没开始', () => { const e = ev('概率论与数理统计习题课'); return back(lead('school', hands(840), null, e.title), where(`<b>14:00</b> 起<br>${e.place}`), list(day.filter(x => x.s > 840).map(x => row(x, 700))), list(TODO.slice(2).map(t => job(t))), foot()) }],
   ['点了一条待办：完整的名称在最上面', () => back(lead('todo', G.todo, null, TODO[1][0]), where('今天', ctl('完成', G.check)), list(day.filter(e => e.s > 760).map(e => row(e, 760))), list(TODO.filter((t, i) => i !== 1).map(t => job(t))), foot())],
   ['待办很多：列表自己滚动', () => base(rest() + list([...LONG.map(t => job(t)), doneRow(3)], 'scroll'))],
-  ['点开“已完成”：点弯箭头就放回去', () => finPage([['交概率论作业', 'todo'], ['准备下周的小组讨论', 'todo'], ['高等数学', 'school'], ['整理课程笔记', 'todo']])],
+  ['点开“已完成”：在下面展开，点弯箭头就放回去；再点一次收起', () => base(rest() + list([job(TODO[3]), ...finRows([['交概率论作业', 'todo'], ['准备下周的小组讨论', 'todo'], ['高等数学', 'school'], ['整理课程笔记', 'todo']])]))],
   ['还没连接日历', () => first0(foot(false))],
   ['更新有问题：只有“设置”上多一个红点', () => base(rest() + list(TODO.map(t => job(t))), true)]
 ]
@@ -140,7 +141,6 @@ const ev3 = WEEK[3].find(e => e.title === '计算机组成原理实验')
 OWN.add('准备下周的小组讨论').add('看电影')
 
 // ---- S-04 设置: one sheet beside the panel, like the week, with three pages: 日历, 外观, 通用 ----
-const shead = (title, extra = '') => `<div class="shead">${ctl('回到详情', G.l)}<h4>${title}</h4>${extra}</div>`
 const go = `<i class="go">${svg('<path d="M10 7l5 5-5 5"/>')}</i>`
 const pick = (name, on, note = '') => `<button class="line sw" role="switch" aria-checked="${on}" ${note ? 'disabled' : ''}><span>${name}${note ? `<small>${note}</small>` : ''}</span><i></i></button>`
 const act5 = (name, of, g, extra = '') => ctl(name + ' ' + of, g, extra).replace(/data-tip="[^"]*"/, `data-tip="${name}"`)

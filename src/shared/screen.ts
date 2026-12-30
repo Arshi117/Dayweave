@@ -50,7 +50,8 @@ export interface WeekSheet {
 export const SETTINGS_PAGES = ['calendars', 'look', 'general'] as const
 export type SettingsPage = (typeof SETTINGS_PAGES)[number]
 export type Sheet = WeekSheet | { kind: 'settings'; page: SettingsPage }
-export type Screen = { kind: 'closed' } | { kind: 'open'; opener: Opener; page: 'now' | 'done'; sheet: Sheet | null }
+/** `finished`: what is done stands unfolded below 已完成. It is folded whenever the panel opens (P-11). */
+export type Screen = { kind: 'closed' } | { kind: 'open'; opener: Opener; finished: boolean; sheet: Sheet | null }
 
 /** Where the week opens: the day it is, and the page of hours to show. */
 export interface WeekStart {
@@ -69,7 +70,7 @@ export type ScreenAction =
   | { type: 'settings-page'; page: SettingsPage }
   | { type: 'close-sheet' }
   | { type: 'words-off' }
-  | { type: 'page'; page: 'now' | 'done' }
+  | { type: 'finished'; open: boolean }
   | { type: 'turn-week'; weeks: number }
   | { type: 'go-today'; start: WeekStart }
   | { type: 'turn-page'; page: HourPage }
@@ -83,7 +84,7 @@ export const CLOSED: Screen = { kind: 'closed' }
 export const DELETE_DELAY_MS = 350
 
 const opened = (screen: Screen, opener: Opener = 'icon') =>
-  screen.kind === 'open' ? screen : { kind: 'open' as const, opener, page: 'now' as const, sheet: null }
+  screen.kind === 'open' ? screen : { kind: 'open' as const, opener, finished: false, sheet: null }
 const SETTINGS: Sheet = { kind: 'settings', page: 'calendars' }
 const newWeek = (start: WeekStart): WeekSheet => ({
   kind: 'week',
@@ -111,7 +112,6 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
     case 'escape':
       if (screen.kind === 'closed') return screen
       if (week?.popup) return inWeek({ popup: null })
-      if (screen.page === 'done') return { ...screen, page: 'now' }
       return screen.sheet ? { ...screen, sheet: null } : CLOSED
     case 'toggle-week':
       return week && screen.kind === 'open'
@@ -132,8 +132,8 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
     case 'words-off':
       // What was opened from the text goes with it; what was opened from the icon stays (P-05).
       return screen.kind === 'open' && screen.opener === 'text' ? CLOSED : screen
-    case 'page':
-      return screen.kind === 'open' ? { ...screen, page: action.page } : screen
+    case 'finished':
+      return screen.kind === 'open' ? { ...screen, finished: action.open } : screen
     case 'turn-week':
       // The form stays while the week turns, for a day in another week or a stretch over two.
       return week
