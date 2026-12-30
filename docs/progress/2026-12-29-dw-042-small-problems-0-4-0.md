@@ -37,8 +37,10 @@ together when the owner says so. Until then nothing in the app changes.
 
 ## Checks not run
 
-- `verify:design` in one run: twice stopped at its limit of 100 s, the second time with Rust compiling in DW-043. To be run again when the
-  computer is quiet.
+- `verify:design` in one run: it stops at its limit of 100 s, also with an idle processor (102 of 129 states done). The scripts and the page
+  of master stop there as well on the same day, so it is not these changes. In parts, which compare the same states, 0 differences.
+  A release needs the whole run (`docs/RELEASING.md`, `docs/validation.md`), so this is open for A4. The limit is not raised.
+- Its tip check (`too early`) fails now and then; the page of master fails it too. With a calm processor the new page passed twice.
 - Rust tests, `check_shell`, the installer: no Rust changed here; they come with 0.4.1 (A4).
 - The built app with real accounts: offline and a failed account while syncing by hand were not tried.
 
