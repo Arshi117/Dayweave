@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 /// More than this is no plan any more, and would make the page slow.
 pub const MOST: usize = 5000;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
 pub struct Range {
     pub from: Moment,
     pub to: Moment,
@@ -21,14 +21,43 @@ impl Range {
         let there = |at| (-far..far).contains(&at);
         there(self.from) && there(self.to) && self.to > self.from && self.to - self.from <= 8 * DAY
     }
+    pub fn covers(&self, other: &Range) -> bool {
+        self.from <= other.from && self.to >= other.to
+    }
+    /// Read from a file, where it may be damaged: in order, and no longer than a span is.
+    pub fn read(value: &Value) -> Option<Range> {
+        let all = (BACK + 1 + AHEAD + 1) * 7 * DAY;
+        Range::deserialize(value).ok().filter(|range| (1..=all).contains(&range.to.saturating_sub(range.from)))
+    }
 }
-/// Three weeks from this Sunday, and the week that is shown if it lies outside.
-pub fn windows(now: Moment, shown: Option<Range>, local: &Zone) -> Vec<Range> {
-    let today = local.day(now);
-    let sunday = today - (super::zone::weekday(today) + 1) % 7;
-    let own = Range { from: local.midnight(sunday), to: local.midnight(sunday + 21) };
-    let outside = shown.filter(|shown| shown.from < own.from || shown.to > own.to);
-    [own].into_iter().chain(outside).collect()
+/// How many weeks before and after this one are kept ready (DW-042, D-05).
+const BACK: i64 = 8;
+const AHEAD: i64 = 12;
+/// What is always there of a source, without asking anybody.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Span {
+    #[default]
+    Wide,
+    /// Three weeks from this Sunday: for to-dos that repeat, and for a source with more than
+    /// `MOST` items in the wide one.
+    Near,
+}
+impl Span {
+    pub fn around(self, now: Moment, local: &Zone) -> Range {
+        let today = local.day(now);
+        let weekday = super::zone::weekday(today);
+        let (first, days) = match self {
+            // The page's weeks begin on Monday, also on a Sunday.
+            Span::Wide => (today - weekday - BACK * 7, (BACK + 1 + AHEAD) * 7),
+            Span::Near => (today - (weekday + 1) % 7, 21),
+        };
+        Range { from: local.midnight(first), to: local.midnight(first + days) }
+    }
+    /// The span, and the week that is shown if it lies outside.
+    pub fn windows(self, now: Moment, shown: Option<Range>, local: &Zone) -> Vec<Range> {
+        let own = self.around(now, local);
+        [own].into_iter().chain(shown.filter(|shown| !own.covers(shown))).collect()
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -125,16 +154,35 @@ mod tests {
         let local = Zone::Fixed(8 * HOUR);
         let at = |text: &str| read_iso(text).unwrap();
         let now = at("2026-12-17T15:00:00+08:00");
-        let own = windows(now, None, &local);
+        let windows = |now, shown| Span::Near.windows(now, shown, &local);
+        let own = windows(now, None);
         assert_eq!(own.len(), 1);
         assert_eq!(iso(own[0].from), iso(at("2026-12-13T00:00:00+08:00")));
         assert_eq!(iso(own[0].to), iso(at("2027-01-03T00:00:00+08:00")));
         let inside = Range { from: at("2026-12-20T00:00:00+08:00"), to: at("2026-12-27T00:00:00+08:00") };
-        assert_eq!(windows(now, Some(inside), &local).len(), 1);
+        assert_eq!(windows(now, Some(inside)).len(), 1);
         let later = Range { from: at("2027-01-10T00:00:00+08:00"), to: at("2027-01-17T00:00:00+08:00") };
-        assert_eq!(windows(now, Some(later), &local)[1], later);
+        assert_eq!(windows(now, Some(later))[1], later);
         let sunday = at("2026-12-13T00:00:00+08:00");
-        assert_eq!(windows(sunday, None, &local)[0].from, sunday);
+        assert_eq!(windows(sunday, None)[0].from, sunday);
+    }
+    #[test]
+    fn eight_weeks_back_and_twelve_ahead_are_whole_on_every_day() {
+        let zone = Zone::named("Europe/Berlin").unwrap();
+        let monday = zone.day(read_iso("2026-10-19T10:00:00Z").unwrap());
+        for day in monday..monday + 7 {
+            let own = Span::Wide.around(zone.midnight(day) + 9 * HOUR, &zone);
+            let week = |by: i64| Range { from: zone.midnight(monday + by * 7), to: zone.midnight(monday + by * 7 + 7) };
+            assert!((-8..=12).all(|by| own.covers(&week(by))), "{}", day - monday);
+            assert!(!own.covers(&week(-9)) && !own.covers(&week(13)));
+            assert_eq!(Range::read(&serde_json::json!(own)), Some(own));
+        }
+    }
+    #[test]
+    fn a_damaged_span_covers_nothing() {
+        for value in [serde_json::json!(null), serde_json::json!({ "from": 5, "to": 1 }), serde_json::json!({ "from": i64::MIN, "to": i64::MAX })] {
+            assert_eq!(Range::read(&value), None, "{value}");
+        }
     }
     #[test]
     fn a_shown_week_is_short_and_in_order() {

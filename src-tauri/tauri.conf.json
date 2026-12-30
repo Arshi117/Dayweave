@@ -28,6 +28,10 @@
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
         "languages": ["SimpChinese", "English"],
+        "customLanguageFiles": {
+          "SimpChinese": "installer-SimpChinese.nsh",
+          "English": "installer-English.nsh"
+        },
         "installerHooks": "installer.nsh"
       }
     }
