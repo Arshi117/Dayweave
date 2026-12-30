@@ -46,4 +46,5 @@ together when the owner says so. Until then nothing in the app changes.
 
 - Add what the owner finds, one line each.
 - [The plan](../plans/DW-042-fix-plan.md) is approved (2026-12-30): two sessions side by side, A here and B in DW-043.
-- The owner looks at A1 to A3. Then A4, once B and DW-041 are merged.
+- The owner looked at pictures of A1 to A3 on 2026-12-30: 「可以，就这样」. That is the look only, not 验收: nothing is pushed.
+- A4, once B and DW-041 are merged.
