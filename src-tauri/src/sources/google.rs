@@ -1,7 +1,7 @@
 //! Google Calendar: the user's calendars and the events of those that are chosen.
 
 use super::{
-    kinds::{cut, mark, read_list, windows, Event, Range, MOST},
+    kinds::{cut, mark, read_list, Event, Range, Span, MOST},
     lock,
     login::{at, plain, Account, Client, Service, Trouble, Turn},
     settle::{settle, Part},
@@ -13,7 +13,7 @@ use crate::log::{self, Fact};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{
         atomic::{AtomicUsize, Ordering},
         Arc, Mutex,
@@ -66,13 +66,46 @@ pub struct State {
     pub range: Option<Range>,
     pub error: String,
 }
+/// The events of a week outside, of one calendar.
+type Weeks = HashMap<(String, Range), Vec<Event>>;
+/// The week that is looked at, and what is kept so that looking asks nobody (DW-042, D-05).
+#[derive(Default)]
+struct Viewed {
+    week: Option<Range>,
+    /// Everything is being read, or is to be read next.
+    all: bool,
+    width: Span,
+    /// Where `own` has the events of every chosen calendar.
+    span: Option<Range>,
+    own: Vec<Event>,
+    /// Until the app is closed; they are in no file.
+    weeks: Weeks,
+    /// What went wrong when everything was read the last time.
+    error: String,
+}
+impl Viewed {
+    fn has(&self, week: Option<Range>, calendars: &[Calendar]) -> bool {
+        here(week, self.span, &self.weeks, calendars)
+    }
+}
+fn here(week: Option<Range>, span: Option<Range>, weeks: &Weeks, calendars: &[Calendar]) -> bool {
+    let (Some(week), Some(span)) = (week, span) else { return week.is_none() };
+    let mut chosen = calendars.iter().filter(|calendar| calendar.selected);
+    span.covers(&week) || chosen.all(|calendar| weeks.contains_key(&(calendar.id.clone(), week)))
+}
+/// What the page is shown: all that is kept ready, and the week that is looked at.
+fn shown(own: &[Event], weeks: &Weeks, week: Option<Range>, calendars: &[Calendar]) -> Result<Vec<Event>, Trouble> {
+    let chosen = calendars.iter().filter(|calendar| calendar.selected);
+    let outside = chosen.filter_map(|calendar| weeks.get(&(calendar.id.clone(), week?)));
+    merge([own.to_vec()].into_iter().chain(outside.cloned()).map(|events| (events, false)).collect())
+}
 pub struct Google {
     world: Arc<World>,
     account: Account,
     state: Mutex<State>,
     /// What was chosen in the old app, until the account is connected again.
     chosen: Mutex<Vec<Calendar>>,
-    viewed: Mutex<Option<Range>>,
+    viewed: Mutex<Viewed>,
     channel: &'static str,
 }
 
@@ -116,6 +149,7 @@ impl Google {
     pub fn load(&self) {
         self.account.load();
         let (known, connected) = (self.account.known(), self.account.connected());
+        let mut viewed = lock(&self.viewed);
         let mut state = lock(&self.state);
         (state.configured, state.connected) = (known, connected);
         let cache = self.world.store.read(CACHE);
@@ -125,7 +159,7 @@ impl Google {
         if let (true, Some(cache)) = (connected, cache) {
             state.calendars = read_list(&cache["calendars"], 1000, |_: &Calendar| true);
             state.events = read_list(&cache["events"], MOST, |event: &Event| event.good() && event.calendar_id.is_some());
-            state.range = serde_json::from_value(cache["range"].clone()).ok().filter(Range::good);
+            (viewed.own, viewed.span) = (state.events.clone(), Range::read(&cache["span"]));
             state.last_synced = cache["lastSynced"].as_i64();
         }
     }
@@ -150,7 +184,9 @@ impl Google {
             self.account.if_mine(&turn, || {
                 // Another account may have signed in; nothing of the last one stays.
                 let calendars = std::mem::take(&mut *lock(&self.chosen));
-                self.replace(State { configured: true, connected: true, calendars, ..Default::default() })
+                let mut viewed = lock(&self.viewed);
+                *viewed = Viewed { week: viewed.week, ..Default::default() };
+                self.replace(State { configured: true, connected: true, calendars, ..Default::default() }, &[], None)
             })
         });
         match done {
@@ -178,11 +214,8 @@ impl Google {
         log::warn(event, &[("why", Fact::Word(trouble.name())), ("status", Fact::Number(trouble.status()))]);
     }
     /// Saved first: what is shown is also there at the next start.
-    fn replace(&self, next: State) -> Result<(), Trouble> {
-        let body = json!({
-            "calendars": next.calendars, "events": next.events,
-            "lastSynced": next.last_synced, "range": next.range,
-        });
+    fn replace(&self, next: State, own: &[Event], span: Option<Range>) -> Result<(), Trouble> {
+        let body = json!({ "calendars": next.calendars, "events": own, "lastSynced": next.last_synced, "span": span });
         self.world.store.write(CACHE, &body)?;
         *lock(&self.state) = next;
         Ok(())
@@ -212,35 +245,33 @@ impl Google {
         })?;
         Ok(all)
     }
-    fn events(&self, calendar: &Calendar, ranges: &[Range], turn: &Turn) -> Result<Vec<Event>, Trouble> {
+    fn events(&self, calendar: &Calendar, range: &Range, turn: &Turn) -> Result<Vec<Event>, Trouble> {
         let mut list = at("https://www.googleapis.com/calendar/v3/calendars");
         // The identifier is one piece of the path, whatever signs it has.
         list.path_segments_mut().expect("a path").extend([&calendar.id, "events"]);
         let mut all: Vec<Event> = vec![];
-        let mut places = std::collections::HashMap::new();
-        for range in ranges {
-            let (from, to) = (iso(range.from), iso(range.to));
-            self.pages(list.clone(), &[
-                ("timeMin", &from),
-                ("timeMax", &to),
-                ("singleEvents", "true"),
-                ("showDeleted", "false"),
-                ("orderBy", "startTime"),
-                ("maxResults", "2500"),
-                ("fields", "nextPageToken,items(id,iCalUID,summary,description,location,status,start,end)"),
-            ], turn, |item| {
-                if let Some(event) = event(item, calendar) {
-                    match places.get(&event.id) {
-                        Some(at) => all[*at] = event,
-                        None => {
-                            places.insert(event.id.clone(), all.len());
-                            all.push(event);
-                        }
+        let mut places = HashMap::new();
+        let (from, to) = (iso(range.from), iso(range.to));
+        self.pages(list, &[
+            ("timeMin", &from),
+            ("timeMax", &to),
+            ("singleEvents", "true"),
+            ("showDeleted", "false"),
+            ("orderBy", "startTime"),
+            ("maxResults", "2500"),
+            ("fields", "nextPageToken,items(id,iCalUID,summary,description,location,status,start,end)"),
+        ], turn, |item| {
+            if let Some(event) = event(item, calendar) {
+                match places.get(&event.id) {
+                    Some(at) => all[*at] = event,
+                    None => {
+                        places.insert(event.id.clone(), all.len());
+                        all.push(event);
                     }
                 }
-                if all.len() > MOST { Err(Trouble::TooMuch) } else { Ok(()) }
-            })?;
-        }
+            }
+            if all.len() > MOST { Err(Trouble::TooMuch) } else { Ok(()) }
+        })?;
         Ok(all)
     }
     /// Every item of a list that comes in pages.
@@ -274,8 +305,15 @@ impl Google {
     }
 
     pub fn refresh(&self) -> State {
+        self.read(true)
+    }
+    /// Everything, or only the week that is looked at if it lies outside of what is kept ready.
+    fn read(&self, all: bool) -> State {
         let turn = self.account.begin(|| {
+            let mut viewed = lock(&self.viewed);
             let mut state = lock(&self.state);
+            // Asked for while a week is read alone, it comes after that.
+            viewed.all |= all && state.connected;
             let may = state.connected && !state.authorizing && !state.refreshing;
             if may {
                 state.refreshing = true;
@@ -287,13 +325,19 @@ impl Google {
         self.change(|_| ());
         while match self.work(&turn) {
             Ok(again) => again,
+            // Too much for so many weeks: the few of before are tried at once, and from now on.
+            Err(Trouble::TooMuch) if self.fewer() => true,
             Err(trouble) => {
                 self.report("google.refresh-failed", trouble);
                 let _ = self.account.if_mine(&turn, || {
+                    let mut viewed = lock(&self.viewed);
                     let mut state = lock(&self.state);
                     state.refreshing = false;
                     state.error = while_last_shows(words(trouble), state.last_synced.is_some());
                     state.reconnect_required = trouble.needs_login();
+                    if std::mem::take(&mut viewed.all) {
+                        viewed.error = state.error.clone();
+                    }
                     Ok(())
                 });
                 false
@@ -301,8 +345,29 @@ impl Google {
         } {}
         self.change(|_| ())
     }
-    /// Whether another week is looked at by now.
+    fn fewer(&self) -> bool {
+        let mut viewed = lock(&self.viewed);
+        let wide = viewed.width == Span::Wide;
+        if wide {
+            // What is kept is no longer whole in any span, so the next look is at everything.
+            (viewed.width, viewed.span, viewed.all) = (Span::Near, None, true);
+        }
+        wide
+    }
+    /// Whether there is more to read by now.
     fn work(&self, turn: &Turn) -> Result<bool, Trouble> {
+        let week = {
+            let viewed = lock(&self.viewed);
+            // Without a span nothing was read whole yet.
+            viewed.week.filter(|_| !viewed.all && viewed.span.is_some())
+        };
+        match week {
+            Some(week) => self.week(week, turn),
+            None => self.everything(turn),
+        }
+    }
+    fn everything(&self, turn: &Turn) -> Result<bool, Trouble> {
+        lock(&self.viewed).all = true;
         let calendars = self.calendars(turn)?;
         self.account.if_mine(turn, || {
             lock(&self.state).calendars = calendars.clone();
@@ -313,87 +378,173 @@ impl Google {
         if chosen.len() > CHOSEN {
             return Err(Trouble::TooManyLists);
         }
-        let viewed = *lock(&self.viewed);
-        let ranges = windows((self.world.now)(), viewed, &(self.world.zone)());
-        // Three at a time.
-        let (next, loaded) = (AtomicUsize::new(0), Mutex::new(vec![None; chosen.len()]));
-        thread::scope(|scope| {
-            for _ in 0..chosen.len().min(3) {
-                scope.spawn(|| loop {
-                    let at = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(calendar) = chosen.get(at) else { return };
-                    let events = self.events(calendar, &ranges, turn);
-                    // What concerns the whole account ends the rest.
-                    if events.as_ref().is_err_and(|why| ends_all(*why)) {
-                        next.store(chosen.len(), Ordering::Relaxed);
-                    }
-                    lock(&loaded)[at] = Some(events);
-                });
-            }
-        });
-        let mut parts = vec![];
-        for (calendar, loaded) in chosen.iter().zip(lock(&loaded).drain(..).collect::<Vec<_>>()) {
+        let (ranges, looked_at) = {
+            let viewed = lock(&self.viewed);
+            (viewed.width.windows((self.world.now)(), viewed.week, &(self.world.zone)()), viewed.week)
+        };
+        let loaded = self.each(&chosen, |calendar| ranges.iter().map(|range| self.events(calendar, range, turn)).collect::<Result<Vec<_>, _>>())?;
+        let (mut parts, mut weeks) = (vec![], vec![]);
+        for (calendar, loaded) in chosen.iter().zip(loaded) {
             parts.push(match loaded {
-                Some(Ok(events)) => Part::Loaded(events),
-                Some(Err(why)) if ends_all(why) => return Err(why),
-                Some(Err(why)) => {
-                    self.report("google.calendar-failed", why);
-                    Part::Failed(format!("{}：{}", calendar.name, words(why)))
+                Ok(mut loaded) => {
+                    // The week outside, if there is one, came after the span.
+                    if let (Some(range), Some(events)) = (ranges.get(1), loaded.drain(1..).next()) {
+                        weeks.push(((calendar.id.clone(), *range), events));
+                    }
+                    Part::Loaded(loaded.remove(0))
                 }
-                None => Part::Failed(String::new()),
+                Err(why) => Part::Failed(self.part_failed(calendar, why)),
             });
         }
         self.account.if_mine(turn, || {
+            let mut viewed = lock(&self.viewed);
             let mut next = self.state();
             let old = |at: usize| {
                 let own = |event: &&Event| event.calendar_id.as_deref() == Some(chosen[at].id.as_str());
-                next.events.iter().filter(own).cloned().collect()
+                viewed.own.iter().filter(own).cloned().collect()
             };
             let done = settle(parts, old, next.last_synced, (self.world.now)());
-            next.events = merge(done.parts)?;
+            let own = merge(done.parts)?;
+            let whole = done.errors.is_empty();
+            let span = if whole { Some(ranges[0]) } else { viewed.span };
+            let mut kept = viewed.weeks.clone();
+            kept.extend(weeks);
+            next.events = shown(&own, &kept, viewed.week, &next.calendars)?;
             next.reconnect_required = false;
             next.last_synced = done.last_synced;
-            if done.errors.is_empty() {
-                next.range = viewed;
+            if whole {
+                next.range = looked_at;
             }
             next.error = done.errors.first().cloned().unwrap_or_default();
             // Held until `refreshing` is over, so a week chosen right now is not forgotten.
-            let now_viewed = lock(&self.viewed);
-            next.refreshing = done.errors.is_empty() && *now_viewed != viewed;
-            let again = next.refreshing;
-            self.replace(next)?;
+            let again = whole && !here(viewed.week, span, &kept, &next.calendars);
+            if whole && !again {
+                next.range = viewed.week;
+            }
+            next.refreshing = again;
+            let error = next.error.clone();
+            self.replace(next, &own, span)?;
+            (viewed.all, viewed.own, viewed.span, viewed.weeks, viewed.error) = (false, own, span, kept, error);
             Ok(again)
         })
     }
+    /// One week outside of the span, from the calendars it is not there of yet.
+    fn week(&self, week: Range, turn: &Turn) -> Result<bool, Trouble> {
+        let calendars = self.state().calendars;
+        let missing: Vec<&Calendar> = {
+            let viewed = lock(&self.viewed);
+            let new = |calendar: &&Calendar| !viewed.weeks.contains_key(&(calendar.id.clone(), week));
+            calendars.iter().filter(|calendar| calendar.selected).filter(new).collect()
+        };
+        let loaded = self.each(&missing, |calendar| self.events(calendar, &week, turn))?;
+        // Without a network it is no calendar's fault.
+        if !missing.is_empty() && loaded.iter().all(|answer| matches!(answer, Err(Trouble::Offline))) {
+            return Err(Trouble::Offline);
+        }
+        self.account.if_mine(turn, || {
+            let mut viewed = lock(&self.viewed);
+            let mut state = lock(&self.state);
+            let mut error = None;
+            for (calendar, loaded) in missing.iter().zip(loaded) {
+                match loaded {
+                    Ok(events) => drop(viewed.weeks.insert((calendar.id.clone(), week), events)),
+                    Err(why) => error = error.or(Some(self.part_failed(calendar, why))),
+                }
+            }
+            // The rest is as old as before, and so is what was wrong with it.
+            let whole = error.is_none();
+            let there = viewed.has(viewed.week, &calendars);
+            state.events = shown(&viewed.own, &viewed.weeks, viewed.week, &calendars)?;
+            if there {
+                state.range = viewed.week;
+            }
+            state.error = error.unwrap_or_else(|| viewed.error.clone());
+            state.reconnect_required = false;
+            state.refreshing = viewed.all || whole && !there;
+            Ok(state.refreshing)
+        })
+    }
+    fn part_failed(&self, calendar: &Calendar, why: Trouble) -> String {
+        self.report("google.calendar-failed", why);
+        format!("{}：{}", calendar.name, words(why))
+    }
+    /// What each calendar answers; three at a time.
+    fn each<T: Clone + Send>(
+        &self,
+        calendars: &[&Calendar],
+        ask: impl Fn(&Calendar) -> Result<T, Trouble> + Sync,
+    ) -> Result<Vec<Result<T, Trouble>>, Trouble> {
+        let (next, loaded) = (AtomicUsize::new(0), Mutex::new(vec![None; calendars.len()]));
+        thread::scope(|scope| {
+            for _ in 0..calendars.len().min(3) {
+                scope.spawn(|| loop {
+                    let at = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(calendar) = calendars.get(at) else { return };
+                    let answer = ask(calendar);
+                    // What concerns the whole account ends the rest.
+                    if answer.as_ref().is_err_and(|why| ends_all(*why)) {
+                        next.store(calendars.len(), Ordering::Relaxed);
+                    }
+                    lock(&loaded)[at] = Some(answer);
+                });
+            }
+        });
+        let loaded = std::mem::take(&mut *lock(&loaded));
+        if let Some(why) = loaded.iter().flatten().filter_map(|answer| answer.as_ref().err()).find(|why| ends_all(**why)) {
+            return Err(*why);
+        }
+        // Only what ends the rest leaves one without an answer.
+        Ok(loaded.into_iter().map(|answer| answer.unwrap_or(Err(Trouble::Cancelled))).collect())
+    }
     pub fn select(&self, ids: &[String]) -> State {
         {
+            let mut viewed = lock(&self.viewed);
             let mut state = lock(&self.state);
             if state.authorizing || state.refreshing {
                 return state.clone();
             }
             if ids.len() > CHOSEN {
-                drop(state);
+                drop((state, viewed));
                 return self.change(|state| state.error = words(Trouble::TooManyLists).into());
             }
             for calendar in &mut state.calendars {
                 calendar.selected = can_read(&calendar.access_role) && ids.contains(&calendar.id);
             }
+            // With other calendars the wide span may do, and what is kept is not whole for them.
+            (viewed.width, viewed.span) = (Span::Wide, None);
         }
         self.change(|_| ());
         self.refresh()
     }
+    /// Shown at once where it is kept; otherwise that week is asked for.
     pub fn set_range(&self, range: Range) -> State {
         {
             let mut viewed = lock(&self.viewed);
-            if *viewed == Some(range) && lock(&self.state).range == Some(range) {
-                return self.state();
+            let mut state = lock(&self.state);
+            if viewed.week == Some(range) && state.range == Some(range) {
+                return state.clone();
             }
-            *viewed = Some(range);
+            viewed.week = Some(range);
+            let there = state.connected && viewed.has(viewed.week, &state.calendars);
+            match shown(&viewed.own, &viewed.weeks, viewed.week, &state.calendars) {
+                Ok(events) if there => {
+                    (state.events, state.range) = (events, viewed.week);
+                    if !state.refreshing {
+                        state.error = viewed.error.clone();
+                    }
+                }
+                _ => {
+                    drop((state, viewed));
+                    return self.read(false);
+                }
+            }
         }
-        self.refresh()
+        self.change(|_| ())
     }
     pub fn disconnect(&self) -> State {
         let (token, cleared) = self.account.forget(|| {
+            let mut viewed = lock(&self.viewed);
+            *viewed = Viewed { week: viewed.week, ..Default::default() };
             let mut state = lock(&self.state);
             *state = State { configured: state.configured, ..Default::default() };
             lock(&self.chosen).clear();
@@ -445,7 +596,7 @@ pub fn event(item: &Value, calendar: &Calendar) -> Option<Event> {
 fn merge(parts: Vec<(Vec<Event>, bool)>) -> Result<Vec<Event>, Trouble> {
     let busy = |event: &Event| matches!(event.title.trim().to_lowercase().as_str(), "busy" | "忙碌" | NAMELESS);
     let mut all: Vec<Event> = vec![];
-    let mut places = std::collections::HashMap::new();
+    let mut places = HashMap::new();
     for kept in [true, false] {
         for event in parts.iter().filter(|part| part.1 == kept).flat_map(|part| &part.0) {
             let Some(at) = places.get(&event.id).copied() else {

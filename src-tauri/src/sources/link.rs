@@ -4,7 +4,7 @@
 use super::{
     calendar::{self, Provider},
     download::{address, download, Resource},
-    kinds::{cut, read_list, Event, Range, Snapshot, Task, MOST},
+    kinds::{cut, read_list, Event, Range, Snapshot, Span, Task, MOST},
     lock,
     net::Stop,
     store::Secret,
@@ -39,6 +39,8 @@ struct State {
     from: Secret,
     /// The calendar as it came, to look at another week without asking again.
     text: Option<Arc<Secret>>,
+    /// Where all its events are in what is shown.
+    span: Option<Range>,
     viewed: Option<Range>,
     /// Counts what replaces the content; work of an older turn is dropped.
     turn: u64,
@@ -90,14 +92,14 @@ impl Link {
             let saved = file.and_then(|file| {
                 let text = self.world.store.open(&file["encrypted"])?;
                 let name = file["name"].as_str().filter(|name| good_file(name, text.open()))?.to_string();
-                let mut shown = self.read(text.open(), &name, None).ok()?;
+                let (mut shown, span) = self.read(text.open(), &name, None).ok()?;
                 shown.last_synced = file["importedAt"].as_i64();
-                Some((Secret::new(name), text, shown))
+                Some((Secret::new(name), text, shown, span))
             });
             let mut state = lock(&self.state);
             match saved {
-                Some((name, text, shown)) => {
-                    *state = State { from: name, text: Some(Arc::new(text)), shown, ..Default::default() }
+                Some((name, text, shown, span)) => {
+                    *state = State { from: name, text: Some(Arc::new(text)), shown, span: Some(span), ..Default::default() }
                 }
                 None => state.shown.error = UNREADABLE.into(),
             }
@@ -118,6 +120,7 @@ impl Link {
             import_warnings: read_list(&file["importWarnings"], 100, |_: &String| true),
             ..Default::default()
         };
+        state.span = Range::read(&file["span"]);
         state.from = Secret::new(link);
     }
     pub fn refresh(&self) -> Snapshot {
@@ -131,6 +134,13 @@ impl Link {
                 return state.shown.clone();
             }
             state.viewed = Some(range);
+            // Before the first download of this start: what was saved is enough for this week.
+            if state.text.is_none() && state.span.is_some_and(|span| span.covers(&range)) {
+                state.shown.range = Some(range);
+                drop(state);
+                (self.changed)(self);
+                return self.state();
+            }
         }
         self.renew(None, Text::Kept)
     }
@@ -194,7 +204,7 @@ impl Link {
         let label = link.as_ref().map_or(from.open(), |link| link.host_str().unwrap_or_default());
         loop {
             let viewed = lock(&self.state).viewed;
-            let mut next = self.read(text.open(), label, viewed)?;
+            let (mut next, span) = self.read(text.open(), label, viewed)?;
             // Saved and shown in one go, so nothing that was removed meanwhile comes back.
             let mut state = lock(&self.state);
             if state.turn != mine {
@@ -204,14 +214,14 @@ impl Link {
                 continue;
             }
             next.last_synced = synced.or(state.shown.last_synced);
-            self.save(&from, &text, &next)?;
-            state.shown = next;
+            self.save(&from, &text, &next, span)?;
+            (state.shown, state.span) = (next, Some(span));
             state.from = from;
             state.text = Some(text);
             return Ok(());
         }
     }
-    fn save(&self, from: &Secret, text: &Secret, next: &Snapshot) -> Result<(), Fault> {
+    fn save(&self, from: &Secret, text: &Secret, next: &Snapshot, span: Range) -> Result<(), Fault> {
         let store = &self.world.store;
         if self.is_import() {
             let body = json!({ "name": from.open(), "importedAt": next.last_synced, "encrypted": store.seal(text)? });
@@ -224,13 +234,14 @@ impl Link {
             "lastSynced": next.last_synced,
             "calendarName": next.calendar_name,
             "range": next.range,
+            "span": span,
             "importWarnings": next.import_warnings,
         });
         store.write(&self.file, &body)
     }
-    /// What the page is shown of a calendar.
-    fn read(&self, text: &str, label: &str, range: Option<Range>) -> Result<Snapshot, Fault> {
-        read(text, label, range, self.provider, self.import.as_deref(), (self.world.now)(), &self.world).map(|(shown, _)| shown)
+    /// What the page is shown of a calendar, and where all its events are in it.
+    fn read(&self, text: &str, label: &str, range: Option<Range>) -> Result<(Snapshot, Range), Fault> {
+        read(text, label, range, self.provider, self.import.as_deref(), (self.world.now)(), &self.world).map(|(shown, content)| (shown, content.span))
     }
     /// A new file takes the place of the content.
     pub fn import(&self, name: &str, text: String) -> Result<(), Fault> {
@@ -273,7 +284,11 @@ pub fn read(
     world: &World,
 ) -> Result<(Snapshot, calendar::Content), Fault> {
     let list = if provider == Provider::TickTick { "TickTick" } else { label };
-    let mut content = calendar::read(text, now, range, provider, list, (world.zone)())?;
+    let read = |span| calendar::read(text, now, (span, range), provider, list, (world.zone)());
+    let mut content = match read(Span::Wide) {
+        Err(Fault::TooMany) => read(Span::Near)?,
+        other => other?,
+    };
     if let Some(mark) = import {
         if content.event_count + content.task_count == 0 {
             return Err(Fault::Format);
