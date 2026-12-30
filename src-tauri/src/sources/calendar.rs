@@ -3,7 +3,7 @@
 
 use super::{
     ics::{Component, Property, When, Zones},
-    kinds::{cut, mark, windows, Event, Range, Task, MOST},
+    kinds::{cut, mark, Event, Range, Span, Task, MOST},
     rule::{Rule, Until},
     words::Fault,
     zone::{day_key, Moment, Zone, DAY},
@@ -42,6 +42,8 @@ pub struct Content {
     pub lines: Vec<Line>,
     /// The names of what is still to be done.
     pub open: Vec<String>,
+    /// The events of it are all there, but for the week that is shown beside it.
+    pub span: Range,
 }
 /// One event as the page lists it before a file is taken in.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -271,7 +273,7 @@ fn repeats(mut rule: Rule, start: &When, length: i64, range: Range, local: &Zone
 pub fn read(
     text: &str,
     now: Moment,
-    shown: Option<Range>,
+    (span, shown): (Span, Option<Range>),
     provider: Provider,
     list: &str,
     local: Zone,
@@ -284,7 +286,9 @@ pub fn read(
     if calendars.iter().flat_map(|calendar| &calendar.parts).any(every_minute) {
         return Err(Fault::EveryMinute);
     }
-    let ranges = windows(now, shown, &local);
+    let ranges = span.windows(now, shown, &local);
+    // In the wide span a to-do that repeats would fill the panel with itself.
+    let near = Span::Near.windows(now, shown, &local);
     let zones = Zones::new(calendars, local);
     let parts = |name: &'static str| calendars.iter().flat_map(|calendar| &calendar.parts).filter(move |part| part.name == name);
     let placed = |name: &'static str| {
@@ -296,6 +300,7 @@ pub fn read(
         name: calendars.iter().find_map(|calendar| calendar.text("X-WR-CALNAME")).map(|name| cut(name.replace('\n', " ").trim(), 200).to_string()).unwrap_or_default(),
         event_count: parts("VEVENT").count(),
         task_count: parts("VTODO").count(),
+        span: ranges[0],
         ..Default::default()
     };
     let list = if content.name.is_empty() || provider == Provider::TickTick { list } else { &content.name };
@@ -370,7 +375,7 @@ pub fn read(
             tasks.add(series, own, own.start.as_ref())?;
             continue;
         }
-        for range in &ranges {
+        for range in &near {
             for turn in series.turns(*range, &zones)?.iter().filter(|turn| !turn.item.cancelled()) {
                 let due = match turn.day {
                     Some(day) => When::Day(day),
@@ -512,7 +517,7 @@ mod tests {
             let provider = Provider::read(case["provider"].as_str().unwrap()).unwrap();
             let zone = Zone::named(case["zone"].as_str().unwrap()).unwrap();
             let text = case["text"].as_str().unwrap();
-            let answer = match read(text, case["now"].as_i64().unwrap(), range, provider, case["list"].as_str().unwrap(), zone) {
+            let answer = match read(text, case["now"].as_i64().unwrap(), (Span::Near, range), provider, case["list"].as_str().unwrap(), zone) {
                 Ok(content) => json!({
                     "name": content.name, "warnings": content.warnings,
                     "events": content.events, "tasks": content.tasks
@@ -539,7 +544,7 @@ mod tests {
             let from = iso_read(monday);
             let range = Some(Range { from, to: from + 7 * DAY });
             // A computer elsewhere: the classes stay in China's time.
-            read(texts[name].as_str().unwrap(), from, range, Provider::Ical, "L", Zone::named("Europe/Berlin").unwrap()).unwrap()
+            read(texts[name].as_str().unwrap(), from, (Span::Near, range), Provider::Ical, "L", Zone::named("Europe/Berlin").unwrap()).unwrap()
         };
         let term = week("term", "2026-09-06T16:00:00Z");
         assert_eq!((term.event_count, term.task_count, term.warnings.len()), (8, 0, 0));
@@ -564,7 +569,7 @@ mod tests {
     fn starts(parts: &[String], zone: &str) -> Vec<String> {
         let text = format!("BEGIN:VCALENDAR\n{}\nEND:VCALENDAR", parts.join("\n"));
         let now = iso_read("2026-10-22T04:00:00Z");
-        let content = read(&text, now, None, Provider::Ical, "L", Zone::named(zone).unwrap()).unwrap();
+        let content = read(&text, now, (Span::Near, None), Provider::Ical, "L", Zone::named(zone).unwrap()).unwrap();
         content.events.iter().map(|event| format!("{} {}", &iso(event.start)[5..16], event.title)).collect()
     }
     fn iso_read(text: &str) -> Moment {
@@ -598,7 +603,7 @@ mod tests {
     fn too_many_events_are_an_error_and_not_a_slow_page() {
         let hourly = |n: i32| event(&format!("UID:u{n}\nDTSTART:20200101T000000Z\nDURATION:PT1H\nRRULE:FREQ=HOURLY"));
         let text = format!("BEGIN:VCALENDAR\n{}\nEND:VCALENDAR", (0..12).map(hourly).collect::<Vec<_>>().join("\n"));
-        let answer = read(&text, iso_read("2026-10-22T04:00:00Z"), None, Provider::Ical, "", Zone::UTC);
+        let answer = read(&text, iso_read("2026-10-22T04:00:00Z"), (Span::Near, None), Provider::Ical, "", Zone::UTC);
         assert_eq!(answer.err(), Some(Fault::TooMany));
     }
     /// Whatever stands in a file, it is read or refused, and never stops the app.
@@ -622,7 +627,7 @@ mod tests {
                 }
             }
             let text = letters.into_iter().collect::<String>() + "\nBEGIN:VCALENDAR\nEND:VCALENDAR";
-            let _ = read(&text, iso_read("2026-10-22T04:00:00Z"), None, Provider::TickTick, "", Zone::UTC);
+            let _ = read(&text, iso_read("2026-10-22T04:00:00Z"), (Span::Wide, None), Provider::TickTick, "", Zone::UTC);
         }
     }
 }

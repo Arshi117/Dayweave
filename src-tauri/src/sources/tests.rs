@@ -722,12 +722,12 @@ fn lists_that_come_in_pages_are_read_to_the_end() {
     });
     assert_eq!(titles(&bench.state(invoke::GOOGLE_REFRESH)), sorted(&["一", "二"]));
     let asked = bench.net.asked();
-    assert!(asked[1].contains("timeMin=2026-10-17T16%3A00%3A00.000Z&timeMax=2026-11-07T16%3A00%3A00.000Z"), "{}", asked[1]);
+    assert!(asked[1].contains("timeMin=2026-08-23T16%3A00%3A00.000Z&timeMax=2027-01-17T16%3A00%3A00.000Z"), "{}", asked[1]);
 }
 #[test]
 fn a_week_outside_is_read_as_well() {
     let (bench, _) = GOOGLE.connected();
-    let from = read_iso("2027-01-09T16:00:00Z").unwrap();
+    let from = read_iso("2027-01-23T16:00:00Z").unwrap();
     let state = bench.ask(invoke::GOOGLE_RANGE, json!({ "from": from, "to": from + 7 * DAY }));
     assert_eq!(state["range"], json!({ "from": from, "to": from + 7 * DAY }));
     let far = iso(from).replace(':', "%3A");
@@ -735,6 +735,258 @@ fn a_week_outside_is_read_as_well() {
     // The same week again asks nobody.
     bench.ask(invoke::GOOGLE_RANGE, json!({ "from": from, "to": from + 7 * DAY }));
     assert!(bench.net.asked().is_empty());
+}
+
+// ---- weeks that are kept ready (DW-042, D-05) ----
+
+/// The page's week, so many before or after this one.
+fn week(by: i64) -> Value {
+    let from = read_iso("2026-10-18T16:00:00Z").unwrap() + by * 7 * DAY;
+    json!({ "from": from, "to": from + 7 * DAY })
+}
+/// Two calendars with so many events on every day; as a server does, it gives those of the time it is asked for.
+fn full(each_day: i64) -> impl Fn(&Request) -> Answer + Send + Sync + Clone {
+    move |request| {
+        if !request.url.path().ends_with("/events") {
+            return (GOOGLE.reply)(request, &[("课程", Ok(vec![])), ("社团", Ok(vec![]))]);
+        }
+        let at = |name| read_iso(&field(&request.url, name)).unwrap();
+        let (from, to) = (at("timeMin"), at("timeMax"));
+        let days = from.div_euclid(DAY)..=to.div_euclid(DAY);
+        let starts = days.flat_map(|day| (0..each_day).map(move |n| day * DAY + n * 60_000));
+        let name = if first_calendar(request) { "课程" } else { "社团" };
+        let items = starts.filter(|start| (from..to).contains(start)).map(|start| json!({
+            "id": format!("{name}{start}"), "summary": name,
+            "start": { "dateTime": iso(start) }, "end": { "dateTime": iso(start + 60_000) } }));
+        body(json!({ "items": items.collect::<Vec<_>>() }))
+    }
+}
+fn first_calendar(request: &Request) -> bool {
+    request.url.path().contains("%E8%AF%BE%E7%A8%8B")
+}
+/// The first question waits twice at the barrier, so that something else can happen meanwhile.
+fn held(at: &Arc<Barrier>, answer: impl Fn(&Request) -> Answer + Send + Sync) -> impl Fn(&Request) -> Answer + Send + Sync {
+    let (at, first) = (at.clone(), AtomicBool::new(true));
+    move |request| {
+        if first.swap(false, Ordering::Relaxed) {
+            at.wait();
+            at.wait();
+        }
+        answer(request)
+    }
+}
+/// How many events the page has of that week.
+fn count(state: &Value, week: &Value) -> usize {
+    let (from, to) = (week["from"].as_i64().unwrap(), week["to"].as_i64().unwrap());
+    let all = state["events"].as_array().unwrap().iter();
+    all.filter(|event| (from..to).contains(&event["start"].as_i64().unwrap())).count()
+}
+fn begins(week: &Value) -> String {
+    format!("timeMin={}", iso(week["from"].as_i64().unwrap()).replace(':', "%3A"))
+}
+fn with_full(each_day: i64) -> Bench {
+    let (bench, _) = GOOGLE.connected();
+    bench.net.now(full(each_day));
+    let state = bench.state(invoke::GOOGLE_REFRESH);
+    assert_eq!(state["error"], "");
+    bench.net.asked();
+    bench
+}
+#[test]
+fn eight_weeks_back_and_twelve_ahead_are_there_and_nobody_is_asked() {
+    let mut bench = with_full(1);
+    for start in ["read just now", "from the file"] {
+        bench.net.now(|_| Err(Fault::Slow));
+        for by in (-8..=0).rev().chain(1..=12) {
+            // The page has them before it says which week it looks at.
+            assert_eq!(count(&bench.state(invoke::GOOGLE_STATE), &week(by)), 14, "{by}, {start}");
+            let state = bench.ask(invoke::GOOGLE_RANGE, week(by));
+            assert_eq!((&state["range"], state["error"].as_str()), (&week(by), Some("")));
+        }
+        assert!(bench.net.asked().is_empty(), "{start}");
+        bench.restart();
+    }
+}
+#[test]
+fn a_week_further_away_is_asked_for_alone_and_once() {
+    let bench = with_full(1);
+    let synced = bench.state(invoke::GOOGLE_STATE)["lastSynced"].clone();
+    bench.later();
+    for by in [-9, -10] {
+        let state = bench.ask(invoke::GOOGLE_RANGE, week(by));
+        assert_eq!((count(&state, &week(by)), &state["range"], &state["lastSynced"]), (14, &week(by), &synced));
+        let asked = bench.net.asked();
+        assert!(asked.len() == 2 && asked.iter().all(|line| line.contains(&begins(&week(by)))), "{asked:?}");
+    }
+    for by in [-8, -9, 0, -10] {
+        assert_eq!(count(&bench.ask(invoke::GOOGLE_RANGE, week(by)), &week(by)), 14);
+    }
+    assert!(bench.net.asked().is_empty());
+    // It is read again with everything while it is looked at.
+    bench.net.now(full(2));
+    assert_eq!(count(&bench.state(invoke::GOOGLE_REFRESH), &week(-10)), 28);
+}
+#[test]
+fn a_week_that_cannot_be_read_says_so_and_is_asked_for_again() {
+    let bench = with_full(1);
+    bench.net.now(|_| Err(Fault::Offline));
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-9));
+    assert_eq!((state["error"].as_str(), &state["refreshing"]), (Some("没有网络，先显示上次的内容"), &json!(false)));
+    assert_eq!((count(&state, &week(-9)), count(&state, &week(0))), (0, 14));
+    // There is nothing wrong with a week that is kept.
+    assert_eq!(bench.ask(invoke::GOOGLE_RANGE, week(-8))["error"], "");
+    bench.net.now(|request| if first_calendar(request) { answer(503, "{}") } else { full(1)(request) });
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-9));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-9))), (Some("课程：服务器没有回应"), 7));
+    bench.net.asked();
+    // Only the calendar that is missing is asked again.
+    bench.net.now(full(1));
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-9));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-9)), bench.net.asked().len()), (Some(""), 14, 1));
+}
+#[test]
+fn more_than_5000_in_the_wide_span_are_no_fault() {
+    let bench = with_full(30);
+    let state = bench.state(invoke::GOOGLE_STATE);
+    assert_eq!((count(&state, &week(0)), count(&state, &week(-8))), (2 * 30 * 7, 0));
+    // From now on only the few weeks are asked for, not all of it every five minutes.
+    assert_eq!(bench.state(invoke::GOOGLE_REFRESH)["error"], "");
+    let asked = bench.net.asked();
+    assert!(asked.len() == 3 && asked[1..].iter().all(|line| line.contains("timeMin=2026-10-17T16")), "{asked:?}");
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-8));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-8)), bench.net.asked().len()), (Some(""), 420, 2));
+    // With fewer calendars the wide span is tried again.
+    let state = bench.ask(invoke::GOOGLE_SELECT, json!(["课程"]));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-7))), (Some(""), 210));
+}
+#[test]
+fn a_week_that_makes_it_too_many_leaves_the_few_weeks_and_itself() {
+    let bench = with_full(17);
+    assert_eq!(count(&bench.state(invoke::GOOGLE_STATE), &week(-8)), 238);
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-9));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-9)), count(&state, &week(0))), (Some(""), 238, 238));
+}
+#[test]
+fn fast_steps_while_a_refresh_runs_show_what_is_there_and_ask_for_the_last() {
+    let bench = with_full(1);
+    let at = Arc::new(Barrier::new(2));
+    bench.net.now(held(&at, full(1)));
+    let state = thread::scope(|scope| {
+        let reading = scope.spawn(|| bench.state(invoke::GOOGLE_REFRESH));
+        at.wait();
+        let steps = (-8..0).rev().map(|by| bench.ask(invoke::GOOGLE_RANGE, week(by))).collect::<Vec<_>>();
+        for by in [-9, -10, -11] {
+            bench.ask(invoke::GOOGLE_RANGE, week(by));
+        }
+        at.wait();
+        // After the barrier, so that a step that fails does not leave the other thread waiting.
+        for (by, state) in (-8..0).rev().zip(steps) {
+            assert_eq!((&state["range"], count(&state, &week(by)), &state["refreshing"]), (&week(by), 14, &json!(true)));
+        }
+        reading.join().unwrap()
+    });
+    assert_eq!((&state["range"], count(&state, &week(-11)), &state["refreshing"]), (&week(-11), 14, &json!(false)));
+    let asked = bench.net.asked();
+    let has = |by: i64| asked.iter().any(|line| line.contains(&begins(&week(by))));
+    assert!(has(-11) && !has(-9) && !has(-10), "{asked:?}");
+    assert_eq!(asked.iter().filter(|line| line.contains("calendarList")).count(), 1);
+}
+#[test]
+fn a_refresh_asked_for_while_a_week_is_read_comes_after_it() {
+    let bench = with_full(1);
+    let at = Arc::new(Barrier::new(2));
+    bench.net.now(held(&at, full(2)));
+    let state = thread::scope(|scope| {
+        let reading = scope.spawn(|| bench.ask(invoke::GOOGLE_RANGE, week(-9)));
+        at.wait();
+        bench.state(invoke::GOOGLE_REFRESH);
+        at.wait();
+        reading.join().unwrap()
+    });
+    assert_eq!((count(&state, &week(0)), &state["refreshing"]), (28, &json!(false)));
+    assert_eq!(bench.net.asked().iter().filter(|line| line.contains("calendarList")).count(), 1);
+}
+#[test]
+fn what_is_kept_of_a_calendar_goes_with_it() {
+    let bench = with_full(1);
+    bench.ask(invoke::GOOGLE_RANGE, week(-9));
+    bench.ask(invoke::GOOGLE_RANGE, week(0));
+    bench.ask(invoke::GOOGLE_SELECT, json!(["课程"]));
+    assert_eq!(count(&bench.ask(invoke::GOOGLE_RANGE, week(-9)), &week(-9)), 7);
+    bench.state(invoke::GOOGLE_DISCONNECT);
+    let state = bench.ask(invoke::GOOGLE_RANGE, week(-8));
+    assert_eq!((state["events"].clone(), bench.folder.read(GOOGLE.cache)), (json!([]), String::new()));
+}
+/// A file of version 0.4.0 has three weeks and does not say so.
+#[test]
+fn a_file_that_does_not_say_what_it_covers_is_not_trusted_for_other_weeks() {
+    let mut bench = with_full(1);
+    let store = Store::new(bench.folder.0.clone(), Box::new(Vault::default()));
+    let mut old = bench.file(GOOGLE.cache);
+    old.as_object_mut().unwrap().remove("span");
+    old["events"].as_array_mut().unwrap().retain(|event| event["start"].as_i64() > week(0)["from"].as_i64());
+    old["range"] = week(0);
+    store.write(GOOGLE.cache, &old).unwrap();
+    bench.restart();
+    assert_eq!(count(&bench.state(invoke::GOOGLE_STATE), &week(1)), 14);
+    assert_eq!(count(&bench.ask(invoke::GOOGLE_RANGE, week(-8)), &week(-8)), 14);
+    assert!(!bench.net.asked().is_empty());
+}
+
+/// A lesson and a to-do every day, without an end.
+fn daily() -> String {
+    let event = |name: &str, length: &str| {
+        format!("BEGIN:VEVENT\r\nUID:{name}\r\nDTSTART:20260101T020000Z\r\nDURATION:{length}\r\nRRULE:FREQ=DAILY\r\nSUMMARY:{name}\r\nEND:VEVENT\r\n")
+    };
+    format!("BEGIN:VCALENDAR\r\n{}{}END:VCALENDAR", event("课", "PT1H"), event("背单词", "PT0S"))
+}
+fn look_at(bench: &Bench, week: &Value) -> Value {
+    bench.ask(invoke::LINKS_RANGE, week.clone())["sources"][0]["snapshot"].clone()
+}
+#[test]
+fn a_link_has_the_same_weeks_ready_also_after_a_restart_with_a_slow_server() {
+    let (mut bench, id, _) = with_link();
+    bench.net.now(|_| answer(200, daily()));
+    refresh_link(&bench, &id);
+    bench.net.asked();
+    for start in ["read just now", "from the file"] {
+        bench.net.now(|_| Err(Fault::Slow));
+        for by in (-8..=0).rev().chain(1..=12) {
+            assert_eq!(count(&bench.state(invoke::LINKS_STATE)["sources"][0]["snapshot"], &week(by)), 7, "{by}, {start}");
+            let state = look_at(&bench, &week(by));
+            assert_eq!((&state["range"], state["error"].as_str()), (&week(by), Some("")));
+        }
+        assert!(bench.net.asked().is_empty(), "{start}");
+        bench.restart();
+    }
+    // Further away the calendar itself is needed, once.
+    bench.net.now(|_| answer(200, daily()));
+    for by in [-9, -10, -9] {
+        assert_eq!(count(&look_at(&bench, &week(by)), &week(by)), 7);
+    }
+    assert_eq!(bench.net.asked().len(), 1);
+}
+#[test]
+fn a_to_do_that_repeats_does_not_fill_the_panel() {
+    let (bench, id, _) = with_link();
+    bench.net.now(|_| answer(200, daily()));
+    let state = refresh_link(&bench, &id);
+    let mut days: Vec<&str> = state["tasks"].as_array().unwrap().iter().map(|task| task["dueDate"].as_str().unwrap()).collect();
+    days.sort();
+    // Three weeks from Sunday, and the first moment of the day after, as before.
+    assert_eq!((days.len(), days[0], days[20]), (21, "2026-10-18", "2026-11-07"));
+    assert_eq!(state["events"].as_array().unwrap().len(), 21 * 7);
+}
+#[test]
+fn a_link_with_more_than_5000_in_the_wide_span_shows_the_few_weeks() {
+    let (bench, id, _) = with_link();
+    let hourly = |n: i32| format!("BEGIN:VEVENT\r\nUID:{n}\r\nDTSTART:20260101T000000Z\r\nDURATION:PT1H\r\nRRULE:FREQ=HOURLY\r\nSUMMARY:x\r\nEND:VEVENT\r\n");
+    let text = format!("BEGIN:VCALENDAR\r\n{}END:VCALENDAR", (0..4).map(hourly).collect::<String>());
+    bench.net.now(move |_| answer(200, text.clone()));
+    let state = refresh_link(&bench, &id);
+    assert_eq!((state["error"].as_str(), count(&state, &week(0)), count(&state, &week(-8))), (Some(""), 4 * 24 * 7, 0));
+    let state = look_at(&bench, &week(-8));
+    assert_eq!((state["error"].as_str(), count(&state, &week(-8))), (Some(""), 4 * 24 * 7));
 }
 
 // ---- signing in ----
