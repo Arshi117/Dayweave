@@ -20,13 +20,30 @@ together when the owner says so. Until then nothing in the app changes.
 
 - [The list](../plans/DW-042-small-problems.md), with the first three lines taken over from DW-041. No app code.
 - Whether the own events survived the install of 0.4.0 was looked at, read-only: line 5 of the list.
+- A1 (line 6): 已完成 unfolds below its row and folds again; every finished item is there, a long list scrolls, and the row that folds it
+  stays in view. Folded again whenever the panel opens.
+- A2 (line 1): 全部同步 beside the three pages of 设置 › 日历. It turns while it reads, each source says 正在读取 until it is done, and a
+  failure stands at its own source. Files are not read again.
+- A3 (line 2): an arrow at each account folds all its calendars; kept in `dayweave.sources.folded.v1`. 还有 N 个 is gone.
+- [What changes in the product](../product/2026-12-30-small-changes.md), and the mocks: S-02.07 and S-04.17 changed, S-04.44 and
+  S-04.45 new.
+
+## Checks
+
+- `npm run check`: passed, 178 tests.
+- `verify:design` with the page built beforehand, all states in four parts: 0 differences.
+- By hand in the preview with made-up data: put back, fold, close and open again, a window 400 high, sync pressed twice, folding kept after
+  a reload, a damaged stored value.
 
 ## Checks not run
 
-- `npm run check` and the checks of [validation](../validation.md): only documents changed. `node scripts/check-docs.mjs` is run for
-  each commit.
+- `verify:design` in one run: twice stopped at its limit of 100 s, the second time with Rust compiling in DW-043. To be run again when the
+  computer is quiet.
+- Rust tests, `check_shell`, the installer: no Rust changed here; they come with 0.4.1 (A4).
+- The built app with real accounts: offline and a failed account while syncing by hand were not tried.
 
 ## Next steps
 
 - Add what the owner finds, one line each.
-- [The plan](../plans/DW-042-fix-plan.md) is approved (2026-12-30): two sessions side by side, A here and B in a task of its own.
+- [The plan](../plans/DW-042-fix-plan.md) is approved (2026-12-30): two sessions side by side, A here and B in DW-043.
+- The owner looks at A1 to A3. Then A4, once B and DW-041 are merged.
