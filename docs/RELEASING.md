@@ -1,8 +1,7 @@
 # Windows release
 
-A release is published only on the owner's word (`AGENTS.md`). The last published one is 0.1.2, built with Electron, for Windows
-and the Mac; its notes and packages are on [GitHub](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2). There is no Mac
-version for now ([ADR 0008](architecture/0008-the-design-decides-the-technology.md)).
+A release is published only on the owner's word (`AGENTS.md`). The last one for the Mac is
+[0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2), built with Electron. There is no Mac version for now ([ADR 0008](architecture/0008-the-design-decides-the-technology.md)).
 
 ## Build
 
