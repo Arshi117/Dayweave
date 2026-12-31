@@ -13,9 +13,9 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::{
-    core::{w, Result},
+    core::{w, Result, BOOL},
     Win32::{
-        Foundation::HWND,
+        Foundation::{HWND, LPARAM},
         System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED},
         UI::{
             Accessibility::*,
@@ -60,7 +60,12 @@ impl Eyes {
         Ok(Eyes { automation, asked, all })
     }
     unsafe fn read(&self, taskbar: HWND) -> Result<Vec<Part>> {
-        let root = self.automation.ElementFromHandle(taskbar)?;
+        let mut icons: Vec<HWND> = Vec::new();
+        let _ = EnumChildWindows(Some(taskbar), Some(on_child), LPARAM(&mut icons as *mut _ as isize));
+        parts_in(&icons, taskbar, |window| self.buttons(window))
+    }
+    unsafe fn buttons(&self, window: HWND) -> Result<Vec<Part>> {
+        let root = self.automation.ElementFromHandle(window)?;
         let list = root.FindAllBuildCache(TreeScope_Descendants, &self.all, &self.asked)?;
         let mut parts = Vec::new();
         for index in 0..list.Length()? {
@@ -79,6 +84,24 @@ impl Eyes {
         }
         Ok(parts)
     }
+}
+
+/// Windows 11 draws the icons in a window of its own inside the taskbar.
+unsafe extern "system" fn on_child(window: HWND, icons: LPARAM) -> BOOL {
+    if class_of(window).ends_with("DesktopWindowContentBridge") {
+        (*(icons.0 as *mut Vec<HWND>)).push(window);
+    }
+    true.into()
+}
+/// Asks only the windows with the icons: a quarter of the work of asking the whole taskbar (DW-044).
+/// The whole one is asked when there is no such window, one does not answer, or no button is in them.
+fn parts_in<W: Copy>(icons: &[W], taskbar: W, read: impl Fn(W) -> Result<Vec<Part>>) -> Result<Vec<Part>> {
+    let found: Result<Vec<_>> = icons.iter().map(|window| read(*window)).collect();
+    let found: Vec<Part> = found.unwrap_or_default().into_iter().flatten().collect();
+    if found.is_empty() {
+        return read(taskbar);
+    }
+    Ok(found)
 }
 
 thread_local! {
@@ -177,5 +200,40 @@ pub fn run() {
                 looks.push(now);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use windows::Win32::Foundation::E_FAIL;
+
+    const TASKBAR: u32 = 0;
+
+    /// Which windows were asked, and how many buttons came back. `answers`: buttons in each window, or no answer.
+    fn asked(icons: &[u32], answers: &[(u32, Option<i32>)]) -> (Vec<u32>, Option<usize>) {
+        let asked = RefCell::new(Vec::new());
+        let found = parts_in(icons, TASKBAR, |window| {
+            asked.borrow_mut().push(window);
+            let buttons = answers.iter().find(|(of, _)| *of == window).and_then(|(_, buttons)| *buttons);
+            let part = |x| Part { kind: "Button".into(), x, y: 0, width: 1, height: 1 };
+            buttons.map(|buttons| (0..buttons).map(part).collect()).ok_or_else(|| E_FAIL.into())
+        });
+        (asked.into_inner(), found.ok().map(|parts| parts.len()))
+    }
+
+    #[test]
+    fn only_the_windows_with_the_icons_are_asked() {
+        assert_eq!(asked(&[1], &[(TASKBAR, Some(24)), (1, Some(24))]), (vec![1], Some(24)));
+        assert_eq!(asked(&[1, 2], &[(TASKBAR, Some(24)), (1, Some(20)), (2, Some(4))]), (vec![1, 2], Some(24)));
+    }
+    #[test]
+    fn the_whole_taskbar_is_asked_when_they_tell_nothing() {
+        let whole = (TASKBAR, Some(9));
+        assert_eq!(asked(&[], &[whole]), (vec![TASKBAR], Some(9)));
+        assert_eq!(asked(&[1], &[whole, (1, Some(0))]), (vec![1, TASKBAR], Some(9)));
+        assert_eq!(asked(&[1, 2], &[whole, (1, Some(3)), (2, None)]), (vec![1, 2, TASKBAR], Some(9)));
+        assert_eq!(asked(&[1], &[(TASKBAR, None), (1, None)]), (vec![1, TASKBAR], None));
     }
 }
