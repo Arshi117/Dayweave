@@ -3,7 +3,7 @@ type: progress
 status: in progress
 date: 2026-12-31
 task: DW-044
-scope: Why the app is over 1 % of one core at rest when the text in the taskbar is on, and a proposed fix
+scope: Why the app is over 1 % of one core at rest when the text in the taskbar is on, and the fix
 topics: [taskbar, performance, windows]
 ---
 
@@ -38,13 +38,17 @@ together with an update of its own. This is inferred: that run kept no counts, a
 
 The check itself is coarse: it counts in steps of 16 ms, and differed by up to 0.2 from the count of cycles in the same minute.
 
-## Proposed, waiting for the owner
+## Approved and built
+
+The owner approved both on 2026-12-31 ("批准 F-01、F-02").
 
 - **F-01 · Ask only the window with the icons.** The reader looks for `DesktopWindowContentBridge` inside the taskbar and reads that. If
   there is none, or no button is found in it, it reads the whole taskbar as now (older Windows). When it looks stays the same, so the text
   leaves an icon as fast as before. Expected, not measured: about a quarter of the reader's load, 3.4 to about 0.8 % in the case above.
+  Built in `reader.rs` (`parts_in`); it also reads the whole taskbar when one of these windows does not answer.
 - **F-02 · The check measures rest.** `check_shell rest` starts 75 s after the start, counts cycles, and counts the taskbar's changes. A
-  minute with changes is reported as "not at rest" and has to be repeated; it neither passes nor fails.
+  minute with changes is reported as "not at rest" and has to be repeated; it neither passes nor fails (exit code 2). Without the text
+  nothing of the app looks at the taskbar, so there the changes are only shown.
 
 Not proposed:
 
@@ -56,10 +60,15 @@ With F-01, many button changes a minute can still take the app over 1 %; A-20 pr
 ## Done when
 
 - [x] The cause is shown by measurements
-- [ ] The owner approves a fix by ID
-- [ ] `check_shell rest <app> text` is under 1 % three times in a row
+- [x] The owner approves a fix by ID: F-01 and F-02
+- [x] `check_shell rest <app> text` is under 1 % three times in a row: 0.22, 0.23, 0.20 %, no change in the taskbar meanwhile
 - [ ] `check_shell text` passes, including "never on an icon" (takes the screen and the mouse: ask first)
 
 ## Checks
 
-- Not run yet: `cargo test`, `check_shell text`: no code of the app has changed.
+- `npm run check`: exit 0, 180 tests pass. `node scripts/cargo.mjs test`: 157 passed, 0 failed, 2 ignored; two are new, for which windows
+  are asked and when the whole taskbar is.
+- The reader of 0.4.0 and the new one gave the same 24 buttons at the same places, five times in turns.
+- Not run yet: `check_shell text`, and the load while a button comes and goes. Both are seen on the owner's screen, so they wait for
+  their word.
+- `NOT AT REST` was not seen in a run: nothing changed in the three minutes. The run with a coming and going button can show it.

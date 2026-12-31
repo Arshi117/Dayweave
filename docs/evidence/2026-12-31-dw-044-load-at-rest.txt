@@ -36,3 +36,12 @@ GetProcessTimes in steps of 16 ms. Both looked at the same minute where both are
    third    0.52 / 0.34
    Earlier the same day, the second and third start of another fresh copy (check): old 1.80 (engine's main process
    1.28, reader 0.16), new 1.67 (1.33, 0.05; no message from the taskbar in that minute).
+
+6. With F-01 and F-02 (the same day, other projects open on the computer)
+   check_shell rest <app> text, three times one after the other, cycles, from 75 s after the start:
+     0.22, 0.23, 0.20   reader 0.03 each time   0 changes in the taskbar   ALL PASS
+   The reader of 0.4.0 and the new one, five times in turns: the same line each time, 24 buttons.
+   One reading, median of 25, in turns (processor, clock; the experiment's own program):
+     whole taskbar                        13.4 ms   32.8 ms
+     only the window with the icons        2.6 ms   13.6 ms
+   cargo test: 157 passed, 0 failed, 2 ignored. npm run check: exit 0, 180 tests pass.
