@@ -30,7 +30,9 @@ together when the owner says so. Until then nothing in the app changes.
 
 ## Checks
 
-- `npm run check`: passed, 178 tests.
+- `npm run check`: passed, 178 tests; again with DW-043 taken in: exit 0, 180 tests pass, 0 fail.
+- With DW-043 taken in: `node scripts/cargo.mjs test` 155 passed, 0 failed, 2 ignored; `npm run build:tauri` built, `check_shell sources`
+  ALL PASS (made-up file, no account).
 - `verify:design` with the page built beforehand, all states in four parts: 0 differences.
 - By hand in the preview with made-up data: put back, fold, close and open again, a window 400 high, sync pressed twice, folding kept after
   a reload, a damaged stored value.
@@ -41,7 +43,8 @@ together when the owner says so. Until then nothing in the app changes.
   of master stop there as well on the same day, so it is not these changes. In parts, which compare the same states, 0 differences.
   A release needs the whole run (`docs/RELEASING.md`, `docs/validation.md`), so this is open for A4. The limit is not raised.
 - Its tip check (`too early`) fails now and then; the page of master fails it too. With a calm processor the new page passed twice.
-- Rust tests, `check_shell`, the installer: no Rust changed here; they come with 0.4.1 (A4).
+- `verify:design` after taking in DW-043: that changed nothing of the page or the mocks.
+- The other points of `check_shell` and the installer: DW-043 ran those its changes touch; the rest comes with 0.4.1 (A4).
 - The built app with real accounts: offline and a failed account while syncing by hand were not tried.
 
 ## Next steps
@@ -49,4 +52,7 @@ together when the owner says so. Until then nothing in the app changes.
 - Add what the owner finds, one line each.
 - [The plan](../plans/DW-042-fix-plan.md) is approved (2026-12-30): two sessions side by side, A here and B in DW-043.
 - The owner looked at pictures of A1 to A3 on 2026-12-30: 「可以，就这样」. That is the look only, not 验收: nothing is pushed.
-- A4, once B and DW-041 are merged.
+- Part B is accepted by the owner and taken in here with master (2026-12-30), so both parts are on this branch.
+- When this branch is merged: tell the session "Load at rest with the taskbar text", which waits for it before it
+  starts.
+- A4, once this branch and DW-041 are merged.
