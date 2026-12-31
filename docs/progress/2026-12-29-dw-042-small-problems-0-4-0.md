@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-29
 task: DW-042
 scope: The small problems the owner finds while trying 0.4.0, written down first and fixed together later
@@ -15,6 +15,7 @@ Branch: `dw-042-small-problems-0-4-0`
 
 The owner (2026-12-29) tries 0.4.0 alone and does not publish it yet. Every small problem is written down first; all are fixed
 together when the owner says so. Until then nothing in the app changes.
+Accepted by the owner on 2026-12-31 ("DW-042 验收"), with the points under "Checks not run" known.
 
 ## What changed
 
@@ -49,10 +50,9 @@ together when the owner says so. Until then nothing in the app changes.
 
 ## Next steps
 
-- Add what the owner finds, one line each.
-- [The plan](../plans/DW-042-fix-plan.md) is approved (2026-12-30): two sessions side by side, A here and B in DW-043.
-- The owner looked at pictures of A1 to A3 on 2026-12-30: 「可以，就这样」. That is the look only, not 验收: nothing is pushed.
-- Part B is accepted by the owner and taken in here with master (2026-12-30), so both parts are on this branch.
-- When this branch is merged: tell the session "Load at rest with the taskbar text", which waits for it before it
-  starts.
-- A4, once this branch and DW-041 are merged.
+- A4 of [the plan](../plans/DW-042-fix-plan.md), version 0.4.1: a task of its own once DW-041 is merged. It needs the whole `verify:design`
+  in one run, see above.
+- The trial goes on: what the owner finds from now on gets the next number in [the list](../plans/DW-042-small-problems.md), in a task of
+  its own.
+- 已完成 can show ticked-off items of up to 8 weeks back since DW-043. The owner was told and asked for no change.
+- The load at rest with the text in the taskbar has a session of its own, which waits for this branch to be merged.
