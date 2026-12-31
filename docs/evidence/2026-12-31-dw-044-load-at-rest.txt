@@ -1,0 +1,38 @@
+DW-044, 2026-12-31. Percent of one core over 60 s, text on. "old" is 0.4.0 as installed, "new" is master 6649a6b.
+"cycles" counts processor cycles (QueryProcessCycleTime); "check" is `check_shell rest <app> text`, which uses
+GetProcessTimes in steps of 16 ms. Both looked at the same minute where both are given.
+
+1. Computer quiet, taskbar unchanged, in turns, from 7 s after the start
+   version            new    old    new    old
+   cycles             0.44   0.45   0.47   0.46
+     reader           0.07   0.07   0.07   0.07
+     engine, main     0.21   0.22   0.23   0.23
+   check              0.23   0.52   0.31   0.36   (limit 1)
+   From 75 s after the start (new): 0.20, reader 0.07, engine's main process 0.06.
+
+2. One thing changing, from 10 s after the start (new, cycles)
+   another window moves 10 times a second         0.41   reader 0.07
+   a button comes and goes every 2.85 s           4.80   reader 3.43, engine and app about 1.35
+   The same with the check: old 4.90 (reader 3.78), new 5.08 (reader 3.46).
+
+3. What wakes the reader (10 s each, a change a second)
+   title 0 messages, progress bar 0, flashing button 0
+   button comes and goes: 126 messages, 50 reads, 49 changed lists
+   Untouched for 40, 80 and 90 s: 0 messages.
+
+4. One reading of the taskbar, median of 25, in turns (processor, clock)
+   as now, whole taskbar                10.7 ms   26.8 ms   29 elements, 24 buttons
+   whole taskbar, only buttons asked    11.2 ms   24.6 ms   24 elements, 24 buttons
+   only the window with the icons        2.5 ms   13.9 ms   26 elements, the same 24 buttons at the same places
+   While buttons change the first way took a median of 26.6 ms of the processor and 98 ms on the clock.
+
+5. A fresh copy of the engine's folder, three starts (new, cycles / check)
+   first    0.58 / 0.42
+   second   1.81 / 1.69   NOT ALL PASS
+            engine's main process 1.41; per second from 60 s after the start: 94 54 47 48 27 44 474 ms
+            folders made in those seconds: AutoLaunchProtocolsComponent, TrustTokenKeyCommitments,
+            CertificateRevocation, Trust Protection Lists, PKIMetadata, Speech Recognition, hyphen-data,
+            Subresource Filter
+   third    0.52 / 0.34
+   Earlier the same day, the second and third start of another fresh copy (check): old 1.80 (engine's main process
+   1.28, reader 0.16), new 1.67 (1.33, 0.05; no message from the taskbar in that minute).
