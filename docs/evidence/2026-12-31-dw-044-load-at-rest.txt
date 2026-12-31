@@ -45,3 +45,12 @@ GetProcessTimes in steps of 16 ms. Both looked at the same minute where both are
      whole taskbar                        13.4 ms   32.8 ms
      only the window with the icons        2.6 ms   13.6 ms
    cargo test: 157 passed, 0 failed, 2 ignored. npm run check: exit 0, 180 tests pass.
+
+7. On the owner's screen, with their word, the installed Dayweave closed (18:36 to 18:41)
+   check_shell text <new>: NOT ALL PASS
+     pass: back beside the icons; 5 of 5 presses, covered for 45, 23, 18, 26, 32 ms; hidden in full screen; hidden without places
+     MISS never on an icon: 9 of 580 looks with the text (923 in all), one after the other from 7923 to 8318 ms,
+     while the check opened a button every 450 ms; text 18 to 120, the first button 58 to 126
+   A button comes and goes every 2.85 s, 60 s each, cycles:
+     new, from 75 s after the start      7.23   reader 3.31   328 changes heard, NOT AT REST, exit code 2
+     0.4.0, from 10 s after the start   19.17   reader 15.03

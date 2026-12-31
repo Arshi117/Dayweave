@@ -69,6 +69,16 @@ With F-01, many button changes a minute can still take the app over 1 %; A-20 pr
 - `npm run check`: exit 0, 180 tests pass. `node scripts/cargo.mjs test`: 157 passed, 0 failed, 2 ignored; two are new, for which windows
   are asked and when the whole taskbar is.
 - The reader of 0.4.0 and the new one gave the same 24 buttons at the same places, five times in turns.
-- Not run yet: `check_shell text`, and the load while a button comes and goes. Both are seen on the owner's screen, so they wait for
-  their word.
-- `NOT AT REST` was not seen in a run: nothing changed in the three minutes. The run with a coming and going button can show it.
+- `check_shell text`, once, with the owner's word: **does not pass**. Four of five points pass; the text lay on an icon for about 0.4 s in
+  one stretch while buttons were added. The same point was missed before this task (DW-031, DW-043), but as single looks. Whether
+  F-01 makes it longer is **not known**: the reader of before was not run beside it.
+- With a button that comes and goes the reader used 3.31 %, that of 0.4.0 15.03 % minutes later (from 75 and from 10 s after the start).
+  Both are above the figures of the morning; the computer was busier. The app as a whole stays over 1 % then (7.23 %).
+- `NOT AT REST` was seen in that run: 328 changes, exit code 2.
+
+## Open: the text on an icon
+
+Unverified: after the last message the reader looks at 0, 100, 300 and 800 ms, so a button that arrives just after 300 is seen only at 800.
+A faster read may meet that gap more often. `race` in `prototype/dw-044-reader/` lets the reader of 0.4.0, the new one and one with
+looks at 0, 100, 200, 300, 450, 600 and 800 ms hear the same changes at once and says how late each is. It fills the taskbar with
+buttons for about a minute, so it waits for the owner's word. Other times to look would be a new decision (F-03).
