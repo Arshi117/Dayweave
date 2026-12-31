@@ -54,3 +54,25 @@ GetProcessTimes in steps of 16 ms. Both looked at the same minute where both are
    A button comes and goes every 2.85 s, 60 s each, cycles:
      new, from 75 s after the start      7.23   reader 3.31   328 changes heard, NOT AT REST, exit code 2
      0.4.0, from 10 s after the start   19.17   reader 15.03
+
+8. Three readers at once hear the same buttons come and go, 60 s, with the owner's word (race; the installed one stays open)
+   958 looks of a fourth reader, which asks the whole taskbar all the time; a button came onto the text's place 42 times.
+   Last word still "free" for more than 150 ms:
+     0.4.0                    7 times, longest  173 ms   297 words
+     new (F-01)              10 times, longest 1070 ms   133 words
+     F-01 and seven looks    15 times, longest 1079 ms   172 words
+   NOT A FAIR COMPARISON, see 9: two of the three ask the same window.
+
+9. Two programs that ask the same window (why; nothing changes in the taskbar, 10 s each)
+   looks over 150 ms, longest, for the first and the second program:
+     icons alone          0,   24 ms
+     whole and icons      0,   59 ms    0,   26 ms
+     whole and icons      0,   55 ms    0,   33 ms
+     icons and whole      0,   26 ms    0,   51 ms
+     icons and icons      1, 3021 ms    2, 3034 ms
+     icons and icons      1, 3025 ms    2, 3036 ms
+     whole and whole      1, 3051 ms    0,   85 ms
+     whole and whole      1, 3057 ms    1, 3067 ms
+   0.4.0 and the new one started together beside a program that asks the whole taskbar: the new one's first look took
+   3036 and 3043 ms, both times. Started one at a time, eight times each: 0.4.0 40 to 58 ms, new 18 to 24 ms;
+   the same beside a program that asks the whole taskbar: 52 to 68 ms, 19 to 34 ms.

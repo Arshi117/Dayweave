@@ -71,14 +71,23 @@ With F-01, many button changes a minute can still take the app over 1 %; A-20 pr
 - The reader of 0.4.0 and the new one gave the same 24 buttons at the same places, five times in turns.
 - `check_shell text`, once, with the owner's word: **does not pass**. Four of five points pass; the text lay on an icon for about 0.4 s in
   one stretch while buttons were added. The same point was missed before this task (DW-031, DW-043), but as single looks. Whether
-  F-01 makes it longer is **not known**: the reader of before was not run beside it.
+  F-01 makes it longer is **not known**: see the last section.
 - With a button that comes and goes the reader used 3.31 %, that of 0.4.0 15.03 % minutes later (from 75 and from 10 s after the start).
   Both are above the figures of the morning; the computer was busier. The app as a whole stays over 1 % then (7.23 %).
 - `NOT AT REST` was seen in that run: 328 changes, exit code 2.
 
 ## Open: the text on an icon
 
-Unverified: after the last message the reader looks at 0, 100, 300 and 800 ms, so a button that arrives just after 300 is seen only at 800.
-A faster read may meet that gap more often. `race` in `prototype/dw-044-reader/` lets the reader of 0.4.0, the new one and one with
-looks at 0, 100, 200, 300, 450, 600 and 800 ms hear the same changes at once and says how late each is. It fills the taskbar with
-buttons for about a minute, so it waits for the owner's word. Other times to look would be a new decision (F-03).
+`race` ran once with the owner's word: the reader of 0.4.0, the new one and one with F-01 and seven looks, all at once. The two with F-01 were
+up to 1.1 s late, that of 0.4.0 up to 0.17 s. **This does not settle it**: two programs that ask the same window at the same moment can
+block each other for 3 s, also with nothing changing and also when both ask the whole taskbar as 0.4.0 does (evidence, 8 and 9). The two
+with F-01 ask the same window, so the test itself may have made them late.
+
+- Not known: whether F-01 alone is later than 0.4.0. Only one reader at a time can tell, with buttons that come and go again.
+- Not supported so far: more looks after a change (F-03). The reader with seven looks was no faster, in the same unfair run.
+- Not explained: the 0.4 s in `check_shell text`. That check asks the whole taskbar, the new reader the window inside it, and in 10 s
+  without changes these two did not block each other.
+- Older than this task: another program that asks the same window can hold the reader for 3 s, in 0.4.0 too.
+
+`why` in `prototype/dw-044-reader/` does what `race` does and also says when each look began, how long it took and what the taskbar
+said meanwhile. Next: `why` with one reader at a time, about 40 s each. It fills the taskbar with buttons, so it waits for the owner's word.
