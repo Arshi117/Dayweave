@@ -78,16 +78,18 @@ With F-01, many button changes a minute can still take the app over 1 %; A-20 pr
 
 ## Open: the text on an icon
 
-`race` ran once with the owner's word: the reader of 0.4.0, the new one and one with F-01 and seven looks, all at once. The two with F-01 were
-up to 1.1 s late, that of 0.4.0 up to 0.17 s. **This does not settle it**: two programs that ask the same window at the same moment can
-block each other for 3 s, also with nothing changing and also when both ask the whole taskbar as 0.4.0 does (evidence, 8 and 9). The two
-with F-01 ask the same window, so the test itself may have made them late.
+**F-01 does not make the reader later.** One reader at a time, 40 s each with buttons that come and go, once (evidence, 10): the new one
+was more than 150 ms late once in 30 times, at most 154 ms; that of 0.4.0 10 times in 33, at most 378 ms, and once 1.1 s. That
+one was a look blocked for 3 s.
 
-- Not known: whether F-01 alone is later than 0.4.0. Only one reader at a time can tell, with buttons that come and go again.
-- Not supported so far: more looks after a change (F-03). The reader with seven looks was no faster, in the same unfair run.
-- Not explained: the 0.4 s in `check_shell text`. That check asks the whole taskbar, the new reader the window inside it, and in 10 s
-  without changes these two did not block each other.
-- Older than this task: another program that asks the same window can hold the reader for 3 s, in 0.4.0 too.
+- An earlier run of all readers at once (evidence, 8) said the opposite. It was not fair: two programs that ask the same window at the same
+  moment can block each other for 3 s, also with nothing changing (evidence, 9), and two of those readers did.
+- F-03 (more looks after a change) is not proposed: with seven looks the reader was no faster (4 times in 30, at most 167 ms).
+- Blocking is older than this task: a program that asks the whole taskbar can hold the reader of 0.4.0. The new one was not blocked
+  beside such a program once both were running, but was when it started at the same moment as another reader.
+- **Not explained: the 0.4 s in `check_shell text`.** The reader alone was never that late, so either it is rare or it comes from the way
+  from the reader to the text (app, page), which these tools do not see. Unverified: the button moved after the look at 300 ms and was
+  seen only at 800 ms; buttons do move about 600 ms after the last message.
 
-`why` in `prototype/dw-044-reader/` does what `race` does and also says when each look began, how long it took and what the taskbar
-said meanwhile. Next: `why` with one reader at a time, about 40 s each. It fills the taskbar with buttons, so it waits for the owner's word.
+"Never on an icon" was missed in DW-031 and DW-043 too. The box above stays open; whether that holds up this task is the owner's
+decision.

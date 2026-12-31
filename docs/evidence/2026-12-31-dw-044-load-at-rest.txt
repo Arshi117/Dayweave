@@ -76,3 +76,13 @@ GetProcessTimes in steps of 16 ms. Both looked at the same minute where both are
    0.4.0 and the new one started together beside a program that asks the whole taskbar: the new one's first look took
    3036 and 3043 ms, both times. Started one at a time, eight times each: 0.4.0 40 to 58 ms, new 18 to 24 ms;
    the same beside a program that asks the whole taskbar: 52 to 68 ms, 19 to 34 ms.
+
+10. One reader at a time, 40 s each, once, with the owner's word (why; the installed one open, its text off)
+    Beside each one program that asks the whole taskbar all the time and is taken as the truth (a look every 50 to 60 ms).
+    Buttons come and go; 212 messages of the taskbar in each run.
+                             covered   too late > 150 ms   longest                          looks: middle, longest
+      new (F-01)             30 times         1            154, 147, 143 ms                 30,   98 ms
+      0.4.0                  33 times        10            1099, 378, 263, 233 ms           77, 3096 ms
+      F-01 and seven looks   30 times         4            167, 156, 156, 155 ms            34,  127 ms
+    The 1099 ms of 0.4.0 is a look that was blocked for 3096 ms: it asks the same window as the program beside it.
+    The longest stretches of the new one began about 610 ms after the last message of the taskbar and had ended by its next look.
