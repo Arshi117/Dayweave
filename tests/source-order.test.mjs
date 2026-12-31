@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inOrder, orderAfter, sourceOrderFromStorage } from '../src/shared/source-order.ts'
+import { foldedAfter, inOrder, orderAfter, sourceOrderFromStorage } from '../src/shared/source-order.ts'
 
 const rows = ['google', 'school', 'file'].map(id => ({ id }))
 const ids = list => list.map(({ id }) => id)
@@ -16,6 +16,12 @@ test('a source that was removed and comes back is a new one', () => {
   const without = orderAfter(['google', 'school'], ['school'])
   assert.deepEqual(without, ['school'])
   assert.deepEqual(orderAfter(without, ['google', 'school']), ['school', 'google'])
+})
+test('an account is folded once however often it is asked, and the others stay as they are', () => {
+  assert.deepEqual(foldedAfter(['google'], 'microsoft', true), ['google', 'microsoft'])
+  assert.deepEqual(foldedAfter(['google', 'microsoft'], 'google', true), ['microsoft', 'google'])
+  assert.deepEqual(foldedAfter(['google', 'microsoft'], 'google', false), ['microsoft'])
+  assert.deepEqual(foldedAfter([], 'google', false), [])
 })
 test('damaged storage gives no order', () => {
   assert.deepEqual(sourceOrderFromStorage({ a: 1 }), [])

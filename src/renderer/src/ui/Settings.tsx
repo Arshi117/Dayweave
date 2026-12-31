@@ -113,6 +113,7 @@ export function Settings({
   page,
   problem,
   most,
+  sync,
   pages,
   onPage
 }: {
@@ -121,6 +122,8 @@ export function Settings({
   problem: boolean
   /** The largest this sheet can be here. */
   most: { width: number; height: number }
+  /** Reads all calendars again; only 日历 has it. */
+  sync: ReactNode
   pages: Record<SettingsPage, ReactNode>
   onPage: (page: SettingsPage) => void
 }) {
@@ -134,6 +137,7 @@ export function Settings({
       <div className="whead">
         <h4>设置</h4>
         <span className="end">
+          {page === 'calendars' && sync}
           <Choice
             name="设置的三页"
             tabs

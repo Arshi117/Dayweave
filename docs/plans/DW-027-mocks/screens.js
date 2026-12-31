@@ -48,8 +48,9 @@ const list = (rows, cls = '') => (rows.length ? `<div class="list ${cls}">${rows
 // 收起 is out of the way until the pointer comes to the top edge; the icon and Esc do the same.
 const TUCK = ctl('收起', G.tuck, 'data-tuck').replace('class="ctl"', 'class="ctl tuck"'), back = (...parts) => `<div class="panel">${parts.join('')}${TUCK}</div>`
 const D = ev('数据结构与算法'), after = now => day.filter(e => e.s > now)
-const doneRow = n => `<button class="row fin">${mk('', G.check)}<b>已完成</b><span class="t due">${n}</span></button>`
-const finPage = l => back(shead('已完成'), `<div class="list">${l.map(([t, src]) => `<div class="row find">${mk(src, G.check)}<b class="ell">${t}</b>${ctl('放回去 ' + t, G.back).replace(/data-tip="[^"]*"/, 'data-tip="放回去"')}</div>`).join('')}</div>`)
+const doneRow = (n, open = false) => `<button class="row fin" aria-expanded="${open}">${mk('', G.check)}<b>已完成</b><span class="t due">${n}</span></button>`
+// Unfolded in place: the same press folds it again.
+const finRows = l => [doneRow(l.length, true), ...l.map(([t, src]) => `<div class="row find">${mk(src, G.check)}<b class="ell">${t}</b>${ctl('放回去 ' + t, G.back).replace(/data-tip="[^"]*"/, 'data-tip="放回去"')}</div>`)]
 const X = (t, id) => ({ ...ev(t), id }), GUITAR = { s: 870, e: 990, title: '吉他社排练', place: '活动中心' }
 const base = (mid, bad) => back(nowIs(D, 642), mid, foot(false, { bad })), rest = (o = {}) => list(after(642).map((e, i) => row(e, 642, { open: o.open === i })))
 const first0 = f => back(`<div class="list first">${[['school', 'link', '连接日历'], ['own', 'pen', '新建日程']].map(([c, g, t]) => `<button class="row">${mk(c, G[g])}<b>${t}</b>${go}</button>`).join('')}</div>`, f)
@@ -60,7 +61,7 @@ const BACKS = [
   ['下一项还没开始', () => { const e = ev('概率论与数理统计习题课'); return back(lead('school', hands(840), null, e.title), where(`<b>14:00</b> 起<br>${e.place}`), list(day.filter(x => x.s > 840).map(x => row(x, 700))), list(TODO.slice(2).map(t => job(t))), foot()) }],
   ['点了一条待办：完整的名称在最上面', () => back(lead('todo', G.todo, null, TODO[1][0]), where('今天', ctl('完成', G.check)), list(day.filter(e => e.s > 760).map(e => row(e, 760))), list(TODO.filter((t, i) => i !== 1).map(t => job(t))), foot())],
   ['待办很多：列表自己滚动', () => base(rest() + list([...LONG.map(t => job(t)), doneRow(3)], 'scroll'))],
-  ['点开“已完成”：点弯箭头就放回去', () => finPage([['交概率论作业', 'todo'], ['准备下周的小组讨论', 'todo'], ['高等数学', 'school'], ['整理课程笔记', 'todo']])],
+  ['点开“已完成”：在下面展开，点弯箭头就放回去；再点一次收起', () => base(rest() + list([job(TODO[3]), ...finRows([['交概率论作业', 'todo'], ['准备下周的小组讨论', 'todo'], ['高等数学', 'school'], ['整理课程笔记', 'todo']])]))],
   ['还没连接日历', () => first0(foot(false))],
   ['更新有问题：只有“设置”上多一个红点', () => base(rest() + list(TODO.map(t => job(t))), true)]
 ]
@@ -140,7 +141,6 @@ const ev3 = WEEK[3].find(e => e.title === '计算机组成原理实验')
 OWN.add('准备下周的小组讨论').add('看电影')
 
 // ---- S-04 设置: one sheet beside the panel, like the week, with three pages: 日历, 外观, 通用 ----
-const shead = (title, extra = '') => `<div class="shead">${ctl('回到详情', G.l)}<h4>${title}</h4>${extra}</div>`
 const go = `<i class="go">${svg('<path d="M10 7l5 5-5 5"/>')}</i>`
 const pick = (name, on, note = '') => `<button class="line sw" role="switch" aria-checked="${on}" ${note ? 'disabled' : ''}><span>${name}${note ? `<small>${note}</small>` : ''}</span><i></i></button>`
 const act5 = (name, of, g, extra = '') => ctl(name + ' ' + of, g, extra).replace(/data-tip="[^"]*"/, `data-tip="${name}"`)
@@ -159,7 +159,7 @@ const line6 = ([t, w]) => (t ? `<div class="row">${w === '待办' ? mk('todo', G
 const looked = (title, line, items, rest, again = '', open = false) => `<h5>${title}</h5><p>${line}</p><div class="list look${open ? ' all' : ''}"><div class="few">${items.filter(r => r[0]).slice(0, 3).map(line6).join('')}</div><div class="full" tabindex="0" role="group" aria-label="全部">${items.map(line6).join('')}</div></div><button class="rest6" data-more aria-expanded="${open}"><span>${rest}</span><span>收起</span>${chev}</button><div class="acts4">${again}<span></span>${ctl('取消', G.x)}<button class="main">导入</button></div>`
 const cals = l => `<div class="cals">${l.map(([n, on, off]) => `<button class="cal5" aria-pressed="${!!on}" ${off ? 'disabled' : ''}>${n}</button>`).join('')}</div>`
 const say5 = (text, btn = '', late = true) => `<div class="conm${late ? ' late' : ''}" role="status"><span>${text}</span>${btn}</div>`
-const item = (src, g, name, t, o = {}) => `<div class="con${o.lit ? ' lit' : ''}${o.hov ? ' hov' : ''}" data-src="${name}"><div class="conh">${mk(o.off ? '' : src, G[g])}${o.ren ? `<input value="${name}" aria-label="来源名称">${save()}` : `<b class="ell${o.off ? ' dim' : ''}">${name}</b><span class="t soft${o.late ? ' late' : ''}">${t}</span>${o.busy ? '' : `<span class="acts5">${g === 'file' ? act5('换成新文件', name, G.again) : ''}${act5('改名', name, G.pen)}${act5('移除', name, G.bin)}</span><button class="sw" role="switch" aria-checked="${!o.off}" aria-label="在周历上显示 ${name}" data-tip="${o.off ? '显示' : '不显示'}"><i></i></button>`}`}</div>${o.cals && !o.off ? cals(o.cals) : ''}${o.msg || ''}</div>`
+const item = (src, g, name, t, o = {}) => `<div class="con${o.lit ? ' lit' : ''}${o.hov ? ' hov' : ''}" data-src="${name}"><div class="conh">${mk(o.off ? '' : src, G[g])}${o.ren ? `<input value="${name}" aria-label="来源名称">${save()}` : `<b class="ell${o.off ? ' dim' : ''}">${name}</b>${o.cals && !o.off ? `<button class="fold5" aria-expanded="${!o.fold}" aria-label="${o.fold ? '展开' : '收起'} ${name}" data-tip="${o.fold ? '展开' : '收起'}">${chev}</button>` : ''}<span class="t soft${o.late ? ' late' : ''}">${t}</span>${o.busy ? '' : `<span class="acts5">${g === 'file' ? act5('换成新文件', name, G.again) : ''}${act5('改名', name, G.pen)}${act5('移除', name, G.bin)}</span><button class="sw" role="switch" aria-checked="${!o.off}" aria-label="在周历上显示 ${name}" data-tip="${o.off ? '显示' : '不显示'}"><i></i></button>`}`}</div>${o.cals && !o.off && !o.fold ? cals(o.cals) : ''}${o.msg || ''}</div>`
 const seg = (name, items, attr, on, tab, dot) => `<div class="seg" role="${tab ? 'tablist' : 'group'}" aria-label="${name}">${items.map(([v, t]) => `<button ${tab ? 'role="tab" ' : ''}data-${attr}="${v}" ${tab ? 'aria-selected' : 'aria-pressed'}="${v === on}"${v === dot ? ` data-dot aria-label="${t}，有日历没更新"` : ''}>${t}</button>`).join('')}</div>`
 const slide6 = (name, key, v, off) => `<div class="srow${off ? ' gone' : ''}"><span>${name}</span><output>${v}%</output><span class="mid"><input type="range" min="0" max="100" step="2" value="${off ? 0 : v}" style="--v:${off ? 0 : v / 100}" data-key="${key}" aria-label="${name}" ${off ? 'disabled' : ''}></span></div>`
 const sw6 = (name, key, on) => `<div class="srow"><span>${name}</span><button class="sw" role="switch" data-sw="${key}" aria-checked="${!!on}" aria-label="${name}"><i></i></button></div>`
@@ -175,7 +175,7 @@ const PAGES6 = [['cal', '日历'], ['look', '外观'], ['more', '通用']]
 const conn = (rows, add = adding(), note = '', o = {}) => {
   o = { tab: 'cal', clear: 50, tone: 50, ...o }
   const cal = rows ? `<div class="conns"><div class="conl${rows.length > 5 ? ' many" tabindex="0' : ''}">${note}${rows.join('')}</div><div class="conr">${add}</div></div>` : `<div class="${add.startsWith('<h5>添加') ? 'alone6' : 'look6'}">${add}</div>`
-  return `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${seg('设置的三页', PAGES6, 'page6', o.tab, true, o.dot && 'cal')}</span></div><div class="pages">${[['cal', cal], ['look', looks6(o)], ['more', general6(o)]].map(([k, html]) => `<div data-of="${k}" ${o.tab === k ? '' : 'data-off'}>${html}</div>`).join('')}</div></div>`
+  return `<div class="week conn" role="dialog" aria-label="设置"><div class="whead"><h4>设置</h4><span class="end">${rows && o.tab === 'cal' && !o.files ? ctl(o.sync ? '正在同步' : '全部同步', G.again, o.sync ? 'data-busy' : '') : ''}${seg('设置的三页', PAGES6, 'page6', o.tab, true, o.dot && 'cal')}</span></div><div class="pages">${[['cal', cal], ['look', looks6(o)], ['more', general6(o)]].map(([k, html]) => `<div data-of="${k}" ${o.tab === k ? '' : 'data-off'}>${html}</div>`).join('')}</div></div>`
 }
 const GCAL = [['主日历', 1], ['社团活动', 1], ['课程提醒', 1], ['生日', 0], ['同学共享（只有忙闲）', 0, 1]], MLIST = [['任务', 1], ['作业', 1], ['购物', 0]]
 const S = { school: (o, t = '3 分钟前') => item('school', 'cal', '学校课表', t, o), google: (o, t = '3 分钟前') => item('school', 'web', 'Google 日历', t, { cals: GCAL, ...o }), file: o => item('school', 'file', '考试安排.ics', '文件', o), todo: (o, t = '1 分钟前') => item('todo', 'check', 'Microsoft To Do', t, { cals: MLIST, ...o }) }

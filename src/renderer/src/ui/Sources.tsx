@@ -14,7 +14,14 @@ import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '.
 import { dayKey, daysBetween, minuteOf } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
 import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
-import { inOrder, orderAfter, SOURCE_ORDER_KEY, sourceOrderFromStorage } from '../../../shared/source-order'
+import {
+  FOLDED_KEY,
+  foldedAfter,
+  inOrder,
+  orderAfter,
+  SOURCE_ORDER_KEY,
+  sourceOrderFromStorage
+} from '../../../shared/source-order'
 import { readStored, writeStored } from '../storage'
 import type { Planner } from '../usePlanner'
 import type { useSources } from '../useSources'
@@ -24,9 +31,8 @@ import { Ctl, Fold, G, Hands, Mark } from './glyphs'
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
 export const MAX_SOURCES = 10
-/** More sources than this scroll in a list of their own; more calendars of an account are folded. */
+/** More sources than this scroll in a list of their own. */
 const MANY = 5
-const folded = <T,>(all: readonly T[], open: boolean) => (open || all.length <= MANY ? all : all.slice(0, MANY - 1))
 const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
 const FAILED = '没有完成，请再试一次'
 
@@ -92,7 +98,7 @@ export function SourcesSheet({
   /** While a timetable is filled in no file is taken: it would throw that away. */
   onBusy: (busy: boolean) => void
   /** 设置 around this page of it. The timetable stands there alone. */
-  frame: (calendars: ReactNode) => ReactNode
+  frame: (calendars: ReactNode, sync: ReactNode) => ReactNode
 }) {
   const { google, microsoft, feed, ticktick, links } = sources
   const [address, setAddress] = useState('')
@@ -105,12 +111,13 @@ export function SourcesSheet({
   const [removing, setRemoving] = useState('')
   const [failed, setFailed] = useState<{ id: string; text: string } | null>(null)
   const [busy, setBusy] = useState('')
+  /** Sources that were asked together and have not answered yet. */
+  const [syncing, setSyncing] = useState<string[]>([])
   const [lit, setLit] = useState('')
   const [order, setOrder] = useState(() => sourceOrderFromStorage(readStored<unknown>(SOURCE_ORDER_KEY, [])))
   /** A link that was just added stays on top, where it was read, as long as this sheet is open. */
   const [newest, setNewest] = useState('')
-  /** Accounts whose calendars are all on show. */
-  const [unfolded, setUnfolded] = useState<string[]>([])
+  const [folded, setFolded] = useState(() => sourceOrderFromStorage(readStored<unknown>(FOLDED_KEY, [])))
   /** The list is at its end: nothing fades out below. */
   const [atEnd, setAtEnd] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -366,6 +373,14 @@ export function SourcesSheet({
     if (!done) return
     setRemoving('')
     planner.show(row.id, true)
+    // Connected again, its calendars are there to choose from.
+    fold(row.id, false)
+  }
+  function fold(id: string, away: boolean) {
+    const next = foldedAfter(folded, id, away)
+    // Not stored, it still folds here; the next start shows it unfolded.
+    setFolded(next)
+    writeStored(FOLDED_KEY, next)
   }
   const refresh = ({ id }: ConnectionRow): Promise<{ error: string }> =>
     id === 'google'
@@ -380,10 +395,18 @@ export function SourcesSheet({
   const again = (row: ConnectionRow) => api && act(row.id, () => refresh(row))
   async function allAgain() {
     if (!api || busy) return
+    const asked = rows.filter(row => row.kind !== 'file')
     setBusy('all')
+    setSyncing(asked.map(row => row.id))
     clear()
-    // What fails says so at its own source.
-    await Promise.allSettled(rows.filter(row => row.kind !== 'file').map(refresh))
+    // Each says when it is done, and what fails says so at its own place.
+    await Promise.all(
+      asked.map(row =>
+        refresh(row)
+          .catch(() => setFailed({ id: row.id, text: FAILED }))
+          .finally(() => setSyncing(left => left.filter(id => id !== row.id)))
+      )
+    )
     setBusy('')
   }
   function toggleCalendar(id: 'google' | 'microsoft', item: string) {
@@ -438,10 +461,11 @@ export function SourcesSheet({
         : id === 'microsoft'
           ? microsoft.lists.map(item => ({ ...item, off: false }))
           : null
-    const reading = busy === id || row.refreshing,
+    const reading = busy === id || syncing.includes(id) || row.refreshing,
       unread = choices !== null && !choices.length && !reading && !row.reconnect && !problem,
       late = Boolean(row.error) || Boolean(row.reconnect) || unread
-    const some = folded(choices ?? [], unfolded.includes(id))
+    const shown = choices !== null && choices.length > 0 && !off && !row.reconnect && (offline || !row.error)
+    const open = !folded.includes(id)
     const keys = (event: KeyboardEvent) => {
       if (event.key === 'F2' && !renaming) {
         event.preventDefault()
@@ -480,6 +504,18 @@ export function SourcesSheet({
               <b className={'ell' + (off ? ' dim' : '')} title={name} onDoubleClick={() => setRenaming({ id, name })}>
                 {name}
               </b>
+              {shown && (
+                <button
+                  type="button"
+                  className="fold5"
+                  aria-expanded={open}
+                  aria-label={(open ? '收起 ' : '展开 ') + name}
+                  data-tip={open ? '收起' : '展开'}
+                  onClick={() => fold(id, open)}
+                >
+                  <Fold />
+                </button>
+              )}
               <span className={'t soft' + (late ? ' late' : '')}>
                 {row.reconnect
                   ? '要重新登录'
@@ -520,9 +556,9 @@ export function SourcesSheet({
             </>
           )}
         </div>
-        {choices && some.length > 0 && !off && !row.reconnect && (offline || !row.error) && (
+        {shown && open && (
           <div className="cals">
-            {some.map(item => (
+            {choices.map(item => (
               <button
                 type="button"
                 key={item.id}
@@ -536,11 +572,6 @@ export function SourcesSheet({
                 {item.off ? '（只有忙闲）' : ''}
               </button>
             ))}
-            {some.length < choices.length && (
-              <button type="button" className="cal5" onClick={() => setUnfolded([...unfolded, id])}>
-                还有 {choices.length - some.length} 个
-              </button>
-            )}
           </div>
         )}
         {removing === id ? (
@@ -799,6 +830,18 @@ export function SourcesSheet({
     </>
   )
   const many = rows.length > MANY
+  const syncs = busy === 'all' || rows.some(row => row.refreshing)
+  // Nothing to ask where there are only files.
+  const sync = rows.some(row => row.kind !== 'file') && (
+    <Ctl
+      name={syncs ? '正在同步' : '全部同步'}
+      data-busy={syncs ? '' : undefined}
+      aria-disabled={Boolean(busy) || undefined}
+      onClick={() => void allAgain()}
+    >
+      {G.again}
+    </Ctl>
+  )
   const calendars = (
     <>
       {rows.length > 0 || doing.kind === 'link' ? (
@@ -846,7 +889,7 @@ export function SourcesSheet({
   return (
     <>
       {check}
-      {!wide && frame(calendars)}
+      {!wide && frame(calendars, sync)}
     </>
   )
 }
