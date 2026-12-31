@@ -555,8 +555,7 @@ input.bad {
 }
 .nowb,
 .lone,
-.foot,
-.shead {
+.foot {
   flex: none;
 }
 .lead {
@@ -760,7 +759,8 @@ input.bad {
 .job:focus-within .sched {
   display: block;
 }
-.fin > b {
+.fin > b,
+.find > b {
   color: var(--m);
 }
 .find .ctl {
@@ -780,17 +780,6 @@ input.bad {
   display: flex;
   gap: 6px;
   margin: 18px 16px 0;
-}
-.shead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-}
-.shead h4 {
-  font-size: 16px;
-  line-height: 28px;
-  font-weight: 600;
 }
 /* 收起 floats in while the pointer is along the top edge. */
 .tuck {
@@ -1296,11 +1285,11 @@ button.ev.own {
 .mname:hover {
   background: var(--face);
 }
-:is(.rest6, .mname) svg {
+:is(.rest6, .mname, .fold5) svg {
   stroke-width: 2;
   transition: transform 0.16s;
 }
-:is(.rest6, .mname)[aria-expanded='true'] svg {
+:is(.rest6, .mname, .fold5)[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 .mdays {
@@ -1663,6 +1652,23 @@ button.ev.own {
 }
 .conh > .t {
   font-weight: 500;
+}
+/* Close to the name it belongs to; the rest stays on the right. */
+.conh > b:has(+ .fold5) {
+  flex: 0 1 auto;
+}
+.fold5 {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 0 -6px;
+  border-radius: 50%;
+  color: var(--m);
+}
+.fold5:hover {
+  background: var(--face);
 }
 .conh > .sw {
   flex: none;

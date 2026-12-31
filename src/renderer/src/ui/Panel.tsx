@@ -24,10 +24,11 @@ export interface Finished {
 }
 export interface PanelProps {
   open: boolean
-  page: 'now' | 'done'
   plan: Plan
   now: number
   finished: Finished[]
+  /** The finished items show below 已完成. */
+  unfolded: boolean
   /** `first`: nothing connected and nothing made; `reading`: the first answer is not there yet. */
   empty: 'no' | 'first' | 'reading' | 'nothing'
   sheet: 'week' | 'settings' | null
@@ -42,7 +43,7 @@ export interface PanelProps {
   onWeek: () => void
   onSettings: () => void
   onTuck: () => void
-  onPage: (page: 'now' | 'done') => void
+  onUnfold: (open: boolean) => void
   onNew: () => void
   onPick: (id: string | null) => void
   onSchedule: (task: ImportedTask) => void
@@ -243,7 +244,17 @@ function rowsHeight(list: Element | null | undefined) {
   return first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : 0
 }
 /** The lists under what goes on now. The to-dos scroll when there are many, all of them on a low screen. */
-function Lists({ maxHeight, events, tasks }: { maxHeight: number; events?: ReactNode; tasks: ReactNode }) {
+function Lists({
+  maxHeight,
+  unfolded,
+  events,
+  tasks
+}: {
+  maxHeight: number
+  unfolded: boolean
+  events?: ReactNode
+  tasks: ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [scrolls, setScrolls] = useState<ReturnType<typeof listsThatScroll>>('none')
   useLayoutEffect(() => {
@@ -256,10 +267,18 @@ function Lists({ maxHeight, events, tasks }: { maxHeight: number; events?: React
         events: rowsHeight(lists.querySelector('.events')),
         tasks: rowsHeight(lists.querySelector('.tasks')),
         below: 12 + (foot ? foot.offsetHeight + 18 : 0),
-        most: maxHeight
+        most: maxHeight,
+        unfolded
       })
     )
   })
+  // Just unfolded: as much of it as fits, and always the row that folds it again.
+  useLayoutEffect(() => {
+    if (!unfolded) return
+    const rows = ref.current!.querySelectorAll('.find')
+    rows[rows.length - 1]?.scrollIntoView({ block: 'nearest' })
+    ref.current!.querySelector('.fin')?.scrollIntoView({ block: 'nearest' })
+  }, [unfolded, scrolls])
   return (
     <div ref={ref} className={'lists' + (scrolls === 'all' ? ' scroll low' : '')}>
       {events && <div className="list events">{events}</div>}
@@ -357,6 +376,7 @@ export function Panel(props: PanelProps) {
   const lists = (
     <Lists
       maxHeight={props.maxHeight}
+      unfolded={props.unfolded}
       events={
         plan.later.length > 0 &&
         plan.later.map(event => (
@@ -385,12 +405,28 @@ export function Panel(props: PanelProps) {
               />
             ))}
             {props.finished.length > 0 && (
-              <button type="button" className="row fin" data-glide="fin" onClick={() => props.onPage('done')}>
+              <button
+                type="button"
+                className="row fin"
+                data-glide="fin"
+                aria-expanded={props.unfolded}
+                onClick={() => props.onUnfold(!props.unfolded)}
+              >
                 <Mark colour="">{G.check}</Mark>
                 <b>已完成</b>
                 <span className="t due">{props.finished.length}</span>
               </button>
             )}
+            {props.unfolded &&
+              props.finished.map(item => (
+                <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
+                  <Mark colour={item.colour}>{G.check}</Mark>
+                  <b className="ell">{item.title}</b>
+                  <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
+                    {G.back}
+                  </Ctl>
+                </div>
+              ))}
           </>
         )
       }
@@ -400,72 +436,50 @@ export function Panel(props: PanelProps) {
   const turning = props.busy && !props.problem && (top.length > 0 || props.empty !== 'reading')
   const hasLists = plan.later.length + plan.tasks.length + props.finished.length > 0
 
-  const content =
-    props.page === 'done' ? (
-      <>
-        <div className="shead">
-          <Ctl name="回到详情" onClick={() => props.onPage('now')}>
-            {G.l}
-          </Ctl>
-          <h4>已完成</h4>
+  const content = (
+    <>
+      {top}
+      {!top.length && props.empty === 'first' && (
+        <div className="list first">
+          <button type="button" className="row" onClick={props.onSettings}>
+            <Mark colour="school">{G.link}</Mark>
+            <b>连接日历</b>
+            <Go />
+          </button>
+          <button type="button" className="row" data-keep="" onClick={props.onNew}>
+            <Mark colour="own">{G.pen}</Mark>
+            <b>新建日程</b>
+            <Go />
+          </button>
         </div>
-        <Lists
-          maxHeight={props.maxHeight}
-          tasks={props.finished.map(item => (
-            <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
-              <Mark colour={item.colour}>{G.check}</Mark>
-              <b className="ell">{item.title}</b>
-              <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
-                {G.back}
-              </Ctl>
-            </div>
-          ))}
-        />
-      </>
-    ) : (
-      <>
-        {top}
-        {!top.length && props.empty === 'first' && (
-          <div className="list first">
-            <button type="button" className="row" onClick={props.onSettings}>
-              <Mark colour="school">{G.link}</Mark>
-              <b>连接日历</b>
-              <Go />
-            </button>
-            <button type="button" className="row" data-keep="" onClick={props.onNew}>
-              <Mark colour="own">{G.pen}</Mark>
-              <b>新建日程</b>
-              <Go />
-            </button>
-          </div>
-        )}
-        {!top.length && props.empty === 'reading' && (
-          <Lead colour="" glyph={G.cal}>
-            正在读取
-          </Lead>
-        )}
-        {!top.length && props.empty === 'nothing' && (
-          <div className="none" role="img" aria-label="没有安排" data-tip="没有安排">
-            <Mark colour="">{G.free}</Mark>
-          </div>
-        )}
-        {hasLists && lists}
-        <div className="foot" data-glide="foot">
-          <Ctl name="周历" aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
-            {G.cal}
-          </Ctl>
-          <Ctl
-            name={props.problem ? '设置，有日历没更新' : props.busy ? '设置，正在读取' : '设置'}
-            aria-pressed={props.sheet === 'settings'}
-            data-dot={props.problem ? '' : undefined}
-            data-busy={turning ? '' : undefined}
-            onClick={props.onSettings}
-          >
-            {G.set}
-          </Ctl>
+      )}
+      {!top.length && props.empty === 'reading' && (
+        <Lead colour="" glyph={G.cal}>
+          正在读取
+        </Lead>
+      )}
+      {!top.length && props.empty === 'nothing' && (
+        <div className="none" role="img" aria-label="没有安排" data-tip="没有安排">
+          <Mark colour="">{G.free}</Mark>
         </div>
-      </>
-    )
+      )}
+      {hasLists && lists}
+      <div className="foot" data-glide="foot">
+        <Ctl name="周历" aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
+          {G.cal}
+        </Ctl>
+        <Ctl
+          name={props.problem ? '设置，有日历没更新' : props.busy ? '设置，正在读取' : '设置'}
+          aria-pressed={props.sheet === 'settings'}
+          data-dot={props.problem ? '' : undefined}
+          data-busy={turning ? '' : undefined}
+          onClick={props.onSettings}
+        >
+          {G.set}
+        </Ctl>
+      </div>
+    </>
+  )
 
   return (
     <section

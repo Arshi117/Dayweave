@@ -48,3 +48,5 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-039 | 2026-12-28 | Build the new design in the app | dw-039-build-the-new-design | 2026-12-28-dw-039-build-the-new-design.md | - |
 | DW-040 | 2026-12-29 | Updates | dw-040-updates | 2026-12-29-dw-040-updates.md | - |
 | DW-041 | 2026-12-29 | Release 0.4.0 | dw-041-release-0-4-0 | 2026-12-29-dw-041-release-0-4-0.md | - |
+| DW-042 | 2026-12-29 | Small problems of the 0.4.0 trial | dw-042-small-problems-0-4-0 | 2026-12-29-dw-042-small-problems-0-4-0.md | - |
+| DW-043 | 2026-12-30 | Earlier weeks at once, taskbar text, uninstaller | dw-043-weeks-taskbar-uninstaller | 2026-12-30-dw-043-weeks-taskbar-uninstaller.md | - |

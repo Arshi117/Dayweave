@@ -27,7 +27,7 @@ const draft = {
 const form = { type: 'form', draft, page: null, start }
 
 test('a press on the icon opens the panel, and a second press closes it with all that is open', () => {
-  assert.deepEqual(run(press), { kind: 'open', opener: 'icon', page: 'now', sheet: null })
+  assert.deepEqual(run(press), { kind: 'open', opener: 'icon', finished: false, sheet: null })
   assert.deepEqual(run(press, week, press), CLOSED)
 })
 test('every press counts: two quick ones open the panel and put it away, however it stood (P-05)', () => {
@@ -52,20 +52,26 @@ test('设置 has three pages, and opens at 日历 however it was left', () => {
   assert.equal(run(look), CLOSED)
 })
 test('the first start opens the panel alone, and leaves alone what is open', () => {
-  assert.deepEqual(run({ type: 'open' }), { kind: 'open', opener: 'icon', page: 'now', sheet: null })
+  assert.deepEqual(run({ type: 'open' }), { kind: 'open', opener: 'icon', finished: false, sheet: null })
   assert.equal(run(press, week, { type: 'open' }).sheet.kind, 'week')
 })
-test('Esc goes back one step at a time: form, finished page, sheet, panel', () => {
+test('Esc goes back one step at a time: form, sheet, panel', () => {
   const esc = { type: 'escape' }
-  let screen = run(press, week, { type: 'page', page: 'done' }, form)
+  let screen = run(press, week, { type: 'finished', open: true }, form)
   screen = nextScreen(screen, esc)
   assert.equal(screen.sheet.popup, null)
-  screen = nextScreen(screen, esc)
-  assert.equal(screen.page, 'now')
   screen = nextScreen(screen, esc)
   assert.equal(screen.sheet, null)
   assert.deepEqual(nextScreen(screen, esc), CLOSED)
   assert.deepEqual(nextScreen(CLOSED, esc), CLOSED)
+})
+test('已完成 unfolds in the panel beside whatever is open, and is folded when the panel opens again', () => {
+  const unfold = { type: 'finished', open: true }
+  const screen = run(press, week, unfold)
+  assert.deepEqual([screen.finished, screen.sheet.kind], [true, 'week'])
+  assert.equal(nextScreen(screen, { type: 'finished', open: false }).finished, false)
+  assert.equal(run(press, unfold, press, press).finished, false)
+  assert.equal(run(unfold), CLOSED)
 })
 test('switching the text off closes only what was opened from the text', () => {
   const off = { type: 'words-off' }
