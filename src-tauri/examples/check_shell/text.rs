@@ -192,6 +192,13 @@ pub fn text(path: &str) -> bool {
     pump(1500);
     let front = || unsafe { GetForegroundWindow() };
     let owner = |x, y| unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
+    // Only the kind of window and its place: a title can be private.
+    let kind = |x, y| {
+        let (mut name, mut place) = ([0u16; 64], RECT::default());
+        let length = unsafe { GetClassNameW(owner(x, y), &mut name) } as usize;
+        let _ = unsafe { GetWindowRect(owner(x, y), &mut place) };
+        format!("{} {place:?}", String::from_utf16_lossy(&name[..length]))
+    };
     let (mut covered, mut reached) = (Vec::new(), 0);
     for index in 0..5 {
         let place = RECT { left: 300, top: 300, right: 500, bottom: 400 };
@@ -219,6 +226,9 @@ pub fn text(path: &str) -> bool {
             }
             reached += used as usize;
             covered.push(time.round());
+        } else {
+            // Else a press that was never made looks like one that went wrong.
+            println!("  press {index} not made: {} stands at 400,350, {} at {empty:?}, the text at {:?}", kind(400, 350), kind(empty.0, empty.1), shown(window));
         }
         unsafe {
             let _ = DestroyWindow(other);
