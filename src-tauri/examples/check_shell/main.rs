@@ -1,6 +1,6 @@
 //! Checks the real window from outside, on the real screen, with real (scripted) mouse input:
 //!   check_shell clicks | glass | motion | starts | solid | text | file   [path of the app]
-//!   check_shell rest <app> [text] [minutes to wait first]
+//!   check_shell rest <app> [text] [minutes to wait longer]   exit code 2: not at rest, run it again
 //!   check_shell sources <app> [an https calendar link]
 //!   check_shell carry <app> <a copy of the Electron app's folder>
 //! The app gets a folder of its own (target/check), never the user's.
@@ -30,7 +30,7 @@ use windows::{
         Foundation::*,
         Graphics::Gdi::*,
         System::LibraryLoader::GetModuleHandleW,
-        UI::{HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
+        UI::{Accessibility::*, HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
 };
 
@@ -982,25 +982,71 @@ fn family(id: u32) -> Vec<(u32, String)> {
     }
     found
 }
-/// Milliseconds of processor time so far.
-fn spent(id: u32) -> Option<f64> {
-    use windows::Win32::System::Threading::*;
+/// Processor cycles so far. Windows' own times go in steps of 16 ms, too coarse for so little work.
+fn spent(id: u32) -> Option<u64> {
+    use windows::Win32::System::{Threading::*, WindowsProgramming::QueryProcessCycleTime};
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id).ok()?;
-        let mut t = [FILETIME::default(); 4];
-        let [a, b, kernel, user] = &mut t;
-        let asked = GetProcessTimes(process, a, b, kernel, user);
+        let mut cycles = 0;
+        let asked = QueryProcessCycleTime(process, &mut cycles);
         let _ = CloseHandle(process);
-        asked.ok()?;
-        let ms = |t: FILETIME| (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) as f64 / 10_000.0;
-        Some(ms(t[2]) + ms(t[3]))
+        asked.ok().map(|()| cycles)
     }
 }
+/// The cycles of one core in a millisecond: the most of eight tries, as other programs take some away.
+fn cycles_of_ms() -> f64 {
+    let own = || spent(std::process::id()).unwrap();
+    let one = || {
+        let (start, then) = (Instant::now(), own());
+        while start.elapsed().as_millis() < 40 {
+            std::hint::spin_loop();
+        }
+        (own() - then) as f64 / start.elapsed().as_secs_f64() / 1000.0
+    };
+    (0..8).map(|_| one()).fold(0.0, f64::max)
+}
+
+static CHANGES: AtomicU32 = AtomicU32::new(0);
+unsafe extern "system" fn on_change(_: HWINEVENTHOOK, event: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
+    // The same that wake the app's reader (src/shell/win/reader.rs).
+    if matches!(event, EVENT_OBJECT_CREATE | EVENT_OBJECT_DESTROY | EVENT_OBJECT_SHOW | EVENT_OBJECT_HIDE | EVENT_OBJECT_REORDER | EVENT_OBJECT_LOCATIONCHANGE) {
+        CHANGES.fetch_add(1, SeqCst);
+    }
+}
+/// Waits, and counts what changes in the taskbar meanwhile.
+fn changes_in(time: Duration) -> u32 {
+    let until = Instant::now() + time;
+    unsafe {
+        let taskbar = FindWindowW(w!("Shell_TrayWnd"), None).expect("the taskbar");
+        let mut process = 0;
+        let thread = GetWindowThreadProcessId(taskbar, Some(&mut process));
+        let hook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_LOCATIONCHANGE, None, Some(on_change), process, thread, WINEVENT_OUTOFCONTEXT);
+        assert!(!hook.is_invalid(), "the taskbar's changes cannot be heard");
+        CHANGES.store(0, SeqCst);
+        let mut message = MSG::default();
+        loop {
+            while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                DispatchMessageW(&message);
+            }
+            let left = until.saturating_duration_since(Instant::now()).as_millis() as u32;
+            if left == 0 {
+                break;
+            }
+            MsgWaitForMultipleObjectsEx(None, left, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        }
+        let _ = UnhookWinEvent(hook);
+    }
+    CHANGES.load(SeqCst)
+}
+
+/// 60 s after a start the page's engine looks for new data of its own and may unpack it (DW-044).
+const SETTLED_MS: u64 = 75_000;
 /// Opens nothing, so it can run while somebody works at the computer; with `words` the text stands
 /// in the taskbar. Measured without the debugging port, which costs more than the app.
-fn rest(path: &str, words: bool, minutes: u64) -> bool {
+/// None: the taskbar changed, which wakes the reader, so this minute says nothing about rest.
+fn rest(path: &str, words: bool, minutes: u64) -> Option<bool> {
     {
-        let mut app = App::start_closed(path, 150 + minutes * 60, &[]);
+        let mut app = App::start_closed(path, 240 + minutes * 60, &[]);
         app.page(if words { "keep-text" } else { "keep-no-text" });
         // The page keeps it for the next start.
         sleep(6000);
@@ -1014,22 +1060,30 @@ fn rest(path: &str, words: bool, minutes: u64) -> bool {
             *heard.lock().unwrap() = line != "TEXT -";
         }
     });
-    sleep(8000 + minutes * 60_000);
+    let per_ms = cycles_of_ms();
+    sleep(SETTLED_MS + minutes * 60_000);
     let all: Vec<_> = family(process.id()).into_iter().filter_map(|(id, name)| Some((id, name, spent(id)?))).collect();
     let start = Instant::now();
-    sleep(60_000);
+    let changes = changes_in(Duration::from_secs(60));
     let took = start.elapsed().as_secs_f64() * 1000.0;
     let mut sum = 0.0;
     for (id, name, then) in &all {
-        let used = spent(*id).unwrap_or(*then) - then;
+        let used = (spent(*id).unwrap_or(*then) - then) as f64 / per_ms;
         sum += used;
         println!("  {name}: {:.2} %", used / took * 100.0);
     }
     let shown = *shown.lock().unwrap();
     let _ = process.kill();
     let _ = process.wait();
-    println!("closed for {:.0} s after {minutes} minutes, text {}: {:.2} % of one core (limit 1)", took / 1000.0, if shown { "on" } else { "off" }, sum / took * 100.0);
-    sum / took < 0.01 && shown == words
+    println!(
+        "closed for {:.0} s, from {} s after the start, text {}, {changes} changes in the taskbar: {:.2} % of one core (limit 1)",
+        took / 1000.0,
+        SETTLED_MS / 1000 + minutes * 60,
+        if shown { "on" } else { "off" },
+        sum / took * 100.0
+    );
+    // Without the text nothing of the app looks at the taskbar.
+    (!words || changes == 0).then_some(sum / took < 0.01 && shown == words)
 }
 
 /// Opens nothing. The real way of a file from the page to the disk and back after a restart, and,
@@ -1134,7 +1188,10 @@ fn main() {
             Some("solid") => solid(&path),
             Some("text") => text::text(&path),
             Some("file") => file::file(&path),
-            Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)),
+            Some("rest") => rest(&path, arguments.get(3).map(String::as_str) == Some("text"), arguments.get(4).and_then(|minutes| minutes.parse().ok()).unwrap_or(0)).unwrap_or_else(|| {
+                println!("NOT AT REST: the taskbar changed meanwhile. Neither a pass nor a fail; run it again");
+                std::process::exit(2)
+            }),
             Some("sources") => sources(&path, arguments.get(3)),
             Some("carry") => carry(&path, arguments.get(3).expect("the old folder")),
             _ => panic!("usage: check_shell clicks | glass | motion | starts | solid | text | file | rest | sources | carry | jumps | control [app] [more]"),

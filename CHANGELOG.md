@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The fixes from the trial of 0.4.0 (DW-042, DW-043); they are written out here with 0.4.1.
+The fixes from the trial of 0.4.0 (DW-042, DW-043) and less work for the text in the taskbar (DW-044); they are written out here with 0.4.1.
 
 ## 0.4.0 - 2026-12-29
 
