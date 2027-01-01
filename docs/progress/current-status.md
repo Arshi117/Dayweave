@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2027-01-01 (DW-045)
+Updated: 2027-01-01 (DW-046)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -44,8 +44,11 @@ Updated: 2027-01-01 (DW-045)
   0.4.1, part A4 of `docs/plans/DW-042-fix-plan.md`.
 - DW-044: with the text in the taskbar on and nothing changing, the app uses about 0.2 % of one core; accepted 2027-01-01. It comes with
   0.4.1 too. Open: the text lay on an icon for 0.4 s once in `check_shell text`, cause not known; a task of its own.
-- DW-045: 0.4.1 holds DW-042 to DW-044. Signed and installed on the owner's computer, all six lines fixed; accepted 2027-01-01. **Not
-  published yet**: the owner wants it published, and its record says what is still due before that. `verify:design` runs whole again, in about a minute on a computer that is not busy.
+- DW-045: 0.4.1 holds DW-042 to DW-044. Signed and installed on the owner's computer, all six lines fixed; accepted 2027-01-01.
+  `verify:design` runs whole again, in about a minute on a computer that is not busy.
+- DW-046: **0.4.1 is public** since 2027-01-01, [the newest release](https://github.com/Arshi117/Dayweave/releases/tag/v0.4.1) on GitHub; 0.4.0
+  stays a draft. An update from GitHub itself is first seen with the next version. Open: after a press on the taskbar the text was once covered
+  for 535 ms (limit 500); the owner accepted it for 0.4.1. A new app icon was tried and dropped by the owner the same day. Accepted 2027-01-01.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

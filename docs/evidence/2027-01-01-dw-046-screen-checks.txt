@@ -1,0 +1,147 @@
+DW-046, 2027-01-01. check_shell on the owner's screen, with their word. Built from the source of 0.4.1 without registrations, for checks only.
+
+ROUND 1
+=== motion  16:15:46
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+contrast of the bars: 14 bare, 32 through the glass
+        7 ms: page 0.00, glass -0.00, edges None
+       87 ms: page 0.02, glass 0.06, edges None
+      117 ms: page 0.10, glass 0.55, edges None
+      147 ms: page 0.14, glass 0.77, edges None
+      177 ms: page 0.15, glass 0.93, edges None
+      208 ms: page 0.15, glass 0.96, edges Some((-0.5, -10.5))
+      237 ms: page 0.16, glass 0.96, edges Some((-0.9, -10.5))
+      275 ms: page 0.16, glass 0.99, edges Some((-0.9, -10.5))
+      381 ms: page 0.16, glass 0.99, edges Some((-0.9, -10.5))
+  opening 1: only 2 pictures on the way
+  opening 7: only 1 pictures on the way
+  opening 8: only 0 pictures on the way
+  opening 9: only 2 pictures on the way
+  opening 10: only 1 pictures on the way
+  opening 11: only 2 pictures on the way
+opening: page and glass apart 59 in the middle, 92 at most ms (limit 17); each run [92.0, 51.0, 62.0, 51.0, 59.0, 50.0]
+  length NaN in the middle, NaN at most ms (should be 200); off its curve 31 in the middle, 33 at most ms; upper edges apart 0 in the middle, 0 at most px; begins 121 in the middle, 140 at most ms after the key
+  the glass is 31.1 ms ahead in the middle
+  closing 0: only 0 pictures on the way
+  closing 1: only 0 pictures on the way
+  closing 2: only 1 pictures on the way
+  closing 3: only 0 pictures on the way
+  closing 4: only 0 pictures on the way
+  closing 5: only 0 pictures on the way
+  closing 6: only 0 pictures on the way
+  closing 7: only 0 pictures on the way
+  closing 8: only 0 pictures on the way
+  closing 9: only 0 pictures on the way
+  closing 10: only 0 pictures on the way
+  closing 11: only 1 pictures on the way
+
+thread 'main' (32508) panicked at examples\check_shell\main.rs:869:62:
+index out of bounds: the len is 0 but the index is 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit 101
+=== solid  16:16:19
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: NO GLASS not wanted
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+done {"solid":"solid clear","motion":false,"panel":"rgb(243, 245, 249)"}
+pass sheet: colour [249, 245, 243], then [249, 245, 243], bars 0
+pass panel: colour [248, 244, 242], then [248, 244, 242], bars 0
+ALL PASS
+exit 0
+=== file  16:16:26
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+pass round 0: opened after Some(595) ms, app switched on true, over the app true, closed after Some(49) ms, the page hears: done nothing, nothing
+pass round 1: opened after Some(374) ms, app switched on true, over the app true, closed after Some(77) ms, the page hears: done nothing, nothing
+pass round 2: opened after Some(358) ms, app switched on true, over the app true, closed after Some(13) ms, the page hears: done nothing, nothing
+pass round 3: opened after Some(366) ms, app switched on true, over the app true, closed after Some(95) ms, the page hears: done nothing, nothing
+pass round 4: opened after Some(366) ms, app switched on true, over the app true, closed after Some(77) ms, the page hears: done nothing
+ALL PASS
+exit 0
+=== starts  16:16:37
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 0: the glass follows after [9, 5, 12, 6, 18, 6] ms
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 1: the glass follows after [6, 5, 6, 6, 6, 5] ms
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 2: the glass follows after [9, 5, 7, 5, 5, 4] ms
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 3: the glass follows after [11, 4, 10, 6, 7, 10] ms
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 4: the glass follows after [5, 10, 11, 6, 12, 12] ms
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+start 5: the glass follows after [5, 11, 6, 5, 11, 5] ms
+0 of 36 looks later than 200 ms
+ALL PASS
+exit 0
+=== glass  16:16:57
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+pass corners of the sheet: [26.25, 26.0, 26.25, 26.0] px, should be 27 give or take 1
+pass corners of the panel: [26.25, 26.25, 26.25, 26.25] px, should be 27 give or take 1
+pass gap: 15 px wide, largest difference from the bare picture 0
+pass around: largest difference 0
+pass strength of the colours: 0 at 0 %, 153 at 50 %, 255 at 100 %
+pass as shown, sheet: follows the colour by 155, bars 3
+pass as shown, panel: follows the colour by 155, bars 1
+pass in focus, sheet: follows the colour by 155, bars 3
+pass in focus, panel: follows the colour by 155, bars 1
+pass out of focus, sheet: follows the colour by 155, bars 3
+pass out of focus, panel: follows the colour by 155, bars 1
+pass moved, sheet: follows the colour by 153, bars 2
+pass moved, panel: follows the colour by 154, bars 0
+pass closed and opened, panel: follows the colour by 156, bars 3
+pass closed and opened, panel: follows the colour by 156, bars 3
+pass closed and opened, panel: follows the colour by 156, bars 3
+pass closed and opened, panel: follows the colour by 156, bars 3
+pass closed and opened, panel: follows the colour by 156, bars 3
+ALL PASS
+exit 0
+=== clicks  16:17:16
+scale 1.5, work area RECT { left: 0, top: 0, right: 2560, bottom: 1368 }, looks at (1713, 1014) from 847,354
+app: SHORTCUT TAKEN F
+app: SHORTCUT TAKEN D
+clicks: 348, wrong: 0; seen [173, 18, 0, 157], should be [173, 18, 0, 157] (sheet, panel, clear part of the page, behind)
+drags out of the panel, then a click: 10, wrong: 0
+ALL PASS
+exit 0
+=== text: NOT RUN, an installed Dayweave is open
+=== end 16:17:38
+
+[exited with code 0]
+
+ROUND 2, the installed Dayweave quit by the owner
+=== motion  16:38:17
+contrast of the bars: 237 bare, 1 through the glass      (round 1: 14 bare, 32 through the glass)
+opening: page and glass apart 8 in the middle, 11 at most ms (limit 17); each run [8.0, 11.0, 6.0, 8.0, 4.0, 7.0, 8.0, 8.0, 8.0, 5.0, 8.0, 8.0]
+  length 202 in the middle, 216 at most ms (should be 200); off its curve 2 in the middle, 10 at most ms; upper edges apart 2 in the middle, 4 at most px; begins 87 in the middle, 96 at most ms after the key
+closing: page and glass apart 5 in the middle, 7 at most ms (limit 17); each run [5.0, 5.0, 7.0, 5.0, 5.0, 3.0, 7.0, 5.0, 4.0, 4.0, 3.0, 5.0]
+  length 151 in the middle, 153 at most ms (should be 150); off its curve 1 in the middle, 3 at most ms; upper edges apart 2 in the middle, 4 at most px; begins 35 in the middle, 36 at most ms after the key
+pressed again on the way: it turns after [41.0, 41.0, 40.0, 40.0, 41.0, 41.0] ms and closes
+reduced motion: 0 pictures between closed and open (should be 0)
+ALL PASS
+=== text  16:38:54
+the text stands at RECT { left: 18, top: 1368, right: 120, bottom: 1440 }
+with 24 more buttons the text stands at None
+pass comes back beside the icons: Some(RECT { left: 18, top: 1368, right: 120, bottom: 1440 })
+  on a button: text 18 to 120, buttons [(91, 156), (143, 209), (201, 267), (268, 334), (353, 418)], before [(187, 252), (237, 303), (294, 360)]
+  on a button: text 18 to 120, buttons [(46, 113), (107, 172), (177, 243), (266, 332), (398, 464)], before [(91, 156), (143, 209), (201, 267)]
+  on a button: text 18 to 120, buttons [(74, 142), (159, 225), (280, 346), (482, 548), (676, 742)], before [(46, 113), (107, 172), (177, 243)]
+MISS above the taskbar when it is used: 5 of 5 presses reached the taskbar; the text was covered for [535.0, 27.0, 31.0, 36.0, 23.0] ms
+pass hidden in full screen: 3 of 3 in front; seen in 0 of 412 looks meanwhile; after [0.0, 0.0, 0.0] ms, back after [0.0, 9.0, 4.0] ms
+app: READER GONE 1
+pass hidden when places cannot be read: after 4 ms, back after 6815 ms with a new reader
+MISS never on an icon: 3 of 520 looks with the text (894 in all), at [16815, 16850, 16885] ms; nearest icon Some(23) px away
+NOT ALL PASS

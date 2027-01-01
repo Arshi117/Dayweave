@@ -6,7 +6,7 @@ Dayweave keeps what you planned for right now in sight while you work, on Window
 
 Dayweave is made for Windows 11; on Windows 10 it has not been tried. The installer needs no administrator, makes a shortcut in the Start menu, and takes an older Dayweave (0.1) away first. What you added there comes along at the first start; Google and Microsoft accounts are connected once more. Windows may warn of an unknown publisher, because the installer has no certificate that Windows knows.
 
-The last published version is still [Dayweave 0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2), with the older floating strip. **Everything below describes the source here**, which is not published yet: build its installer with `npm run dist:win` (see `docs/RELEASING.md`). Version 0.1.2 is also the last one for the Mac; there is no newer Mac version for now.
+Download the installer from the [newest release](https://github.com/Arshi117/Dayweave/releases/latest); from 0.4.1 on, Dayweave then keeps itself up to date. Everything below describes the source here, which can be ahead of that release; `CHANGELOG.md` says what each version holds. To build the installer yourself, see `docs/RELEASING.md`. There is no Mac version for now; the last one is [0.1.2](https://github.com/Arshi117/Dayweave/releases/tag/v0.1.2), with the older floating strip.
 
 ## Icon and taskbar text
 
