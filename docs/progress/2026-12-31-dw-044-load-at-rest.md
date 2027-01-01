@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2026-12-31
 task: DW-044
 scope: Why the app is over 1 % of one core at rest when the text in the taskbar is on, and the fix
@@ -15,6 +15,8 @@ Branch: `dw-044-load-at-rest`
 
 Find out why Dayweave uses more than 1 % of one core at rest with the text on (ADR 0008 A-20; figures in the DW-043 record, "Load at
 rest"), and propose a fix before it is built. Also explain the run in which the page's engine used 3.41 % and the reader 3.49 %.
+
+Accepted by the owner on 2027-01-01 ("验收 DW-044"), with "never on an icon" in `check_shell text` still missed.
 
 ## Findings
 
@@ -91,5 +93,5 @@ one was a look blocked for 3 s.
   from the reader to the text (app, page), which these tools do not see. Unverified: the button moved after the look at 300 ms and was
   seen only at 800 ms; buttons do move about 600 ms after the last message.
 
-"Never on an icon" was missed in DW-031 and DW-043 too. The box above stays open; whether that holds up this task is the owner's
-decision.
+"Never on an icon" was missed in DW-031 and DW-043 too. The box above stays open: the owner accepted the task without it. Finding
+the cause would be a task of its own.
