@@ -44,8 +44,8 @@ Updated: 2027-01-01 (DW-045)
   0.4.1, part A4 of `docs/plans/DW-042-fix-plan.md`.
 - DW-044: with the text in the taskbar on and nothing changing, the app uses about 0.2 % of one core; accepted 2027-01-01. It comes with
   0.4.1 too. Open: the text lay on an icon for 0.4 s once in `check_shell text`, cause not known; a task of its own.
-- DW-045: 0.4.1 holds DW-042 to DW-044. It is installed by hand over 0.4.0 and **not published**; its record says what was checked, what was
-  not, and whether the owner has installed it. `verify:design` runs whole again, in about a minute on a computer that is not busy.
+- DW-045: 0.4.1 holds DW-042 to DW-044. Signed and installed on the owner's computer, all six lines fixed; accepted 2027-01-01. **Not
+  published yet**: the owner wants it published, and its record says what is still due before that. `verify:design` runs whole again, in about a minute on a computer that is not busy.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
