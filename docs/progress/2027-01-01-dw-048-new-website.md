@@ -46,9 +46,11 @@ The owner chose direction 1 on 2027-01-01. 定稿 is not said yet.
 
 ## Pages
 
-All three pages are drawn in direction 1 with their real text in both languages: [pictures](../plans/DW-048-pages/README.md). The decisions
-are [P-19 to P-23 and N-08](../product/2027-01-01-website.md), proposed. Nothing is in `marketing/` yet.
+The first draft carried direction 1 over all pages. The owner, 2027-01-01: 「很丑，没有之前网页的简约，还有我说了试用页面做成和真windows一样」. The second draft
+goes back to the plain look of the published site and makes the trial a Windows 11 desktop: [pictures](../plans/DW-048-pages/README.md). The
+decisions are [P-19 to P-23 and N-08](../product/2027-01-01-website.md), proposed. Nothing is in `marketing/` yet.
 
-Tried on the draft in headless Edge, without an error on any page: the trial by mouse (panel, week, a task dragged to 18:30, the dark theme)
-and by keyboard (Enter at the clock icon closes and opens the panel, Esc closes it and the focus returns to the icon); pages at 1440, 1280,
-1100, 920 and 390 px. Not tried yet: reduced motion, a real phone, another browser, the links.
+Tried on the second draft in headless Edge, without an error on any page: 14 steps by mouse and keyboard (the icon and the text open and close
+the panel, a task dragged into the week, two windows opened, one moved and closed, Start, the month, the bin, the dark theme, Enter and Esc with
+the focus back at the icon); pages at 1440, 1280, 920 and 390 px. Not tried yet: the full screen, reduced motion, a real phone, another browser,
+the links.
