@@ -153,7 +153,12 @@ export async function launch(path) {
     })
     await call('Page.enable')
     await call('Runtime.enable')
-    await call('Page.bringToFront')
+    /**
+     * Only the page in front is drawn at full speed, and the engine puts a page behind by itself, for one after
+     * a press. From then on it draws about once a second, and every move of the mouse waits for that picture.
+     */
+    const front = () => call('Page.bringToFront')
+    await front()
     await call('Emulation.setFocusEmulationEnabled', { enabled: true })
     const run = async expression => {
       const { result, exceptionDetails } = await call('Runtime.evaluate', {
@@ -186,14 +191,16 @@ export async function launch(path) {
         await loaded
       },
       /**
-       * What was asked of the engine is drawn, or 80 ms have passed: without a window it sometimes
-       * draws only once a second. Places and looks are worked out when they are read, drawn or not.
+       * What was asked of the engine is drawn, or 80 ms have passed.
+       * Places and looks are worked out when they are read, drawn or not.
        */
-      drawn: () =>
-        run(`new Promise(done => {
+      async drawn() {
+        await front()
+        await run(`new Promise(done => {
           requestAnimationFrame(() => requestAnimationFrame(() => done()))
           setTimeout(() => done(), 80)
-        })`),
+        })`)
+      },
       async until(what, expression, ms = 10_000) {
         for (const end = Date.now() + ms; ; await wait(20)) {
           if (await run(expression)) return
@@ -227,6 +234,7 @@ export async function launch(path) {
         call('Input.dispatchMouseEvent', { type, x, y, button: 'none', pointerType: 'mouse', ...more }),
       async hover(at) {
         const { x, y } = typeof at === 'string' ? await page.where(at) : at
+        await front()
         await page.mouse('mouseMoved', x, y)
       },
       async click(at, button = 'left') {
