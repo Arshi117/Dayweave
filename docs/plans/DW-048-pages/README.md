@@ -6,5 +6,5 @@ in them is made up. The first draft is in the history (d1fd4f7).
 | Page | Chinese | English |
 | --- | --- | --- |
 | First page | [wide](home-zh.jpg), [week open](home-week.jpg), [windows](home-windows.jpg) | [dark](home-en-dark.jpg), [phone](home-en-phone.jpg) |
-| Help | [wide](help-zh.jpg) | [wide](help-en.jpg) |
-| Privacy | [wide](privacy-zh.jpg) | [phone, dark](privacy-en-phone.jpg) |
+
+Help and privacy follow once their [text](../DW-048-help-privacy-text.md) is settled.
