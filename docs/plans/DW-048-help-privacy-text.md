@@ -1,54 +1,35 @@
-# DW-048: text of help and privacy, draft 1
+# DW-048: text of help and privacy, draft 2
 
-The owner, 2027-01-01: help is too wordy; both pages are written anew and go into the site only after 定稿. Settled in Chinese first, then put
-into English. Not settled yet.
+Both pages are written anew and go into the site only after 定稿. Settled in Chinese first, then put into English. Not settled yet.
+
+The owner on draft 1 (606052f), 2027-01-01: 「Windows 10 没试过」 and 「Google 登录：还在测试，只对名单里的账号开放」 go; 「好多都是废话」.
 
 ## 帮助
 
-### 下载须知
-
-- 系统：64 位 Windows 11。Windows 10 没试过。
-- 安全提示：Windows 可能提示“未知发布者”。点“更多信息”，再点“仍要运行”。
-- Google 登录：还在测试，只对名单里的账号开放。
-
 ### 安装
 
-- 双击安装程序，不需要管理员权限。
-- 图标在任务栏的时钟旁边。看不到就点 ^，把它拖出来。
-- 从 0.1 升级也是直接安装。日程、链接和设置会保留，账号要重新登录。
+- 需要 64 位 Windows 11。
+- 提示“未知发布者”时，点“更多信息”，再点“仍要运行”。
+- 图标在时钟旁边。看不到就点 ^，把它拖出来。
 
 ### 连接（设置 › 日历）
 
-- 课表 PDF：导入后核对一遍，填上第一周的周一。
-- 滴答清单：复制它的日历订阅链接，粘贴进来。
-- Google 日历：在它的设置里复制“iCal 格式的私密地址”，粘贴进来。不要发给别人。
-- Microsoft To Do：登录，选择清单。
-- 其他日历：粘贴 iCal 链接，或者导入 .ics 文件。
+- 课表 PDF：导入，核对，填上第一周的周一。
+- 滴答清单：粘贴日历订阅链接。
+- Google 日历：粘贴“iCal 格式的私密地址”。
+- Microsoft To Do：登录。
+- 其他日历：粘贴 iCal 链接，或导入 .ics 文件。
 
-### 使用
+### 快捷键
 
-- 打勾：只记在这台电脑上，不改原来的日历。
-- 添加日程：在一周里拖过空白处，或者把待办拖进去。
-- 任务栏文字：在 设置 › 外观 里打开。
-- 快捷键：Ctrl+Alt+F 面板，Ctrl+Alt+D 一周。
-
-### 其他
-
-- 开机启动：默认关闭，在 设置 › 通用 里打开。
-- 更新：自动下载，退出时安装。可以关掉。
-- 卸载：在 Windows 设置里卸载。日程会保留，除非勾选一起删除。
-- Mac：没有新版本，最后一版是 0.1.2。
-- 核对文件：SHA-256 和一行命令。
+- Ctrl+Alt+F：面板
+- Ctrl+Alt+D：一周
 
 ## 隐私
 
-没有我们的服务器。日程留在你的电脑上，开发者看不到。
-
-- 加密保存：日历链接、登录凭证、导入的文件。
-- 不加密：读到的日程和待办、你加的日程、设置。能用你的 Windows 账户的人看得到。
-- 不保存：课表 PDF 原件和任何密码。
-- 联网：只连接你添加的日历和账号，只读取，不改动；每天最多向 GitHub 查一次新版本，可以关掉。
-- 没有统计，没有广告，不上传日程。
-- 断开账号，会删除这台电脑上的登录凭证和读到的内容。微软的授权还要在微软账号里移除。
-- 日志只有固定的词和数字，不会自动发给任何人。
-- 这个网站不用 Cookie。它放在 GitHub，GitHub 会按自己的隐私声明记录 IP 地址。
+- 日程留在你的电脑上。我们没有服务器，也看不到。
+- 只读取你的日历，不改动。
+- 链接、登录凭证和导入的文件加密保存，日程和待办不加密。
+- 每天最多向 GitHub 查一次新版本，可以关掉。
+- 没有统计，没有广告。
+- 网站不用 Cookie。它放在 GitHub，GitHub 会记录 IP 地址。
