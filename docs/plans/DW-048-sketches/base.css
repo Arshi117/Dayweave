@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; --ui: 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif; --big: 'Segoe UI Variable Display', 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif; --school: light-dark(#2a62d8, #6ba6ff); --own: light-dark(#0a776c, #4fd0bd); --todo: light-dark(#7550cc, #b9a0ff); --sun: #f5b301; }
+:root[data-look=light] { color-scheme: light } :root[data-look=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-behavior: smooth }
+body { margin: 0; font: 17px/1.7 var(--ui); overflow-x: clip; -webkit-font-smoothing: antialiased }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0 } ul { list-style: none }
+h1, h2, h3 { text-wrap: balance; font-weight: 650 }
+img { display: block; max-width: 100%; height: auto }
+a { color: inherit } button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
+code { font: 13px/1.5 Consolas, monospace; overflow-wrap: anywhere }
+.d { display: none } :root[data-look=dark] .d { display: block } :root[data-look=dark] .l { display: none }
+@media (prefers-color-scheme: dark) { :root:not([data-look]) .d { display: block } :root:not([data-look]) .l { display: none } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { animation: none !important; transition: none !important } }
+:is(h1, h2) > span { display: inline-block }
