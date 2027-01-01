@@ -2,7 +2,7 @@
 
 ## 0.4.1 - 2027-01-01
 
-Built on that day, not published. The fixes from the trial of 0.4.0. It is installed by hand over 0.4.0 and keeps your events, sign-ins and settings.
+The first published version since 0.1.2, for Windows only; it holds everything of 0.4.0 below, and the fixes from its trial. It is installed by hand over an older version and keeps your events and settings; coming from 0.1, Google and Microsoft accounts are connected once more.
 
 - The weeks near this one are there at once: the events of 8 weeks back and 12 ahead are kept ready. A week further away is read when it is opened and stays until Dayweave is closed (DW-043).
 - 全部同步 at the top of 设置 › 日历 reads all calendars and lists again at any time. What fails says so at its own place; files are not read again (DW-042).
@@ -13,7 +13,7 @@ Built on that day, not published. The fixes from the trial of 0.4.0. It is insta
 
 ## 0.4.0 - 2026-12-29
 
-Built and signed on that day, not published yet: the owner tries it first. The first version since 0.1.2, for Windows only. It holds everything since then.
+Built and signed on that day and tried by the owner, never published: 0.4.1 took its place. It holds everything since 0.1.2, for Windows only.
 
 - 0.4.0: Dayweave updates itself (DW-040). 自动更新 in 通用, on until switched off, looks once a day, loads quietly and installs at 退出; 检查更新 and 更新 do it at once. Only versions signed with the project's own key are taken. 0.3.0 cannot do this: 0.4.0 has to be installed by hand once.
 - 0.3.0, the new design (DW-039). **设置** has three pages, 日历, 外观 and 通用; the panel's foot keeps two buttons. Two sliders change how clear the glass is and how strong its colours are.
