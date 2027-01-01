@@ -1,0 +1,47 @@
+DW-045, 2027-01-01. scripts/check-installer.mjs on a computer of GitHub, thrown away afterwards (run 53094274032, commit 94ed399 on a
+temporary branch, deleted since). The installer was built there from the source of 6078831, without registrations.
+
+Microsoft Windows Server 2025
+Microsoft Windows Server 2025 Datacenter 10.0.26100.0
+PASS new: the installer ends well
+PASS new: the app and its notices are there
+     dayweave.exe, THIRD_PARTY_NOTICES.md, uninstall.exe, WebView2Loader.dll · version 0.4.1
+PASS new: the Start menu leads to it
+PASS new: it starts and draws the panel
+PASS new: one copy runs
+PASS new: the log says it started
+PASS new: it does not start at sign-in by itself
+PASS new: 开机时启动 goes on
+PASS new: and Windows would start this one
+PASS again: installs over itself while it runs
+PASS again: the Start menu leads to it
+PASS again: it starts and draws the panel
+PASS again: one copy runs
+PASS again: what was added is still there
+PASS again: it still starts at sign-in
+PASS update of its own: installs
+PASS update of its own: it still starts at sign-in
+PASS update of its own: the app and its notices are there
+     dayweave.exe, THIRD_PARTY_NOTICES.md, uninstall.exe, WebView2Loader.dll · version 0.4.1
+PASS removed: the uninstaller ends well
+PASS removed: the program is gone
+PASS removed: nothing is left to start at sign-in
+PASS removed: so are its shortcuts
+PASS removed: what the user made stays
+PASS old: 0.1.2 installs
+PASS old: an event is added in it
+PASS old: with a strange file in its folder the installer stops
+PASS old: and nothing was touched
+PASS update: installs while 0.1.2 runs
+PASS update: the app and its notices are there
+     dayweave.exe, THIRD_PARTY_NOTICES.md, uninstall.exe, WebView2Loader.dll · version 0.4.1
+PASS update: 0.1.2 is gone
+PASS update: its data stays
+PASS update: the Start menu leads to it
+PASS update: it starts and draws the panel
+PASS update: one copy runs
+PASS update: the event came along
+{"event":"app.start","level":"info","time":"2027-01-01T05:34:21.060Z"}
+{"event":"old.carried","left":0,"level":"info","links":0,"time":"2027-01-01T05:34:21.062Z"}
+{"event":"icon.place","found":"chosen","level":"info","time":"2027-01-01T05:34:22.600Z"}
+ALL PASS
