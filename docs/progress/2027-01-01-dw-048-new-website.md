@@ -48,7 +48,7 @@ The owner chose direction 1 on 2027-01-01. 定稿 is not said yet.
 
 The first draft carried direction 1 over all pages. The owner, 2027-01-01: 「很丑，没有之前网页的简约，还有我说了试用页面做成和真windows一样」. The second draft
 goes back to the plain look of the published site and makes the trial a Windows 11 desktop: [pictures](../plans/DW-048-pages/README.md). The
-decisions are [P-19 to P-23 and N-08](../product/2027-01-01-website.md), proposed. Nothing is in `marketing/` yet.
+three notices above the download button went to help, on the owner's word the same day (P-23). The decisions are [P-19 to P-23 and N-08](../product/2027-01-01-website.md), proposed. Nothing is in `marketing/` yet.
 
 Tried on the second draft in headless Edge, without an error on any page: 14 steps by mouse and keyboard (the icon and the text open and close
 the panel, a task dragged into the week, two windows opened, one moved and closed, Start, the month, the bin, the dark theme, Enter and Esc with
