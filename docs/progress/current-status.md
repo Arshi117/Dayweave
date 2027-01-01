@@ -48,7 +48,7 @@ Updated: 2027-01-01 (DW-046)
   `verify:design` runs whole again, in about a minute on a computer that is not busy.
 - DW-046: **0.4.1 is public** since 2027-01-01, [the newest release](https://github.com/Arshi117/Dayweave/releases/tag/v0.4.1) on GitHub; 0.4.0
   stays a draft. An update from GitHub itself is first seen with the next version. Open: after a press on the taskbar the text was once covered
-  for 535 ms (limit 500); the owner accepted it for 0.4.1. A new app icon was tried and dropped by the owner the same day.
+  for 535 ms (limit 500); the owner accepted it for 0.4.1. A new app icon was tried and dropped by the owner the same day. Accepted 2027-01-01.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).
