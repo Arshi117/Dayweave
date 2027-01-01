@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2027-01-01 (DW-044)
+Updated: 2027-01-01 (DW-045)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -41,9 +41,11 @@ Updated: 2027-01-01 (DW-044)
   real release has to show.
 - DW-041: 0.4.0 is built, signed and a draft on GitHub, **not published**: the owner tries it first; accepted 2026-12-31.
 - DW-042 and DW-043: the six small problems of that trial are fixed, accepted 2026-12-31 and 2026-12-30. They reach the owner with
-  0.4.1, part A4 of `docs/plans/DW-042-fix-plan.md`. Open for it: `verify:design` in one run stops at its limit of 100 s.
+  0.4.1, part A4 of `docs/plans/DW-042-fix-plan.md`.
 - DW-044: with the text in the taskbar on and nothing changing, the app uses about 0.2 % of one core; accepted 2027-01-01. It comes with
   0.4.1 too. Open: the text lay on an icon for 0.4 s once in `check_shell text`, cause not known; a task of its own.
+- DW-045: 0.4.1 holds DW-042 to DW-044. Signed and installed on the owner's computer, all six lines fixed; accepted 2027-01-01. **Not
+  published yet**: the owner wants it published, and its record says what is still due before that. `verify:design` runs whole again, in about a minute on a computer that is not busy.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

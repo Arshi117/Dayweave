@@ -51,3 +51,4 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-042 | 2026-12-29 | Small problems of the 0.4.0 trial | dw-042-small-problems-0-4-0 | 2026-12-29-dw-042-small-problems-0-4-0.md | - |
 | DW-043 | 2026-12-30 | Earlier weeks at once, taskbar text, uninstaller | dw-043-weeks-taskbar-uninstaller | 2026-12-30-dw-043-weeks-taskbar-uninstaller.md | - |
 | DW-044 | 2026-12-31 | Load at rest with the text in the taskbar | dw-044-load-at-rest | 2026-12-31-dw-044-load-at-rest.md | - |
+| DW-045 | 2027-01-01 | Release 0.4.1 | dw-045-release-0-4-1 | 2027-01-01-dw-045-release-0-4-1.md | - |
