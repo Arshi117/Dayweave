@@ -1,8 +1,15 @@
 # Release notes
 
-## Unreleased
+## 0.4.1 - 2027-01-01
 
-The fixes from the trial of 0.4.0 (DW-042, DW-043) and less work for the text in the taskbar (DW-044); they are written out here with 0.4.1.
+Built on that day, not published. The fixes from the trial of 0.4.0. It is installed by hand over 0.4.0 and keeps your events, sign-ins and settings.
+
+- The weeks near this one are there at once: the events of 8 weeks back and 12 ahead are kept ready. A week further away is read when it is opened and stays until Dayweave is closed (DW-043).
+- 全部同步 at the top of 设置 › 日历 reads all calendars and lists again at any time. What fails says so at its own place; files are not read again (DW-042).
+- An arrow at each account folds its calendars or lists, and they stay folded after a restart. 还有 N 个 is gone (DW-042).
+- 已完成 unfolds in the panel below its row and folds again with the same press, instead of a page of its own (DW-042).
+- The text in the taskbar comes back sooner when the taskbar covers it (DW-043), and each look at the taskbar for it takes about a quarter of the work (DW-044).
+- The uninstaller's box says what it deletes: 同时删除我加的日程、账号登录和设置（找不回来）. It stays unticked (DW-043).
 
 ## 0.4.0 - 2026-12-29
 
