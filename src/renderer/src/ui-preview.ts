@@ -1,5 +1,6 @@
 import type { FocusControls } from '../../shared/bridge'
 import { dayKey } from '../../shared/days'
+import type { ShortcutPress, Shortcuts } from '../../shared/shortcut'
 import type { Press, Updates } from '../../shared/view'
 import { at, madeUpSources } from './made-up'
 
@@ -31,6 +32,10 @@ export function initializeUiPreview() {
   let boot = false
   const news = new Set<(now: Updates) => void>()
   let updates: Updates = { auto: true, now: 'unasked' }
+  const shortcuts: Shortcuts = {
+    toggle: { keys: 'Ctrl+Alt+F', taken: false },
+    'toggle-week': { keys: 'Ctrl+Alt+D', taken: false }
+  }
   const pressed = new Set<(press: Press) => void>()
   Object.assign(window, { presses: (press: Press) => pressed.forEach(listener => listener(press)) })
   const controls: FocusControls = {
@@ -48,6 +53,12 @@ export function initializeUiPreview() {
     setGlass() {},
     openWindowsPage() {},
     startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
+    setLanguage() {},
+    shortcuts: async change => {
+      if (change && !('paused' in change))
+        for (const [press, keys] of Object.entries(change)) shortcuts[press as ShortcutPress].keys = keys
+      return { ...shortcuts }
+    },
     updates: async press => {
       if (press === 'on' || press === 'off') updates = { ...updates, auto: press === 'on' }
       else if (press) updates = { ...updates, now: 'found', version: '0.4.0' }

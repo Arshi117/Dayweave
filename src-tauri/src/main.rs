@@ -3,6 +3,7 @@
 //! Its calendars and tasks come from `sources`; its windows are `shell`.
 
 mod ipc;
+mod language;
 mod log;
 mod old;
 mod shell;

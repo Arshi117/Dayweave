@@ -11,7 +11,8 @@ import {
   wrongFields,
   weeksWithClasses
 } from '../src/shared/pdf-check.ts'
-import { timetableCalendar } from '../src/shared/calendar-files.ts'
+import { setLanguage } from '../src/shared/language.ts'
+import { teachingWeeks, timetableCalendar } from '../src/shared/calendar-files.ts'
 
 const maths = { id: 'a', title: '高等数学', day: '周一', weeks: '1-16', start: '8:00', end: '09:35', place: 'A203' }
 
@@ -52,4 +53,31 @@ test('the weeks of the term with a class are counted once, blank rows not at all
   const row = weeks => ({ ...emptyRow('r'), title: '高等数学', weeks })
   assert.equal(weeksWithClasses([row('1-4'), row('3-6'), emptyRow('b')]), 6)
   assert.equal(weeksWithClasses([]), 0)
+})
+
+test('days and weeks can be typed in English too', () => {
+  for (const [text, day] of [
+    ['Mon', 1],
+    ['thursday', 4],
+    ['Thurs', 4],
+    ['Sun', 7],
+    ['T', 0],
+    ['Mo', 0],
+    ['Monk', 0]
+  ])
+    assert.equal(readWeekday(text), day, text)
+  setLanguage('en')
+  const read = rowOf({
+    id: 'a',
+    title: '高等数学',
+    weekday: 2,
+    weeks: '1-6双',
+    startTime: '08:00',
+    endTime: '09:35',
+    location: ''
+  })
+  setLanguage('zh')
+  assert.deepEqual([read.day, read.weeks, wrongFields(read)], ['Tue', '1-6 even', []])
+  assert.deepEqual(teachingWeeks('1-6 odd'), [1, 3, 5])
+  assert.deepEqual(teachingWeeks('1-6even, 9'), [2, 4, 6, 9])
 })

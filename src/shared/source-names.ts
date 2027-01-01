@@ -1,3 +1,4 @@
+import { say } from './language'
 import type { CalendarLinkSource } from './import-links'
 
 export const SOURCE_NAMES_KEY = 'dayweave.source-names.v1'
@@ -23,5 +24,5 @@ export function sourceNamesFromStorage(value: unknown): SourceNames {
 export function calendarLinkName(source: CalendarLinkSource): string {
   return source.provider === 'ticktick'
     ? 'TickTick'
-    : source.snapshot.calendarName || source.snapshot.sourceLabel || '日历订阅'
+    : source.snapshot.calendarName || source.snapshot.sourceLabel || say`日历订阅`
 }

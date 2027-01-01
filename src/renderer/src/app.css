@@ -817,6 +817,10 @@ input.bad {
   font-size: 20px;
   font-weight: 600;
 }
+/* The names of the months differ in width; the arrows beside them stay where they are. */
+.week:not(.conn) .whead h4:lang(en) {
+  min-width: 48px;
+}
 .whead h4 small {
   font-size: 13px;
 }
@@ -1465,6 +1469,20 @@ button.ev.own {
   border-radius: 50%;
   background: var(--w);
 }
+/* A shortcut, and while another is recorded. */
+.keys {
+  min-width: 150px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--face);
+  text-align: center;
+}
+.keys.on {
+  background: var(--pick);
+  box-shadow: 0 0 0 2px var(--t);
+  color: var(--picked);
+}
 /* A name on the left, its control on the right. */
 .srow .news {
   color: var(--m);
@@ -1572,7 +1590,8 @@ button.ev.own {
 .tuned .help .pill {
   background: color-mix(in srgb, var(--face) calc(100% - 60% * var(--far)), transparent);
 }
-.pages > div > .err {
+.pages > div > .err,
+.srow + .err {
   margin: 0 18px 6px;
 }
 .conns {
@@ -1997,6 +2016,10 @@ button.box6:active {
   grid-template-columns: minmax(0, 1fr) 58px 66px 62px 62px 74px;
   gap: 7px 6px;
   align-content: start;
+}
+/* Room for `1-16 even`. */
+.grid6:lang(en) {
+  grid-template-columns: minmax(0, 1fr) 58px 84px 62px 62px 74px;
 }
 .grid6 input {
   padding: 0 8px;

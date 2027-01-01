@@ -59,7 +59,18 @@ const EMPTY = {
  */
 export function world(mock, options = {}) {
   const { at = 642, weeks = { 0: mock.WEEK }, allDay = {}, todo = [], done = [], storage = {}, answers = {} } = options
-  const { google, file, school = {}, microsoft = {}, links = [], notes = {}, none = false, startup, updates } = options
+  const {
+    google,
+    file,
+    school = {},
+    microsoft = {},
+    links = [],
+    notes = {},
+    none = false,
+    startup,
+    updates,
+    shortcuts
+  } = options
   const now = WEDNESDAY + at * MINUTE,
     entries = [],
     events = [],
@@ -175,7 +186,7 @@ export function world(mock, options = {}) {
       ),
       ...storage
     },
-    sources: { state, answers, startup, updates }
+    sources: { state, answers, startup, updates, shortcuts }
   }
 }
 const calendars = list =>
@@ -770,6 +781,32 @@ export function states(mock) {
     app => app.click('.conn .whead .ctl | 全部同步')
   )
   sources('S-04.45', { ...full, storage: { 'dayweave.sources.folded.v1': ['google'] } })
+  /** What goes down and stays down; the page only hears of it, so no keys of this computer are meant. */
+  const down = (app, keyCode, key) =>
+    app.do(
+      (keyCode, key) =>
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, ctrlKey: true, altKey: keyCode === 18 })),
+      keyCode,
+      key
+    )
+  const record = app => app.click('.keys')
+  sources(
+    'S-04.46',
+    general('newest'),
+    page('通用', async app => {
+      await record(app)
+      await down(app, 18, 'Alt')
+    })
+  )
+  sources(
+    'S-04.47',
+    { ...general('newest'), shortcuts: { taken: ['toggle-week'] } },
+    page('通用', async app => {
+      await record(app)
+      await down(app, 67, 'c')
+      await app.do(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', keyCode: 17 })))
+    })
+  )
   // The original on the left is another file than the mocks' drawing: only its frame counts.
   const pdf = (name, options, then, more = {}) =>
     state(

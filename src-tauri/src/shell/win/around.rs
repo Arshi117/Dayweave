@@ -1,6 +1,8 @@
 //! What Windows tells every program: how it is set, that a screen changed, a shortcut was
 //! pressed, or Dayweave was started a second time. One hidden window hears it; nothing is polled.
 
+use super::shortcuts;
+use crate::shell::shortcut::{Keys, PRESSES};
 use std::cell::RefCell;
 use windows::{
     core::{w, Result, HSTRING, PCWSTR},
@@ -13,7 +15,6 @@ use windows::{
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
-            Input::KeyboardAndMouse::{RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT},
             WindowsAndMessaging::*,
         },
     },
@@ -21,8 +22,6 @@ use windows::{
 
 const CLASS: PCWSTR = w!("DayweaveShell");
 const OPEN: u32 = WM_APP + 1;
-const TOGGLE: usize = 1;
-const TOGGLE_WEEK: usize = 2;
 
 pub enum Heard {
     Press(&'static str),
@@ -55,7 +54,7 @@ pub fn only_one(identifier: &str, apart: bool) -> bool {
 }
 
 /// On the main thread, whose message loop brings the news.
-pub fn listen(ear: impl Fn(Heard) + 'static) -> Result<()> {
+pub fn listen(keys: Keys, ear: impl Fn(Heard) + 'static) -> Result<()> {
     EAR.set(Some(Box::new(ear)));
     unsafe {
         let module = GetModuleHandleW(None)?.into();
@@ -80,20 +79,15 @@ pub fn listen(ear: impl Fn(Heard) + 'static) -> Result<()> {
             Some(module),
             None,
         )?;
-        for (id, key) in [(TOGGLE, 'F'), (TOGGLE_WEEK, 'D')] {
-            // Another program may have it already; the icon still works.
-            if RegisterHotKey(Some(window), id as i32, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, key as u32).is_err() {
-                super::super::say(format_args!("SHORTCUT TAKEN {key}"));
-            }
-        }
+        // Another program may have one already; the icon still works.
+        shortcuts::start(window, keys);
     }
     Ok(())
 }
 
 unsafe extern "system" fn hear(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     let heard = match message {
-        WM_HOTKEY if w.0 == TOGGLE => Heard::Press("toggle"),
-        WM_HOTKEY if w.0 == TOGGLE_WEEK => Heard::Press("toggle-week"),
+        WM_HOTKEY if w.0 < PRESSES.len() => Heard::Press(PRESSES[w.0]),
         OPEN => Heard::Press("open"),
         WM_SETTINGCHANGE | WM_DISPLAYCHANGE | WM_THEMECHANGED => Heard::Changed,
         _ => return DefWindowProcW(window, message, w, l),

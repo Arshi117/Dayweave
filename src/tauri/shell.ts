@@ -74,6 +74,8 @@ export function shellControls(): Pick<
   | 'setGlass'
   | 'openWindowsPage'
   | 'startup'
+  | 'setLanguage'
+  | 'shortcuts'
   | 'updates'
   | 'onUpdates'
   | 'showIcon'
@@ -502,6 +504,10 @@ export function shellControls(): Pick<
       void ask('windowsPage', page).catch(report)
     },
     startup: on => ask('startup', on ?? null),
+    setLanguage(language) {
+      void ask('language', language).catch(report)
+    },
+    shortcuts: change => ask('shortcuts', change ?? null),
     updates: press => ask('updates', press ?? null),
     onUpdates(listener) {
       updatesHeard.add(listener)

@@ -1,3 +1,4 @@
+import { say } from './language'
 import type { SubscriptionSnapshot } from './focus'
 
 export interface ImportLink {
@@ -27,10 +28,7 @@ export function importLinkInputError(value: string): string {
   if (!address) return '先粘贴一个链接'
   if (address.length > 8192) return '链接太长，请重新复制'
   if (/\s/.test(address)) return '链接里有空格，请只粘贴一个链接'
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(address))
-    return /^(?:www\.|[^/]+\.[a-z]{2,}(?:[/?#]|$))/i.test(address)
-      ? '链接不完整，请复制从 https:// 开始的整段'
-      : '链接不完整，请复制从 https:// 开始的整段'
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(address)) return '链接不完整，请复制从 https:// 开始的整段'
   let url: URL
   try {
     url = new URL(address.replace(/^webcal:/i, 'https:'))
@@ -53,7 +51,11 @@ export function identifyImportLink(value: string): ImportLink | null {
     const host = url.hostname.toLowerCase(),
       path = url.pathname.toLowerCase()
     if (host === 'calendar.google.com' || (host === 'www.google.com' && path.startsWith('/calendar'))) {
-      return { provider: 'google', mode: path.startsWith('/calendar/ical/') ? 'feed' : 'account', label: 'Google 日历' }
+      return {
+        provider: 'google',
+        mode: path.startsWith('/calendar/ical/') ? 'feed' : 'account',
+        label: say`Google 日历`
+      }
     }
     if (
       host === 'ticktick.com' ||
@@ -67,7 +69,7 @@ export function identifyImportLink(value: string): ImportLink | null {
     }
     if (['to-do.office.com', 'to-do.live.com', 'todo.microsoft.com', 'to-do.microsoft.com'].includes(host))
       return { provider: 'microsoft', mode: 'account', label: 'Microsoft To Do' }
-    return { provider: 'calendar', mode: 'feed', label: '日历订阅' }
+    return { provider: 'calendar', mode: 'feed', label: say`日历订阅` }
   } catch {
     return null
   }

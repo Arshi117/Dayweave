@@ -3,6 +3,7 @@ pub mod glass;
 pub mod outside;
 pub mod pointer;
 pub mod reader;
+pub mod shortcuts;
 pub mod startup;
 pub mod taskbar;
 pub mod tray;

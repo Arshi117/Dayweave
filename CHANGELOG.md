@@ -1,5 +1,10 @@
 # Release notes
 
+## Not released yet
+
+- 语言 in 设置 › 通用: the whole app in 中文 or English, changed at once. Until one is chosen it follows Windows (DW-049).
+- The two shortcuts can be recorded anew in 设置 › 通用. When another program has one, its row says so (DW-049).
+
 ## 0.4.1 - 2027-01-01
 
 The first published version since 0.1.2, for Windows only; it holds everything of 0.4.0 below, and the fixes from its trial. It is installed by hand over an older version and keeps your events and settings; coming from 0.1, Google and Microsoft accounts are connected once more.

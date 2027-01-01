@@ -1,6 +1,7 @@
+import { say } from './language'
 import type { FocusEvent } from './focus'
 import type { EventDraft, HourPage } from './screen'
-import { clockAt, clockOf, dayKey, daysBetween, dayStart, minuteOf, readClock, shiftDay } from './days'
+import { clockAt, clockOf, dayKey, daysBetween, dayStart, minuteOf, monthName, readClock, shiftDay } from './days'
 
 // The week without a screen: which block is where, on which page, in which lane (P-13).
 
@@ -40,8 +41,8 @@ export function timesLabel(start: number, end: number): string {
   const days = daysBetween(dayKey(start), dayKey(end)),
     midnight = clockAt(end) === '00:00'
   if (days === 0) return `${clockAt(start)} – ${clockAt(end)}`
-  if (days === 1) return `${clockAt(start)} – ${midnight ? '24:00' : '次日 ' + clockAt(end)}`
-  return `${clockAt(start)} – ${days} 天后 ${clockAt(end)}`
+  if (days === 1) return `${clockAt(start)} – ${midnight ? '24:00' : say`次日 ${clockAt(end)}`}`
+  return `${clockAt(start)} – ${say`${days} 天后 ${clockAt(end)}`}`
 }
 
 /** Events with a time, cut at local midnight, for the seven days from `monday`. */
@@ -256,7 +257,7 @@ export const nextHour = (minute: number): { start: number; end: number } => {
 export const slotLabel = (slot: Slot) => `${clockOf(slot.start)} – ${clockOf(slot.end)}`
 
 /** The month over the week, that of its Monday. One month only: its place never changes its width. */
-export const weekMonth = (monday: string): string => String(Number(monday.slice(5, 7)))
+export const weekMonth = (monday: string) => monthName(Number(monday.slice(5, 7)))
 /** The number over a day of the week; where a new month begins inside the week, `1/1`. */
 export function dayNumber(monday: string, day: number): string {
   const [, month, date] = shiftDay(monday, day).split('-').map(Number)

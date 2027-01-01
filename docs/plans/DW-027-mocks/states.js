@@ -86,7 +86,7 @@ SOURCES.push(
   ['两个滑块都拖到头。改过以后才出现“恢复默认”', () => look6({ clear: 100, tone: 100 })],
   ['透明度拖到 0：完全不透明，“颜色浓淡”用不上，变灰', () => look6({ clear: 0 })],
   ['Windows 关掉了透明效果：写明在哪里打开，按一下直接到那一页', () => look6({ clear: 0, off: true })],
-  ['通用：开机时启动、自动更新、版本', () => beside(page6({ tab: 'more' }), { src: 1 })],
+  ['通用：语言、两个热键、开机时启动、自动更新、版本', () => beside(page6({ tab: 'more' }), { src: 1 })],
   ['有新版本', () => page6({ tab: 'more', boot: true, news: 'new' })],
   ['正在下载新版本', () => page6({ tab: 'more', boot: true, news: 'get' })],
   ['Windows 不让它开机启动；检查更新没连上', () => page6({ tab: 'more', boot: true, blocked: true, news: 'fail' })],
@@ -98,7 +98,9 @@ SOURCES.push(
   ['把文件拖到面板上：松手后设置自己打开，接着就是 S-04.10', () => laid(BACKS[0][1]())],
   ['已经有 10 个来源：不接，松手什么也不会发生', () => laid(conn(MANY, '<h5>添加</h5><p>最多 10 个，先移除不用的</p>'), true)],
   ['按了“全部同步”：按钮转着，读完的来源先写“刚刚”', () => conn([S.school({}, '刚刚'), S.google({}, '正在读取'), S.file(), S.todo({}, '正在读取')], adding(), '', { sync: true })],
-  ['点名称旁边的箭头：这个账号的日历收起来，下次打开还是收着', () => conn(all5({ google: { fold: 1 } }))]
+  ['点名称旁边的箭头：这个账号的日历收起来，下次打开还是收着', () => conn(all5({ google: { fold: 1 } }))],
+  ['点了热键：按住 Ctrl 和 Alt，还差一个键。Esc 或点别处就不改', () => page6({ tab: 'more', rec: 'panel', held: 'Ctrl + Alt' })],
+  ['热键没录成：写明为什么；开着的时候被别的程序占了，也写在这里', () => page6({ tab: 'more', rec: 'panel', said: { panel: '按住 Ctrl、Alt、Shift 里的两个，再按一个键', week: 'Ctrl + Alt + D 被别的程序占着，现在按了没用' } })]
 )
 // Every message the app can show when adding or reading a source, in the words of the new design.
 const WORDS = [

@@ -15,6 +15,8 @@ export const ShellAsk = {
   glass: 'shell:glass',
   windowsPage: 'shell:windows-page',
   startup: 'shell:startup',
+  language: 'shell:language',
+  shortcuts: 'shell:shortcuts',
   updates: 'shell:updates',
   keep: 'shell:keep',
   showIcon: 'shell:show-icon',

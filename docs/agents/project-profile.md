@@ -43,7 +43,7 @@ facts go under Unknowns instead of being guessed.
 
 ## Runtime data
 - `%APPDATA%\dayweave.windows`: sources, accounts, `panel-window.v1.json`,
-  `updates.v1.json`, `updates/`, `logs/main.log`; `%LOCALAPPDATA%\dayweave.windows`: the page's local storage,
+  `shortcuts.v1.json`, `updates.v1.json`, `updates/`, `logs/main.log`; `%LOCALAPPDATA%\dayweave.windows`: the page's local storage,
   keys `dayweave.*.v1` (source: src-tauri/tauri.conf.json `identifier`)
 - Another folder for tries: `DAYWEAVE_PROFILE` (source: src-tauri/src/main.rs)
 - Version 0.1 kept `%APPDATA%\dayweave-desktop`; only read (source: src-tauri/src/old/)

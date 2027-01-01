@@ -1,3 +1,4 @@
+import { say } from './language'
 import type { FocusEvent } from './focus'
 import type { ImportedTask } from './imports'
 import { clockAt, dayKey, nearDay, shiftDay } from './days'
@@ -151,6 +152,9 @@ export function dueLabel(task: ImportedTask, now: number): { text: string; clock
 export const startDay = (start: number, now: number): string =>
   dayKey(start) === dayKey(now) ? '' : nearDay(dayKey(start), dayKey(now))
 
+/** `14:00 起`, `明天 08:00 起`; `from 14:00`, `Tomorrow from 08:00`. */
+export const startWords = (day: string, clock: string): string => [day, say`${clock} 起`].filter(Boolean).join(' ')
+
 export interface NowText {
   lines: { title: string; time: string }[]
   /** Running events that have no line of their own. */
@@ -160,7 +164,7 @@ export interface NowText {
 export function nowText(plan: Plan, now: number): NowText | null {
   if (plan.running.length)
     return {
-      lines: plan.running.slice(0, 2).map(item => ({ title: item.event.title, time: '到 ' + clockAt(item.end) })),
+      lines: plan.running.slice(0, 2).map(item => ({ title: item.event.title, time: say`到 ${clockAt(item.end)}` })),
       more: Math.max(0, plan.running.length - 2)
     }
   if (!plan.lead) return null
@@ -170,7 +174,7 @@ export function nowText(plan: Plan, now: number): NowText | null {
   }
   const { event } = plan.lead,
     day = startDay(event.start, now)
-  return { lines: [{ title: event.title, time: [day, clockAt(event.start), '起'].filter(Boolean).join(' ') }], more: 0 }
+  return { lines: [{ title: event.title, time: startWords(day, clockAt(event.start)) }], more: 0 }
 }
 
 export interface IconState {
@@ -192,7 +196,7 @@ export function iconState(plan: Plan, problem: boolean): IconState {
 /** The system's own tip on the icon: every running event with its end, then the problem. */
 export const iconTip = (plan: Plan, problem: boolean): string =>
   [
-    ...plan.running.map(item => `${item.event.title}，到 ${clockAt(item.end)}`),
+    ...plan.running.map(item => item.event.title + say`，` + say`到 ${clockAt(item.end)}`),
     ...(plan.running.length ? [] : ['Dayweave']),
-    ...(problem ? ['有日历没更新'] : [])
+    ...(problem ? [say`有日历没更新`] : [])
   ].join('\n')

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import { dateLabel, monthOf, readClock } from '../../../shared/days'
+import { heard, say } from '../../../shared/language'
 import { pickedDay, readTyped, WRONG_DATE } from '../../../shared/own-events'
 import type { EventDraft } from '../../../shared/screen'
 import { Ctl, G } from './glyphs'
@@ -74,7 +75,7 @@ export function EventForm({
       }}
     >
       <Field
-        name="名称"
+        name={say`名称`}
         value={title}
         bad={error !== '' && !wrongDate && !title.trim()}
         onChange={value => type({ title: value })}
@@ -88,16 +89,16 @@ export function EventForm({
           type({ allDay: !allDay, last: first, month: allDay ? null : { ...monthOf(first), view: 'days' } })
         }
       >
-        <span>全天</span>
+        <span>{say`全天`}</span>
         <i />
       </button>
       <div className={'date' + (wrongDate ? ' bad' : '')}>
         <label className="fld">
-          <small>日期</small>
+          <small>{say`日期`}</small>
           <input
             ref={date}
             value={typed ?? dateLabel(first, last, today)}
-            aria-label="日期"
+            aria-label={say`日期`}
             aria-invalid={wrongDate || undefined}
             maxLength={40}
             spellCheck={false}
@@ -113,7 +114,7 @@ export function EventForm({
           />
         </label>
         <Ctl
-          name={month ? '收起月历' : '打开月历'}
+          name={month ? say`收起月历` : say`打开月历`}
           aria-expanded={month !== null}
           onClick={() => onType({ month: month ? null : { ...monthOf(first), view: 'days' } })}
         >
@@ -135,13 +136,13 @@ export function EventForm({
       {!allDay && (
         <div className="two">
           <Field
-            name="开始"
+            name={say`开始`}
             value={draft.start}
             bad={wrongTime && readClock(draft.start) === null}
             onChange={start => type({ start })}
           />
           <Field
-            name="结束"
+            name={say`结束`}
             value={draft.end}
             bad={wrongTime && readClock(draft.start) !== null}
             onChange={end => type({ end })}
@@ -150,25 +151,25 @@ export function EventForm({
       )}
       {error && (
         <p className="err" role="alert">
-          {error}
+          {heard(error)}
         </p>
       )}
       <div className="acts4">
         {draft.id !== null &&
           (draft.askedAt ? (
             <button type="button" className="main danger" onClick={onDelete}>
-              删除
+              {say`删除`}
             </button>
           ) : (
-            <Ctl name="删除" onClick={() => onType({ askedAt: performance.now() })}>
+            <Ctl name={say`删除`} onClick={() => onType({ askedAt: performance.now() })}>
               {G.bin}
             </Ctl>
           ))}
         <span />
-        <Ctl name="取消" onClick={onCancel}>
+        <Ctl name={say`取消`} onClick={onCancel}>
           {G.x}
         </Ctl>
-        <Ctl name="保存" type="submit" data-save="">
+        <Ctl name={say`保存`} type="submit" data-save="">
           {G.check}
         </Ctl>
       </div>

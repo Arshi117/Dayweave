@@ -3,7 +3,10 @@
 //! A-22, docs/architecture/prototype/2026-12-29-second-press-on-the-file-window.md).
 //! What was chosen goes to the page, which reads it as it reads a file that was dropped.
 
-use crate::log::{self, Fact};
+use crate::{
+    language,
+    log::{self, Fact},
+};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use serde::Serialize;
 use std::{
@@ -15,7 +18,7 @@ use std::{
     thread,
 };
 use windows::{
-    core::{w, Interface, Result, HRESULT, PWSTR},
+    core::{w, Interface, Result, HRESULT, HSTRING, PCWSTR, PWSTR},
     Win32::{
         Foundation::{ERROR_CANCELLED, HWND, LPARAM, WPARAM},
         System::{
@@ -126,7 +129,8 @@ unsafe fn choose() -> Result<String> {
         None,
     )?;
     let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-    dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("日历或 PDF 课表"), pszSpec: w!("*.ics;*.ical;*.pdf") }])?;
+    let kinds = HSTRING::from(language::pick(("日历或 PDF 课表", "Calendars and PDF timetables")));
+    dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kinds.as_ptr()), pszSpec: w!("*.ics;*.ical;*.pdf") }])?;
     DIALOG.set(Some(dialog.clone()));
     let timer = SetTimer(None, 0, 50, Some(tick));
     let shown = dialog.Show(Some(owner));

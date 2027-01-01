@@ -3,6 +3,7 @@ import { localFocusEvents } from '../../shared/focus'
 import { AS_MADE, GLASS_KEY, readGlass, type Glass } from '../../shared/glass'
 import { FOCUS_STORAGE_KEYS } from '../../shared/focus-storage'
 import { ALL_DAY_KEY, allDayFromStorage, type OwnEvents } from '../../shared/own-events'
+import { LANGUAGE_KEY, readLanguage, type Language } from '../../shared/language'
 import { EXTRA_KEY, extraFromStorage } from '../../shared/extra-time'
 import { SOURCE_NAMES_KEY, sourceNameError } from '../../shared/source-names'
 import { HIDDEN_SOURCES_KEY, setSourceVisible } from '../../shared/source-visibility'
@@ -44,6 +45,7 @@ const readAll = () => ({
   hidden: readHiddenSources(),
   words: readStored<unknown>(WORDS_KEY, false) === true,
   glass: readGlass(readStored<unknown>(GLASS_KEY, AS_MADE)),
+  language: readLanguage(readStored<unknown>(LANGUAGE_KEY, null), navigator.language),
   hints: readHints()
 })
 type Data = ReturnType<typeof readAll>
@@ -107,6 +109,7 @@ export function usePlanner() {
       save(HIDDEN_SOURCES_KEY, 'hidden', setSourceVisible(data.hidden, id, visible)),
     setWords: (on: boolean) => save(WORDS_KEY, 'words', on),
     setGlass: (glass: Glass) => save(GLASS_KEY, 'glass', glass),
+    setLanguage: (language: Language) => save(LANGUAGE_KEY, 'language', language),
     sawHint: (hint: string) => save(HINTS_KEY, 'hints', { ...data.hints, [hint]: true })
   }
 }

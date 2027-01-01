@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { version } from '../../../../package.json'
+import { LANGUAGES, say, type Language } from '../../../shared/language'
 import { AS_MADE, isTuned, type Glass } from '../../../shared/glass'
 import { SETTINGS_PAGES, type SettingsPage } from '../../../shared/screen'
+import { heldKeys, recorded, type ShortcutChange, type ShortcutPress, type Shortcuts } from '../../../shared/shortcut'
 import type { Startup, UpdatePress, Updates, WindowsPage } from '../../../shared/view'
 
-const NAMES: Record<SettingsPage, string> = { calendars: '日历', look: '外观', general: '通用' }
+const NAMES: Record<SettingsPage, () => string> = {
+  calendars: () => say`日历`,
+  look: () => say`外观`,
+  general: () => say`通用`
+}
 
 /** Two or three choices side by side; the arrow keys go from one to the next. */
 function Choice<T extends string>({
@@ -45,7 +51,7 @@ function Choice<T extends string>({
           role={tabs ? 'tab' : undefined}
           aria-selected={tabs ? value === chosen : undefined}
           aria-pressed={tabs ? undefined : value === chosen}
-          aria-label={value === dot ? text + '，有日历没更新' : undefined}
+          aria-label={value === dot ? say`${text}，有日历没更新` : undefined}
           data-dot={value === dot ? '' : undefined}
           onClick={() => onChoose(value)}
         >
@@ -103,7 +109,7 @@ const Help = ({ title, children, onOpen }: { title: string; children: ReactNode;
       <span>{children}</span>
     </p>
     <button type="button" className="pill" onClick={onOpen}>
-      去打开
+      {say`去打开`}
     </button>
   </div>
 )
@@ -130,18 +136,18 @@ export function Settings({
   return (
     <section
       className="week conn"
-      aria-label="设置"
+      aria-label={say`设置`}
       tabIndex={-1}
       style={{ maxWidth: most.width, maxHeight: most.height }}
     >
       <div className="whead">
-        <h4>设置</h4>
+        <h4>{say`设置`}</h4>
         <span className="end">
           {page === 'calendars' && sync}
           <Choice
-            name="设置的三页"
+            name={say`设置的三页`}
             tabs
-            items={SETTINGS_PAGES.map(name => [name, NAMES[name]] as const)}
+            items={SETTINGS_PAGES.map(name => [name, NAMES[name]()] as const)}
             chosen={page}
             dot={problem && page !== 'calendars' ? 'calendars' : undefined}
             onChoose={onPage}
@@ -150,7 +156,7 @@ export function Settings({
       </div>
       <div className="pages">
         {SETTINGS_PAGES.map(name => (
-          <div key={name} role="tabpanel" aria-label={NAMES[name]} inert={name !== page}>
+          <div key={name} role="tabpanel" aria-label={NAMES[name]()} inert={name !== page}>
             {pages[name]}
           </div>
         ))}
@@ -189,27 +195,32 @@ export function LookPage({
   const set = (next: Glass) => setFailed(!onGlass(next))
   return (
     <>
-      <Switch name="在任务栏显示文字" on={words} onSet={on => setFailed(!onWords(on))} />
+      <Switch name={say`在任务栏显示文字`} on={words} onSet={on => setFailed(!onWords(on))} />
       <div className="srow">
-        <span>主题</span>
+        <span>{say`主题`}</span>
         <Choice
-          name="主题"
+          name={say`主题`}
           items={[
-            ['light', '浅色'],
-            ['dark', '深色']
+            ['light', say`浅色`],
+            ['dark', say`深色`]
           ]}
           chosen={dark ? 'dark' : 'light'}
           onChoose={look => onDark(look === 'dark')}
         />
       </div>
       <div ref={sliders}>
-        <Slider name="透明度" value={glass.clear} off={off} onSet={clear => set({ ...glass, clear })} />
+        <Slider name={say`透明度`} value={glass.clear} off={off} onSet={clear => set({ ...glass, clear })} />
         {/* Behind a sheet that lets nothing through there is no colour to change. */}
-        <Slider name="颜色浓淡" value={glass.tone} off={off || !glass.clear} onSet={tone => set({ ...glass, tone })} />
+        <Slider
+          name={say`颜色浓淡`}
+          value={glass.tone}
+          off={off || !glass.clear}
+          onSet={tone => set({ ...glass, tone })}
+        />
       </div>
       {failed && (
         <p className="err" role="alert">
-          没存上，请再试一次
+          {say`没存上，请再试一次`}
         </p>
       )}
       {!off ? (
@@ -224,13 +235,13 @@ export function LookPage({
               sliders.current?.querySelector('input')?.focus()
             }}
           >
-            恢复默认
+            {say`恢复默认`}
           </button>
         </div>
       ) : (
         !transparency && (
-          <Help title="Windows 关掉了透明效果" onOpen={() => onWindows('transparency')}>
-            在 Windows 的“设置 › 个性化 › 颜色”里，打开“透明效果”
+          <Help title={say`Windows 关掉了透明效果`} onOpen={() => onWindows('transparency')}>
+            {say`在 Windows 的“设置 › 个性化 › 颜色”里，打开“透明效果”`}
           </Help>
         )
       )}
@@ -242,13 +253,130 @@ const NEWS: Record<
   Updates['now'],
   (updates: Updates) => readonly [says: string, button?: string, press?: UpdatePress]
 > = {
-  unasked: () => ['', '检查更新', 'look'],
-  newest: () => ['已经是最新', '检查更新', 'look'],
-  asking: () => ['正在检查'],
-  found: ({ version }) => [`有新版本 ${version}`, '更新', 'install'],
-  loading: ({ percent = 0 }) => [`正在下载 ${percent}%`],
-  failed: () => ['没连上，稍后再试', '重试', 'look'],
-  refused: () => ['新版本有问题，没有安装', '重试', 'look']
+  unasked: () => ['', say`检查更新`, 'look'],
+  newest: () => [say`已经是最新`, say`检查更新`, 'look'],
+  asking: () => [say`正在检查`],
+  found: ({ version = '' }) => [say`有新版本 ${version}`, say`更新`, 'install'],
+  loading: ({ percent = 0 }) => [say`正在下载 ${percent}%`],
+  failed: () => [say`没连上，稍后再试`, say`重试`, 'look'],
+  refused: () => [say`新版本有问题，没有安装`, say`重试`, 'look']
+}
+/** Each in its own language, so that whoever cannot read the other finds it. */
+const LANGUAGE_NAMES: Record<Language, string> = { zh: '中文', en: 'English' }
+
+const REFUSED: Record<NonNullable<Shortcuts['refused']> | 'few' | 'key', () => string> = {
+  taken: () => say`别的程序占着这个热键，换一个`,
+  same: () => say`另一个热键已经用了它，换一个`,
+  unsaved: () => say`没存上，请再试一次`,
+  few: () => say`按住 Ctrl、Alt、Shift 里的两个，再按一个键`,
+  key: () => say`这个键不能用，换一个`
+}
+/** The two shortcuts. A press on one records: the next keys are it. Esc or a press elsewhere leaves it as it was. */
+function ShortcutRows({
+  shown,
+  shortcuts
+}: {
+  shown: boolean
+  shortcuts: (change?: ShortcutChange) => Promise<Shortcuts>
+}) {
+  const [now, setNow] = useState<Shortcuts | null>(null)
+  const [recording, setRecording] = useState<ShortcutPress | null>(null)
+  const [held, setHeld] = useState('')
+  const [wrong, setWrong] = useState<{ press: ShortcutPress; why: keyof typeof REFUSED } | null>(null)
+  const tell = (change?: ShortcutChange) => shortcuts(change).then(setNow, () => {})
+  // At once, for the sheet is as high as its highest page; and again each time: a program that had one may be gone.
+  useEffect(() => {
+    void tell()
+    if (!shown) setWrong(null)
+  }, [shown])
+  useEffect(() => {
+    if (!recording) return
+    let taken = false
+    void tell({ paused: true })
+    const stop = () => setRecording(null)
+    const down = (event: globalThis.KeyboardEvent) => {
+      // Whatever is pressed now is for this, and nothing else hears it.
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (event.repeat) return
+      if (event.key === 'Escape') return stop()
+      const read = recorded(event)
+      setHeld(heldKeys(event).join(' + '))
+      if ('wait' in read) return
+      if ('wrong' in read) return setWrong({ press: recording, why: read.wrong })
+      taken = true
+      setWrong(null)
+      stop()
+      const change = recording === 'toggle' ? { toggle: read.keys } : { 'toggle-week': read.keys }
+      shortcuts(change).then(
+        next => {
+          setNow(next)
+          if (next.refused) setWrong({ press: recording, why: next.refused })
+        },
+        () => {
+          setWrong({ press: recording, why: 'unsaved' })
+          void tell({ paused: false })
+        }
+      )
+    }
+    const up = (event: globalThis.KeyboardEvent) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      setHeld(heldKeys(event).join(' + '))
+    }
+    window.addEventListener('keydown', down, true)
+    window.addEventListener('keyup', up, true)
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', down, true)
+      window.removeEventListener('keyup', up, true)
+      window.removeEventListener('blur', stop)
+      setHeld('')
+      if (!taken) void tell({ paused: false })
+    }
+  }, [recording])
+  useEffect(() => {
+    if (!shown) setRecording(null)
+  }, [shown])
+  if (!now) return null
+  const row = (press: ShortcutPress, name: string) => {
+    const { keys, taken } = now[press],
+      on = recording === press,
+      text = keys.replace(/\+(?=.)/g, ' + ')
+    const why =
+      wrong?.press === press ? REFUSED[wrong.why]() : taken && !on ? say`${text} 被别的程序占着，现在按了没用` : ''
+    return (
+      <div>
+        <div className="srow">
+          <span>{name}</span>
+          <button
+            type="button"
+            className={'keys' + (on ? ' on' : '')}
+            aria-pressed={on}
+            aria-label={on ? say`按下新的热键` : say`${name}：${text}，点一下重新录`}
+            onClick={() => {
+              setWrong(null)
+              setRecording(on ? null : press)
+            }}
+            onBlur={() => on && setRecording(null)}
+          >
+            {on ? held || say`按下新的热键` : text}
+          </button>
+        </div>
+        {why && (
+          <p className="err" role="alert">
+            {why}
+          </p>
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      {row('toggle', say`打开面板的热键`)}
+      {row('toggle-week', say`打开周历的热键`)}
+    </>
+  )
 }
 /** 通用. */
 export function GeneralPage({
@@ -256,6 +384,9 @@ export function GeneralPage({
   updates,
   onUpdate,
   startup,
+  language,
+  onLanguage,
+  shortcuts,
   onWindows
 }: {
   shown: boolean
@@ -263,6 +394,10 @@ export function GeneralPage({
   updates: Updates | null
   onUpdate: (press: UpdatePress) => void
   startup: (on?: boolean) => Promise<Startup>
+  language: Language
+  /** `false`: it could not be stored. */
+  onLanguage: (language: Language) => boolean
+  shortcuts: (change?: ShortcutChange) => Promise<Shortcuts>
   onWindows: (page: WindowsPage) => void
 }) {
   const [now, setNow] = useState<Startup>({ on: false, blocked: false })
@@ -294,15 +429,25 @@ export function GeneralPage({
   const [says, button, press] = updates ? NEWS[updates.now](updates) : []
   return (
     <>
-      <Switch name="开机时启动" on={now.on && !now.blocked} onSet={on => void set(on)} />
+      <div className="srow">
+        <span>{say`语言`}</span>
+        <Choice
+          name={say`语言`}
+          items={LANGUAGES.map(one => [one, LANGUAGE_NAMES[one]] as const)}
+          chosen={language}
+          onChoose={one => setFailed(!onLanguage(one))}
+        />
+      </div>
+      <ShortcutRows shown={shown} shortcuts={shortcuts} />
+      <Switch name={say`开机时启动`} on={now.on && !now.blocked} onSet={on => void set(on)} />
       {now.blocked && (
-        <Help title="Windows 不让它开机启动" onOpen={() => onWindows('startup')}>
-          在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave
+        <Help title={say`Windows 不让它开机启动`} onOpen={() => onWindows('startup')}>
+          {say`在 Windows 的“设置 › 应用 › 启动”里，打开 Dayweave`}
         </Help>
       )}
-      {updates && <Switch name="自动更新" on={updates.auto} onSet={on => onUpdate(on ? 'on' : 'off')} />}
+      {updates && <Switch name={say`自动更新`} on={updates.auto} onSet={on => onUpdate(on ? 'on' : 'off')} />}
       <div className="srow">
-        <span>版本 {version}</span>
+        <span>{say`版本 ${version}`}</span>
         {says && (
           <span className={'news' + (updates?.now === 'failed' || updates?.now === 'refused' ? ' late' : '')}>
             {says}
@@ -320,7 +465,7 @@ export function GeneralPage({
       </div>
       {failed && (
         <p className="err" role="alert">
-          没存上，请再试一次
+          {say`没存上，请再试一次`}
         </p>
       )}
     </>
