@@ -134,6 +134,12 @@ export function Title({ children }: { children: string }) {
   )
 }
 
+/** A value that stands out in a sentence, wherever the language puts it; `Words` draws it. */
+export const bold = (value: string | number): string => `\u0001${value}\u0002`
+export const Words = ({ children }: { children: string }) =>
+  // eslint-disable-next-line no-control-regex
+  children.split(/\u0001(.*?)\u0002/).map((part, index) => (index % 2 ? <b key={index}>{part}</b> : part))
+
 /** Beside something that unfolds; turned over while it is open. */
 export const Fold = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">

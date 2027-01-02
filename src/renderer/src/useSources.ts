@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CalendarRange, SubscriptionSnapshot } from '../../shared/focus'
 import { EMPTY_GOOGLE, type GoogleCalendarState } from '../../shared/google-calendar'
 import { combinedImports, EMPTY_MICROSOFT, EMPTY_SUBSCRIPTION, type MicrosoftTodoState } from '../../shared/imports'
+import { named, type Language } from '../../shared/language'
 import type { CalendarLinksState } from '../../shared/import-links'
 import type { SourceNames } from '../../shared/source-names'
 
@@ -18,11 +19,12 @@ const GOOGLE_FEED = /(^|\.)google\.com$/i
 /**
  * Provider states mirrored from main, their live updates and the requests for the week on
  * show (ADR 0004 A-05). Hidden sources leave the combined events, nothing else. `onError`
- * receives user-facing Chinese messages.
+ * receives messages for `heard`. Names of our own are in `language`.
  */
 export function useSources(
   sourceNames: SourceNames,
   hiddenSources: readonly string[],
+  language: Language,
   onError: (message: string) => void
 ) {
   const [feed, setFeed] = useState<SubscriptionSnapshot>(EMPTY_FEED)
@@ -86,10 +88,11 @@ export function useSources(
     },
     [google.connected, legacyIsGoogle]
   )
-  const active = useMemo(
-    () => combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources),
-    [google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources]
-  )
+  const active = useMemo(() => {
+    const all = combinedImports(google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources)
+    const ours = <T extends { title: string }>(item: T) => ({ ...item, title: named(item.title) })
+    return { ...all, events: all.events.map(ours), tasks: all.tasks?.map(ours) }
+  }, [google, feed, ticktick, microsoft, links.sources, sourceNames, hiddenSources, language])
   return {
     feed,
     google,

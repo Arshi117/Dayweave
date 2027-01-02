@@ -65,8 +65,8 @@ The links were checked on 2027-01-02, with help and privacy in: 66 local ones, n
 gone. The trial leaves out the PDF reader (two megabytes it never opens). `tsconfig.json` also covers `marketing/`, so a change of the bridge
 that the trial does not answer is found by `npm run check`. Nothing in `src/` or `src-tauri/` changed.
 
-On the English pages the desktop, the made-up names and, once DW-049 is merged, the app are in English. To try that, a copy was built on this
-computer from DW-049's folder (70d0adb), which was only read; it is not committed.
+On the English pages the desktop, the made-up names and the app are in English. The owner tried this on a copy built from DW-049's folder before
+it was merged; since 2027-01-02 DW-049 is merged into this branch and the trial answers `setLanguage` and `shortcuts`.
 
 ## Checked on 2027-01-02
 
@@ -83,11 +83,13 @@ computer from DW-049's folder (70d0adb), which was only read; it is not committe
 - Against the app and its final mocks, asked for by the owner: `npm run verify:design` 0 differences in 129 pictures, and the trial's page beside
   the app's own in nine states, light and dark, 0 pixels apart. Around that page the site had three things of its own, now as in the app:
   the hairline and the dark shadow of the glass, and the weight, colour and lit ground of the text in the taskbar.
+- Again with DW-049 merged in: `marketing/check.mjs` ALL PASS, 18 pairs of trial and app 0 pixels apart, the English trial in Firefox without
+  an error, `npm run check` exit 0.
 - Not run: a real phone; Safari; a screen reader; the public address and the download's SHA-256 (at publication).
 
 ## Left before it can be published
 
-1. DW-049 merged, `trial.tsx` given `setLanguage` and `shortcuts`, and a release that holds it (P-24), named in `RELEASE`.
+1. A release that holds DW-049 (P-24), named in `RELEASE`, and the pictures taken again. That release is a task of its own.
 2. The owner's word to publish, asked for right before. They tried the site at the local address on 2027-01-02: 「可以」. That is neither this word
    nor 验收.
 

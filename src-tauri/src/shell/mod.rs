@@ -4,9 +4,13 @@
 
 pub mod layer;
 pub mod pieces;
+pub mod shortcut;
 pub mod win;
 
-use crate::ipc::{self, event, Rect, Stand, Status, Text};
+use crate::{
+    ipc::{self, event, Rect, Stand, Status, Text},
+    sources::Store,
+};
 use layer::{Act, Layer, Tempo, Under};
 use pieces::Piece;
 use serde::Serialize;
@@ -80,7 +84,8 @@ pub fn start(app: &mut App, folder: Option<PathBuf>) -> Result<(), Box<dyn std::
     SHELL.set(Some(shell));
     glaze(&window);
     see(&window, false);
-    around::listen(move |heard| match heard {
+    let keys = shortcut::kept(app.state::<Store>().read(shortcut::FILE));
+    around::listen(keys, move |heard| match heard {
         Heard::Press(name) => press(&handle, name),
         Heard::Changed => {
             if let Some(window) = handle.get_webview_window(MAIN) {
@@ -318,6 +323,8 @@ pub fn rest(window: &WebviewWindow) {
     });
     let _ = window.hide();
     see(window, false);
+    // Whatever the page was doing: closed, the shortcuts work.
+    win::shortcuts::pause(false);
     say(format_args!("REST"));
 }
 
@@ -356,6 +363,11 @@ pub fn startup(on: Option<bool>) -> Result<win::startup::Startup, &'static str> 
         return Err("not saved");
     }
     Ok(win::startup::read())
+}
+/// The page's language, for the few words that Windows or a browser shows.
+pub fn speak(english: bool) {
+    crate::language::set(english);
+    with(|shell| shell.tray.speak());
 }
 pub fn quit_menu(window: &WebviewWindow) {
     // Not under `with`: Windows runs the menu before it returns.

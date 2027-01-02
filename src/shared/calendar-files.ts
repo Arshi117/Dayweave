@@ -1,4 +1,5 @@
-import { clockAt, dayKey, daysBetween, mondayOf, monthDay } from './days'
+import { say } from './language'
+import { clockAt, dayKey, daysBetween, mondayOf, monthDay, monthYear } from './days'
 
 export interface CalendarFilePreview {
   token: string
@@ -47,20 +48,20 @@ export function fileRows(
     const day = dayKey(start)
     if (term) {
       const monday = mondayOf(day)
-      under(`第 ${daysBetween(term.firstMonday, monday) / 7 + 1} 周，${monthDay(monday)}起`)
-    } else under(`${Number(day.slice(0, 4))} 年 ${Number(day.slice(5, 7))} 月`)
-    all.push({ kind: 'event', title, start, when: `${monthDay(day)} ${allDay ? '全天' : clockAt(start)}` })
+      under(say`第 ${daysBetween(term.firstMonday, monday) / 7 + 1} 周，${monthDay(monday)}起`)
+    } else under(monthYear(Number(day.slice(0, 4)), Number(day.slice(5, 7))))
+    all.push({ kind: 'event', title, start, when: `${monthDay(day)} ${allDay ? say`全天` : clockAt(start)}` })
   }
   for (const title of tasks) {
-    under('待办')
+    under(say`待办`)
     all.push({ kind: 'task', title })
   }
   const unlisted = eventCount + taskCount - events.length - tasks.length
-  if (unlisted > 0) all.push({ kind: 'heading', title: `另外 ${unlisted} 项没有列出，也会导入` })
+  if (unlisted > 0) all.push({ kind: 'heading', title: say`另外 ${unlisted} 项没有列出，也会导入` })
   const few = all.filter(row => row.kind !== 'heading').slice(0, 3),
     lessons = term ? eventCount - few.length : 0,
     more = eventCount + taskCount - few.length
-  return { few, all, rest: more <= 0 ? '' : lessons > 0 ? `还有 ${lessons} 节` : `还有 ${more} 项` }
+  return { few, all, rest: more <= 0 ? '' : lessons > 0 ? say`还有 ${lessons} 节` : say`还有 ${more} 项` }
 }
 export interface TimetableCourse {
   id: string
@@ -88,6 +89,8 @@ export function teachingWeeks(value: string): number[] {
     .replace(/[，、]/g, ',')
     .replace(/[—–~～至]/g, '-')
     .replace(/周/g, '')
+    .replace(/\s*odd\b/gi, '单')
+    .replace(/\s*even\b/gi, '双')
   if (!normalized) throw new Error('请填写上课周次，例如 1-16、1-16单 或 2,4,6。')
   for (const part of normalized.split(',')) {
     const match = /^(\d{1,2})(?:-(\d{1,2}))?\s*(单|双)?$/.exec(part.trim())
@@ -157,7 +160,7 @@ export function timetableCalendar(
         'SUMMARY:' + escapeICS(course.title.trim()),
         'LOCATION:' + escapeICS(course.location.slice(0, 500)),
         'DESCRIPTION:' +
-          escapeICS('教学第 ' + week + ' 周' + (course.sourceText ? '\n' + course.sourceText.slice(0, 12000) : '')),
+          escapeICS(say`教学第 ${week} 周` + (course.sourceText ? '\n' + course.sourceText.slice(0, 12000) : '')),
         'END:VEVENT'
       )
     }

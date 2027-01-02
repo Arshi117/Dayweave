@@ -1,7 +1,10 @@
 //! The small clock by the system's clock. A press opens the panel; a right click has 退出 and
 //! nothing else (P-05). The picture comes from the page (src/shared/tray-icon.ts).
 
-use crate::shell::{press, Spot};
+use crate::{
+    language::{self, Words},
+    shell::{press, Spot},
+};
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -9,14 +12,18 @@ use tauri::{
     AppHandle, Wry,
 };
 
+const QUIT: Words = ("退出", "Quit");
+
 pub struct Tray {
     icon: TrayIcon,
     menu: Menu<Wry>,
+    quit: MenuItem<Wry>,
 }
 
 impl Tray {
     pub fn new(app: &AppHandle) -> tauri::Result<Tray> {
-        let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?])?;
+        let quit = MenuItem::with_id(app, "quit", language::pick(QUIT), true, None::<&str>)?;
+        let menu = Menu::with_items(app, &[&quit])?;
         app.on_menu_event(|app, event| {
             if event.id() == "quit" {
                 crate::leave(app);
@@ -41,12 +48,16 @@ impl Tray {
         if let Some(image) = app.default_window_icon() {
             icon = icon.icon(image.clone());
         }
-        Ok(Tray { icon: icon.build(app)?, menu })
+        Ok(Tray { icon: icon.build(app)?, menu, quit })
     }
 
     pub fn show(&self, pixels: Vec<u8>, size: u32, tip: &str) {
         let _ = self.icon.set_icon(Some(Image::new_owned(pixels, size, size)));
         let _ = self.icon.set_tooltip(Some(tip));
+    }
+    /// After the language changed.
+    pub fn speak(&self) {
+        let _ = self.quit.set_text(language::pick(QUIT));
     }
     pub fn menu(&self) -> Menu<Wry> {
         self.menu.clone()

@@ -13,6 +13,7 @@ import { fileOf, fileRows, type CalendarFilePreview, type FileRow, type Term } f
 import { connectionRows, exchangeNote, removalNote, type ConnectionRow } from '../../../shared/connection-rows'
 import { dayKey, daysBetween, minuteOf } from '../../../shared/days'
 import { identifyImportLink, importLinkInputError } from '../../../shared/import-links'
+import { heard, named, say } from '../../../shared/language'
 import { SOURCE_NAME_LIMIT } from '../../../shared/source-names'
 import {
   FOLDED_KEY,
@@ -25,12 +26,11 @@ import {
 import { readStored, writeStored } from '../storage'
 import type { Planner } from '../usePlanner'
 import type { useSources } from '../useSources'
-import type { Dropped } from './Drop'
-import { Ctl, Fold, G, Hands, Mark } from './glyphs'
+import { MAX_SOURCES, type Dropped } from './Drop'
+import { bold, Ctl, Fold, G, Hands, Mark, Words } from './glyphs'
 
 const PdfCheck = lazy(() => import('./PdfCheck'))
 const LIMIT = 20
-export const MAX_SOURCES = 10
 /** More sources than this scroll in a list of their own. */
 const MANY = 5
 const READABLE = ['reader', 'writer', 'writerWithoutPrivateAccess', 'owner']
@@ -46,11 +46,11 @@ type Doing =
 type Sources = ReturnType<typeof useSources>
 
 export function age(stamp: number | null, now: number): string {
-  if (!stamp) return '还没读到'
+  if (!stamp) return say`还没读到`
   const minutes = Math.max(0, Math.floor((now - stamp) / 60_000))
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return minutes + ' 分钟前'
-  return minutes < 1440 ? Math.floor(minutes / 60) + ' 小时前' : Math.floor(minutes / 1440) + ' 天前'
+  if (minutes < 1) return say`刚刚`
+  if (minutes < 60) return say`${minutes} 分钟前`
+  return minutes < 1440 ? say`${Math.floor(minutes / 60)} 小时前` : say`${Math.floor(minutes / 1440)} 天前`
 }
 const Say = ({ children, action, late = false }: { children: ReactNode; action?: ReactNode; late?: boolean }) => (
   <div className={'conm' + (late ? ' late' : '')} role="status">
@@ -68,8 +68,8 @@ const FileLine = (row: FileRow, index: number) =>
         {row.kind === 'task' ? G.check : <Hands minute={minuteOf(row.start)} />}
       </Mark>
       <b>
-        {row.title}
-        <small className="under">{row.kind === 'task' ? '待办' : row.when}</small>
+        {named(row.title)}
+        <small className="under">{row.kind === 'task' ? say`待办` : row.when}</small>
       </b>
     </div>
   )
@@ -484,7 +484,7 @@ export function SourcesSheet({
                 autoFocus
                 value={renaming.name}
                 maxLength={SOURCE_NAME_LIMIT}
-                aria-label="来源名称"
+                aria-label={say`来源名称`}
                 onFocus={event => event.target.select()}
                 onChange={event => setRenaming({ id, name: event.target.value })}
                 onKeyDown={event => {
@@ -495,7 +495,7 @@ export function SourcesSheet({
                   setFailed(null)
                 }}
               />
-              <Ctl name="保存" data-save="" onClick={saveName}>
+              <Ctl name={say`保存`} data-save="" onClick={saveName}>
                 {G.check}
               </Ctl>
             </>
@@ -509,8 +509,8 @@ export function SourcesSheet({
                   type="button"
                   className="fold5"
                   aria-expanded={open}
-                  aria-label={(open ? '收起 ' : '展开 ') + name}
-                  data-tip={open ? '收起' : '展开'}
+                  aria-label={open ? say`收起 ${name}` : say`展开 ${name}`}
+                  data-tip={open ? say`收起` : say`展开`}
                   onClick={() => fold(id, open)}
                 >
                   <Fold />
@@ -518,25 +518,25 @@ export function SourcesSheet({
               )}
               <span className={'t soft' + (late ? ' late' : '')}>
                 {row.reconnect
-                  ? '要重新登录'
+                  ? say`要重新登录`
                   : reading
-                    ? '正在读取'
+                    ? say`正在读取`
                     : kind === 'file'
-                      ? '文件'
+                      ? say`文件`
                       : unread
-                        ? '没读到'
+                        ? say`没读到`
                         : age(row.lastSynced, now)}
               </span>
               <span className="acts5">
                 {kind === 'file' && (
-                  <Ctl name={'换成新文件 ' + name} tip="换成新文件" onClick={() => chooseFile(id)}>
+                  <Ctl name={say`换成新文件 ${name}`} tip={say`换成新文件`} onClick={() => chooseFile(id)}>
                     {G.again}
                   </Ctl>
                 )}
-                <Ctl name={'改名 ' + name} tip="改名" onClick={() => setRenaming({ id, name })}>
+                <Ctl name={say`改名 ${name}`} tip={say`改名`} onClick={() => setRenaming({ id, name })}>
                   {G.pen}
                 </Ctl>
-                <Ctl name={'移除 ' + name} tip="移除" onClick={() => setRemoving(id)}>
+                <Ctl name={say`移除 ${name}`} tip={say`移除`} onClick={() => setRemoving(id)}>
                   {G.bin}
                 </Ctl>
               </span>
@@ -545,8 +545,8 @@ export function SourcesSheet({
                 className="sw"
                 role="switch"
                 aria-checked={!off}
-                aria-label={'在周历上显示 ' + name}
-                data-tip={off ? '显示' : '不显示'}
+                aria-label={say`在周历上显示 ${name}`}
+                data-tip={off ? say`显示` : say`不显示`}
                 onClick={() => {
                   if (!planner.show(id, off)) setFailed({ id, text: '没存上，请再试一次' })
                 }}
@@ -568,8 +568,7 @@ export function SourcesSheet({
                 aria-disabled={Boolean(busy) || undefined}
                 onClick={() => toggleCalendar(id as 'google' | 'microsoft', item.id)}
               >
-                {item.name}
-                {item.off ? '（只有忙闲）' : ''}
+                {item.off ? say`${named(item.name)}（只有忙闲）` : named(item.name)}
               </button>
             ))}
           </div>
@@ -579,10 +578,10 @@ export function SourcesSheet({
             action={
               <>
                 <button type="button" className="pill" autoFocus onClick={() => setRemoving('')}>
-                  留着
+                  {say`留着`}
                 </button>
                 <button type="button" className="main danger" disabled={Boolean(busy)} onClick={() => void remove(row)}>
-                  移除
+                  {say`移除`}
                 </button>
               </>
             }
@@ -593,11 +592,11 @@ export function SourcesSheet({
           <Say
             action={
               <>
-                <Ctl name="取消" onClick={leaveFile}>
+                <Ctl name={say`取消`} onClick={leaveFile}>
                   {G.x}
                 </Ctl>
                 <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
-                  换掉
+                  {say`换掉`}
                 </button>
               </>
             }
@@ -614,15 +613,15 @@ export function SourcesSheet({
                 disabled={adding}
                 onClick={() => void signIn(id as 'google' | 'microsoft')}
               >
-                重新登录
+                {say`重新登录`}
               </button>
             }
           >
             {!row.lastSynced
-              ? '还没读到安排'
+              ? say`还没读到安排`
               : daysBetween(dayKey(row.lastSynced), dayKey(now)) === 1
-                ? '先显示昨天读到的安排'
-                : '先显示上次读到的安排'}
+                ? say`先显示昨天读到的安排`
+                : say`先显示上次读到的安排`}
           </Say>
         ) : problem ? (
           <Say
@@ -630,26 +629,26 @@ export function SourcesSheet({
             action={
               row.error && kind !== 'file' ? (
                 <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void again(row)}>
-                  重试
+                  {say`重试`}
                 </button>
               ) : undefined
             }
           >
-            {problem}
+            {heard(problem)}
           </Say>
         ) : unread ? (
           <Say
             late
             action={
-              <Ctl name="重试" onClick={() => void again(row)}>
+              <Ctl name={say`重试`} onClick={() => void again(row)}>
                 {G.again}
               </Ctl>
             }
           >
-            没读到{id === 'google' ? '日历' : '清单'}列表
+            {id === 'google' ? say`没读到日历列表` : say`没读到清单列表`}
           </Say>
         ) : (
-          (row.warnings ?? []).map(warning => <Say key={warning}>{warning}</Say>)
+          (row.warnings ?? []).map(warning => <Say key={warning}>{heard(warning)}</Say>)
         )}
       </div>
     )
@@ -657,7 +656,7 @@ export function SourcesSheet({
 
   const check = pdf && (
     <div hidden={!wide}>
-      <Suspense fallback={<section className="week pdf" aria-label="核对课表" />}>
+      <Suspense fallback={<section className="week pdf" aria-label={say`核对课表`} />}>
         <PdfCheck
           file={pdf.file}
           most={most}
@@ -673,8 +672,8 @@ export function SourcesSheet({
       {waiting === way ? (
         <div className="row" role="status">
           <Mark colour="">{glyph}</Mark>
-          <b>请在浏览器里登录</b>
-          <Ctl name="取消" onClick={stopWaiting}>
+          <b>{say`请在浏览器里登录`}</b>
+          <Ctl name={say`取消`} onClick={stopWaiting}>
             {G.x}
           </Ctl>
         </div>
@@ -686,7 +685,7 @@ export function SourcesSheet({
       )}
       {wrong?.way === way && (
         <p className="err" role="alert">
-          {wrong.text}
+          {heard(wrong.text)}
         </p>
       )}
     </div>
@@ -699,20 +698,15 @@ export function SourcesSheet({
         <>
           <h5>{look.preview.name}</h5>
           <p>
-            {look.term ? (
-              <>
-                <b>{look.term.weeks}</b> 周，<b>{look.preview.eventCount}</b> 节课，
-              </>
-            ) : (
-              <>
-                <b>{look.preview.eventCount}</b> 项日程，
-              </>
-            )}
-            <b>{look.preview.taskCount}</b> 条待办
+            <Words>
+              {look.term
+                ? say`${bold(look.term.weeks)} 周，${bold(look.preview.eventCount)} 节课，${bold(look.preview.taskCount)} 条待办`
+                : say`${bold(look.preview.eventCount)} 项日程，${bold(look.preview.taskCount)} 条待办`}
+            </Words>
           </p>
           <div className="list">
             {look.all ? (
-              <div className="full" tabIndex={0} role="group" aria-label="全部">
+              <div className="full" tabIndex={0} role="group" aria-label={say`全部`}>
                 {held!.all.map(FileLine)}
               </div>
             ) : (
@@ -726,12 +720,12 @@ export function SourcesSheet({
               aria-expanded={look.all}
               onClick={() => setDoing({ ...look, all: !look.all })}
             >
-              <span>{look.all ? '收起' : held!.rest}</span>
+              <span>{look.all ? say`收起` : held!.rest}</span>
               <Fold />
             </button>
           )}
           {look.preview.warnings.map(warning => (
-            <p key={warning}>{warning}</p>
+            <p key={warning}>{heard(warning)}</p>
           ))}
           <div className="acts4">
             {pdf && (
@@ -743,26 +737,26 @@ export function SourcesSheet({
                   setDoing({ kind: 'idle' })
                 }}
               >
-                回去改
+                {say`回去改`}
               </button>
             )}
             <span />
-            <Ctl name="取消" onClick={leaveFile}>
+            <Ctl name={say`取消`} onClick={leaveFile}>
               {G.x}
             </Ctl>
             <button type="button" className="main" disabled={Boolean(busy)} onClick={() => void takeFile()}>
-              导入
+              {say`导入`}
             </button>
           </div>
         </>
       ) : rows.length >= MAX_SOURCES ? (
         <>
-          <h5>添加</h5>
-          <p>最多 {MAX_SOURCES} 个，先移除不用的</p>
+          <h5>{say`添加`}</h5>
+          <p>{say`最多 ${MAX_SOURCES} 个，先移除不用的`}</p>
         </>
       ) : (
         <>
-          <h5>添加</h5>
+          <h5>{say`添加`}</h5>
           <form
             className={'paste' + (bad ? ' bad' : '')}
             onSubmit={event => {
@@ -774,8 +768,8 @@ export function SourcesSheet({
             <input
               type={address ? 'password' : 'text'}
               value={address}
-              placeholder="粘贴日历链接"
-              aria-label="日历链接"
+              placeholder={say`粘贴日历链接`}
+              aria-label={say`日历链接`}
               aria-invalid={bad !== '' || undefined}
               autoComplete="off"
               spellCheck={false}
@@ -786,21 +780,21 @@ export function SourcesSheet({
               }}
             />
             {doing.kind !== 'link' && (
-              <Ctl name="添加" type="submit" disabled={waiting !== null}>
+              <Ctl name={say`添加`} type="submit" disabled={waiting !== null}>
                 {G.plus}
               </Ctl>
             )}
           </form>
           {(bad || links.error) && (
             <p className="err" role="alert">
-              {bad || links.error}
+              {heard(bad || links.error)}
             </p>
           )}
           {waiting === 'file' ? (
             <div className="box6 busy" role="status">
               <Mark colour="">{G.file}</Mark>
-              <b>正在读取</b>
-              <Ctl name="取消" onClick={stopWaiting}>
+              <b>{say`正在读取`}</b>
+              <Ctl name={say`取消`} onClick={stopWaiting}>
                 {G.x}
               </Ctl>
             </div>
@@ -808,22 +802,22 @@ export function SourcesSheet({
             <button
               type="button"
               className="box6"
-              data-tip=".ics 或 PDF 课表"
+              data-tip={say`.ics 或 PDF 课表`}
               disabled={adding}
               onClick={() => chooseFile()}
             >
               <Mark colour="">{G.file}</Mark>
-              <b>导入文件</b>
+              <b>{say`导入文件`}</b>
             </button>
           )}
           {wrong?.way === 'file' && (
             <p className="err" role="alert">
-              {wrong.text}
+              {heard(wrong.text)}
             </p>
           )}
           <div className="list ways">
-            {wayRow('google', G.web, 'Google 日历', '用浏览器登录', () => void signIn('google'))}
-            {wayRow('microsoft', G.check, 'Microsoft To Do', '用浏览器登录', () => void signIn('microsoft'))}
+            {wayRow('google', G.web, say`Google 日历`, say`用浏览器登录`, () => void signIn('google'))}
+            {wayRow('microsoft', G.check, 'Microsoft To Do', say`用浏览器登录`, () => void signIn('microsoft'))}
           </div>
         </>
       )}
@@ -834,7 +828,7 @@ export function SourcesSheet({
   // Nothing to ask where there are only files.
   const sync = rows.some(row => row.kind !== 'file') && (
     <Ctl
-      name={syncs ? '正在同步' : '全部同步'}
+      name={syncs ? say`正在同步` : say`全部同步`}
       data-busy={syncs ? '' : undefined}
       aria-disabled={Boolean(busy) || undefined}
       onClick={() => void allAgain()}
@@ -855,25 +849,25 @@ export function SourcesSheet({
               setAtEnd(scrollTop + clientHeight > scrollHeight - 2)
             }}
           >
-            {trouble && <Say late>{trouble}</Say>}
+            {trouble && <Say late>{heard(trouble)}</Say>}
             {offline && (
               <Say
                 late
                 action={
-                  <Ctl name="重试" onClick={() => void allAgain()}>
+                  <Ctl name={say`重试`} onClick={() => void allAgain()}>
                     {G.again}
                   </Ctl>
                 }
               >
-                没有网络，先显示上次的内容
+                {say`没有网络，先显示上次的内容`}
               </Say>
             )}
             {doing.kind === 'link' && (
               <div className="con">
                 <div className="conh">
                   <Mark colour="">{G.cal}</Mark>
-                  <b>新的日历</b>
-                  <span className="t soft">正在读取</span>
+                  <b>{say`新的日历`}</b>
+                  <span className="t soft">{say`正在读取`}</span>
                 </div>
               </div>
             )}

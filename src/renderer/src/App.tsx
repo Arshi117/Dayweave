@@ -4,6 +4,7 @@ import { connectionRows } from '../../shared/connection-rows'
 import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
 import { isTuned, saturation } from '../../shared/glass'
+import { say, setLanguage } from '../../shared/language'
 import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
 import {
   atSlot,
@@ -36,11 +37,11 @@ import {
 import { usePlanner } from './usePlanner'
 import { useSources } from './useSources'
 import { followPointer, inside, type DragPoint } from './ui/drag'
-import { Drop, type Dropped } from './ui/Drop'
+import { Drop, MAX_SOURCES, type Dropped } from './ui/Drop'
 import { G, Mark } from './ui/glyphs'
 import { Panel, type Finished } from './ui/Panel'
 import { GeneralPage, LookPage, Settings } from './ui/Settings'
-import { MAX_SOURCES, SourcesSheet } from './ui/Sources'
+import { SourcesSheet } from './ui/Sources'
 import { TaskbarText } from './ui/TaskbarText'
 import { Week, type Ghost } from './ui/Week'
 import { calm, useLeaving, useNow, useSize, useTextWindow, useTips } from './ui/windows'
@@ -115,8 +116,11 @@ function useUpdates() {
 export function App() {
   const api = window.focusControls!
   const planner = usePlanner()
+  const { language } = planner
+  // Everything below is drawn in it.
+  setLanguage(language)
   const [trouble, setTrouble] = useState('')
-  const sources = useSources(planner.names, planner.hidden, setTrouble)
+  const sources = useSources(planner.names, planner.hidden, language, setTrouble)
   const around = useSurroundings(),
     { glass, transparency, platform, taskbarDark, sheetSide, ...most } = around ?? NOWHERE
   const [updates, pressUpdate] = useUpdates()
@@ -197,13 +201,13 @@ export function App() {
     if (panelHeight) api.setView(JSON.parse(view))
   }, [api, view, panelHeight])
   const said: NowText | null =
-    nowText(plan, now) ?? (empty === 'first' ? { lines: [{ title: '连接日历', time: '' }], more: 0 } : null)
+    nowText(plan, now) ?? (empty === 'first' ? { lines: [{ title: say`连接日历`, time: '' }], more: 0 } : null)
   const line = said && [said.lines[0].title, said.lines[0].time].filter(Boolean).join('  '),
     others = said ? said.lines.length - 1 + said.more : 0
   const status = JSON.stringify({
     ...iconState(plan, problem),
     tip: iconTip(plan, problem),
-    line: planner.words && line ? line + (others ? `，还有 ${others} 项` : '') : '',
+    line: planner.words && line ? line + (others ? say`，还有 ${others} 项` : '') : '',
     text: planner.words && said !== null
   })
   useEffect(() => {
@@ -216,6 +220,12 @@ export function App() {
       page?.classList.toggle('clear', !api.preview)
     }
   }, [api, glass, panelRoot, textWindow])
+
+  useEffect(() => {
+    for (const element of [panelRoot, textWindow])
+      element?.ownerDocument.documentElement.setAttribute('lang', language === 'en' ? 'en' : 'zh-CN')
+    api.setLanguage(language)
+  }, [api, language, panelRoot, textWindow])
 
   const { clear, tone } = planner.glass,
     tuned = isTuned(planner.glass)
@@ -676,6 +686,9 @@ export function App() {
                   updates={updates}
                   onUpdate={pressUpdate}
                   startup={api.startup}
+                  language={language}
+                  onLanguage={planner.setLanguage}
+                  shortcuts={api.shortcuts}
                   onWindows={api.openWindowsPage}
                 />
               )

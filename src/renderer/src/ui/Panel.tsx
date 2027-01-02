@@ -10,10 +10,11 @@ import {
 import type { FocusEvent } from '../../../shared/focus'
 import type { ImportedTask } from '../../../shared/imports'
 import { clockAt, minuteOf } from '../../../shared/days'
-import { dueLabel, lanes, startDay, type Plan, type Running } from '../../../shared/now'
+import { say } from '../../../shared/language'
+import { dueLabel, lanes, startDay, startWords, type Plan, type Running } from '../../../shared/now'
 import { listsThatScroll } from '../../../shared/panel-place'
 import { timesLabel } from '../../../shared/week'
-import { Ctl, G, Go, Hands, Mark, Title, type Colour } from './glyphs'
+import { bold, Ctl, G, Go, Hands, Mark, Title, Words, type Colour } from './glyphs'
 import { useGlide, useSize } from './windows'
 
 export interface Finished {
@@ -91,10 +92,7 @@ function Lanes({ item, into }: { item: Running; into: FocusEvent }) {
     <div
       className="lanes"
       role="img"
-      aria-label={
-        `${clockAt(event.start)} 到 ${clockAt(end)}，已经过去 ${Math.round(progress * 100)}%。` +
-        `${into.title} ${clockAt(into.start)} 开始，重叠 ${minutes} 分钟`
-      }
+      aria-label={say`${clockAt(event.start)} 到 ${clockAt(end)}，已经过去 ${Math.round(progress * 100)}%。${into.title} ${clockAt(into.start)} 开始，重叠 ${minutes} 分钟`}
     >
       <s style={span(shared)} />
       <b style={{ left: 0, top: 1 }}>{clockAt(event.start)}</b>
@@ -126,23 +124,23 @@ function Now({
       ) : (
         <div className={'run ' + colour}>
           <b>{clockAt(event.start)}</b>
-          <i className="prog" role="img" aria-label={`已经过去 ${percent}%`}>
+          <i className="prog" role="img" aria-label={say`已经过去 ${percent}%`}>
             <i style={{ width: progress * 100 + '%' }} />
             {extended && <u style={{ left: ((event.end - event.start) / (end - event.start)) * 100 + '%' }} />}
           </i>
           <b>{clockAt(end)}</b>
         </div>
       )}
-      <Where text={failed ? <span className="late">没存上，请再试一次</span> : event.location || ''}>
+      <Where text={failed ? <span className="late">{say`没存上，请再试一次`}</span> : event.location || ''}>
         {extended && (
-          <Ctl name="改回原来的时间" onClick={() => onExtend(null, event.id)}>
+          <Ctl name={say`改回原来的时间`} onClick={() => onExtend(null, event.id)}>
             {G.back}
           </Ctl>
         )}
-        <Ctl name="完成" onClick={() => onDone({ kind: 'event', id: event.id }, true)}>
+        <Ctl name={say`完成`} onClick={() => onDone({ kind: 'event', id: event.id }, true)}>
           {G.check}
         </Ctl>
-        <Ctl name="延长 15 分钟" text onClick={() => onExtend(item, event.id)}>
+        <Ctl name={say`延长 15 分钟`} text onClick={() => onExtend(item, event.id)}>
           +15
         </Ctl>
       </Where>
@@ -214,15 +212,15 @@ function Job({
       data-glide={'task:' + task.id}
       tabIndex={0}
       role="group"
-      aria-label={[task.title, due].filter(Boolean).join('，')}
+      aria-label={[task.title, due].filter(Boolean).join(say`，`)}
       onKeyDown={key}
       onClick={event => !(event.target as Element).closest('button') && onPick()}
       onPointerDown={event => !event.button && !(event.target as Element).closest('button') && onDrag(event)}
     >
       <Ctl
         className={'mk todo' + (failed ? ' failed' : '')}
-        name={(failed ? '没存上，再试一次 ' : '完成 ') + task.title}
-        tip={failed ? '没存上，再试一次' : '完成'}
+        name={failed ? say`没存上，再试一次 ${task.title}` : say`完成 ${task.title}`}
+        tip={failed ? say`没存上，再试一次` : say`完成`}
         ring={closing ? 0 : undefined}
         onClick={onDone}
       >
@@ -230,7 +228,7 @@ function Job({
       </Ctl>
       <b className="ell">{task.title}</b>
       <span className={'t due' + (late ? ' late' : '')}>{due}</span>
-      <Ctl className="sched" name={`给 ${task.title} 排时间`} tip="排时间" data-keep="" onClick={onSchedule}>
+      <Ctl className="sched" name={say`给 ${task.title} 排时间`} tip={say`排时间`} data-keep="" onClick={onSchedule}>
         {G.sched}
       </Ctl>
     </div>
@@ -314,7 +312,7 @@ export function Panel(props: PanelProps) {
       ? {
           role: 'button',
           tabIndex: 0,
-          'aria-label': '收回 ' + task.title,
+          'aria-label': say`收回 ${task.title}`,
           onClick: () => onPick(null),
           onKeyDown: (event: KeyboardEvent) => {
             if (event.key !== 'Enter' && event.key !== ' ') return
@@ -340,7 +338,7 @@ export function Panel(props: PanelProps) {
           }
         >
           <Ctl
-            name={props.failed === task.id ? '没存上，再试一次' : '完成'}
+            name={props.failed === task.id ? say`没存上，再试一次` : say`完成`}
             className={props.failed === task.id ? 'failed' : ''}
             onClick={() => onDone({ kind: 'task', id: task.id }, true)}
           >
@@ -359,7 +357,7 @@ export function Panel(props: PanelProps) {
         <Where
           text={
             <>
-              {startDay(event.start, now)} <b>{clockAt(event.start)}</b> 起
+              <Words>{startWords(startDay(event.start, now), bold(clockAt(event.start)))}</Words>
               {event.location && (
                 <>
                   <br />
@@ -413,7 +411,7 @@ export function Panel(props: PanelProps) {
                 onClick={() => props.onUnfold(!props.unfolded)}
               >
                 <Mark colour="">{G.check}</Mark>
-                <b>已完成</b>
+                <b>{say`已完成`}</b>
                 <span className="t due">{props.finished.length}</span>
               </button>
             )}
@@ -422,7 +420,7 @@ export function Panel(props: PanelProps) {
                 <div className="row find" key={item.kind + item.id} data-glide={'fin:' + item.id}>
                   <Mark colour={item.colour}>{G.check}</Mark>
                   <b className="ell">{item.title}</b>
-                  <Ctl name={'放回去 ' + item.title} tip="放回去" onClick={() => onDone(item, false)}>
+                  <Ctl name={say`放回去 ${item.title}`} tip={say`放回去`} onClick={() => onDone(item, false)}>
                     {G.back}
                   </Ctl>
                 </div>
@@ -443,33 +441,33 @@ export function Panel(props: PanelProps) {
         <div className="list first">
           <button type="button" className="row" onClick={props.onSettings}>
             <Mark colour="school">{G.link}</Mark>
-            <b>连接日历</b>
+            <b>{say`连接日历`}</b>
             <Go />
           </button>
           <button type="button" className="row" data-keep="" onClick={props.onNew}>
             <Mark colour="own">{G.pen}</Mark>
-            <b>新建日程</b>
+            <b>{say`新建日程`}</b>
             <Go />
           </button>
         </div>
       )}
       {!top.length && props.empty === 'reading' && (
         <Lead colour="" glyph={G.cal}>
-          正在读取
+          {say`正在读取`}
         </Lead>
       )}
       {!top.length && props.empty === 'nothing' && (
-        <div className="none" role="img" aria-label="没有安排" data-tip="没有安排">
+        <div className="none" role="img" aria-label={say`没有安排`} data-tip={say`没有安排`}>
           <Mark colour="">{G.free}</Mark>
         </div>
       )}
       {hasLists && lists}
       <div className="foot" data-glide="foot">
-        <Ctl name="周历" aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
+        <Ctl name={say`周历`} aria-pressed={props.sheet === 'week'} onClick={props.onWeek}>
           {G.cal}
         </Ctl>
         <Ctl
-          name={props.problem ? '设置，有日历没更新' : props.busy ? '设置，正在读取' : '设置'}
+          name={props.problem ? say`设置，有日历没更新` : props.busy ? say`设置，正在读取` : say`设置`}
           aria-pressed={props.sheet === 'settings'}
           data-dot={props.problem ? '' : undefined}
           data-busy={turning ? '' : undefined}
@@ -485,7 +483,7 @@ export function Panel(props: PanelProps) {
     <section
       ref={ref}
       className={'panel' + (near ? ' near' : '')}
-      aria-label="现在的安排"
+      aria-label={say`现在的安排`}
       tabIndex={-1}
       style={{ maxHeight: props.maxHeight }}
       onPointerMove={event => {
@@ -499,7 +497,7 @@ export function Panel(props: PanelProps) {
       }}
     >
       {content}
-      <Ctl className="tuck" name="收起" onClick={props.onTuck}>
+      <Ctl className="tuck" name={say`收起`} onClick={props.onTuck}>
         {G.tuck}
       </Ctl>
     </section>

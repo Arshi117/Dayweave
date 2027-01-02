@@ -276,7 +276,8 @@ async function look(name, browser) {
       )
       await page.drawn()
       await page.do(still, state.page ?? null)
-      if (name !== 'S-01.18') await page.run('void document.activeElement?.blur()')
+      // A shortcut is recorded only as long as its button has the focus.
+      if (!['S-01.18', 'S-04.46'].includes(name)) await page.run('void document.activeElement?.blur()')
       const stand = {}
       for (const part of state.parts) {
         const app = await page.do(measure, { root: part, apart: state.apart ?? [], page: state.page ?? null })

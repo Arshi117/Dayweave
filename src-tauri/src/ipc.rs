@@ -9,6 +9,8 @@ use crate::{
         self,
         layer::{Act, Look, Tempo},
         pieces::Piece,
+        shortcut::{self, Shortcut, PRESSES},
+        win::shortcuts,
     },
     sources::{Sources, Store},
     updates::{Press, Updates},
@@ -201,6 +203,42 @@ fn windows_page(value: &Value) -> Result<&'static str, String> {
     }
 }
 
+/// A change to a shortcut; `null` only asks.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+enum Shortcuts {
+    /// Ours are off while one is recorded.
+    Paused(bool),
+    Toggle(String),
+    ToggleWeek(String),
+}
+fn shortcuts(value: Value, store: &Store) -> Result<Value, String> {
+    let bad = || "not a valid message".to_string();
+    let shown = if value.is_null() {
+        shortcuts::read()
+    } else {
+        let (press, text) = match serde_json::from_value(value).map_err(|_| bad())? {
+            Shortcuts::Paused(paused) => return said(shortcuts::pause(paused)),
+            Shortcuts::Toggle(text) => ("toggle", text),
+            Shortcuts::ToggleWeek(text) => ("toggle-week", text),
+        };
+        let index = PRESSES.iter().position(|name| *name == press).ok_or_else(bad)?;
+        let key = Shortcut::read(&text).ok_or_else(bad)?;
+        shortcuts::change(index, key, |keys| store.write(shortcut::FILE, &shortcut::to_keep(keys)).is_ok())
+    };
+    return said(shown);
+    fn said(shown: Option<shortcuts::Shown>) -> Result<Value, String> {
+        serde_json::to_value(shown).map_err(|error| error.to_string())
+    }
+}
+fn english(value: &Value) -> Result<bool, String> {
+    match value.as_str() {
+        Some("zh") => Ok(false),
+        Some("en") => Ok(true),
+        _ => Err("not a valid message".into()),
+    }
+}
+
 /// The app's own page in the panel's window, and nothing that was loaded into it later.
 fn trusted(label: &str, url: &Url) -> bool {
     label == shell::MAIN && is_own(url)
@@ -276,6 +314,8 @@ pub fn page(window: WebviewWindow, store: State<'_, Store>, channel: &str, value
             };
             return serde_json::to_value(shell::startup(on)?).map_err(|error| error.to_string());
         }
+        ask::LANGUAGE => shell::speak(english(&value)?),
+        ask::SHORTCUTS => return shortcuts(value, &store),
         ask::UPDATES => {
             // Nothing in a copy that cannot update itself.
             let Some(updates) = window.try_state::<Arc<Updates>>() else { return Ok(Value::Null) };
@@ -331,6 +371,21 @@ mod tests {
         }
         for bad in [json!("ms-settings:privacy"), json!("https://example.com"), json!(null), json!(1)] {
             assert!(windows_page(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_language_and_a_change_of_shortcuts_are_named_within_bounds() {
+        assert_eq!((english(&json!("zh")), english(&json!("en"))), (Ok(false), Ok(true)));
+        for bad in [json!("de"), json!(null), json!(true)] {
+            assert!(english(&bad).is_err(), "{bad}");
+        }
+        let read = |value: Value| serde_json::from_value::<Shortcuts>(value);
+        assert_eq!(read(json!({ "paused": true })).unwrap(), Shortcuts::Paused(true));
+        assert_eq!(read(json!({ "toggle-week": "Ctrl+Alt+D" })).unwrap(), Shortcuts::ToggleWeek("Ctrl+Alt+D".into()));
+        for bad in [json!({ "paused": 1 }), json!({ "quit": "Ctrl+Alt+Q" }), json!({ "toggle": null }), json!({}), json!("toggle"),
+            json!({ "toggle": "Ctrl+Alt+D", "paused": true })] {
+            assert!(read(bad.clone()).is_err(), "{bad}");
         }
     }
 

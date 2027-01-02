@@ -1,6 +1,7 @@
 import './clock'
 import ReactDOM from 'react-dom/client'
 import type { FocusControls } from '../../src/shared/bridge'
+import type { Shortcuts, ShortcutPress } from '../../src/shared/shortcut'
 import type { Press, Status, Surroundings, Updates, View } from '../../src/shared/view'
 import { App } from '../../src/renderer/src/App'
 import { madeUpSources } from '../../src/renderer/src/made-up'
@@ -76,6 +77,10 @@ function look(on: boolean) {
 }
 system.addEventListener('change', () => look(system.matches))
 
+const shortcuts: Shortcuts = {
+  toggle: { keys: 'Ctrl+Alt+F', taken: false },
+  'toggle-week': { keys: 'Ctrl+Alt+D', taken: false }
+}
 let boot = false,
   updates: Updates = { auto: true, now: 'unasked' }
 const english = location.search === '?en',
@@ -94,6 +99,13 @@ const controls: FocusControls = {
   sizeWeek() {},
   setLook: look,
   setGlass: saturation => desk.glass(saturation),
+  setLanguage() {},
+  // Shown as recorded; a page cannot have keys for all of Windows.
+  shortcuts: async change => {
+    if (change && !('paused' in change))
+      for (const [press, keys] of Object.entries(change)) shortcuts[press as ShortcutPress].keys = keys
+    return { ...shortcuts }
+  },
   openWindowsPage() {},
   startup: async (on = boot) => ({ on: (boot = on), blocked: false }),
   updates: async press => {

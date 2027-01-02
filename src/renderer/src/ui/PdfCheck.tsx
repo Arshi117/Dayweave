@@ -16,17 +16,18 @@ import {
   type CheckField,
   type CheckRow
 } from '../../../shared/pdf-check'
+import { heard, say } from '../../../shared/language'
 import { pdfResourceOptions, readPdfTimetable } from '../pdf-timetable-reader'
 import { Ctl, G, Mark } from './glyphs'
 
 GlobalWorkerOptions.workerSrc = workerURL
-const NAMES: Record<CheckField, string> = {
-  title: '课程',
-  day: '星期',
-  weeks: '周次',
-  start: '开始',
-  end: '结束',
-  place: '教室'
+const NAMES: Record<CheckField, () => string> = {
+  title: () => say`课程`,
+  day: () => say`星期`,
+  weeks: () => say`周次`,
+  start: () => say`开始`,
+  end: () => say`结束`,
+  place: () => say`教室`
 }
 const newRow = () => emptyRow(crypto.randomUUID())
 
@@ -144,32 +145,32 @@ export default function PdfCheck({
   }
   const plainNote = reading
     ? pdf
-      ? `正在读第 ${readPage} 页，共 ${pdf.numPages} 页`
-      : '正在打开'
+      ? say`正在读第 ${readPage} 页，共 ${pdf.numPages} 页`
+      : say`正在打开`
     : pdf && !recognised
-      ? '这份课表认不出来，对着左边填就行'
+      ? say`这份课表认不出来，对着左边填就行`
       : ''
   return (
     <section
       className="week pdf"
-      aria-label="核对课表"
+      aria-label={say`核对课表`}
       tabIndex={-1}
       style={{ maxWidth: most.width, maxHeight: most.height }}
     >
       <div className="whead">
-        <h4>核对课表</h4>
+        <h4>{say`核对课表`}</h4>
         <span className="end">
           <label className={'fld' + ((recognised || first) && firstMondayIsWrong(first) ? ' bad' : '')}>
-            <small>第 1 周的周一</small>
+            <small>{say`第 1 周的周一`}</small>
             <input
               value={first}
-              placeholder="看校历"
-              aria-label="第 1 周的周一"
+              placeholder={say`看校历`}
+              aria-label={say`第 1 周的周一`}
               style={{ width: 108 }}
               onChange={event => setFirst(event.target.value)}
             />
           </label>
-          <Ctl name="取消" onClick={onCancel}>
+          <Ctl name={say`取消`} onClick={onCancel}>
             {G.x}
           </Ctl>
           {/* Not `disabled`: a disabled button could not say what is missing. */}
@@ -177,27 +178,27 @@ export default function PdfCheck({
             type="button"
             className="main"
             aria-disabled={why !== '' || busy}
-            data-tip={why || undefined}
+            data-tip={heard(why) || undefined}
             onClick={() => void look()}
           >
-            看学期安排
+            {say`看学期安排`}
           </button>
         </span>
       </div>
       <div className="pdfs">
         <div>
-          <div className="paper" role="img" aria-label="课表原件">
+          <div className="paper" role="img" aria-label={say`课表原件`}>
             <canvas ref={canvas} />
           </div>
           {pdf && pdf.numPages > 1 && (
             <div className="pgs">
-              <Ctl name="上一页" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+              <Ctl name={say`上一页`} disabled={page <= 1} onClick={() => setPage(page - 1)}>
                 {G.l}
               </Ctl>
               <span>
                 {page} / {pdf.numPages}
               </span>
-              <Ctl name="下一页" disabled={page >= pdf.numPages} onClick={() => setPage(page + 1)}>
+              <Ctl name={say`下一页`} disabled={page >= pdf.numPages} onClick={() => setPage(page + 1)}>
                 {G.r}
               </Ctl>
             </div>
@@ -211,18 +212,18 @@ export default function PdfCheck({
           )}
           {problem && (
             <p className="pnote late" role="alert">
-              {problem}
+              {heard(problem)}
             </p>
           )}
           {notes.map(note => (
             <p className="pnote" key={note}>
-              {note}
+              {heard(note)}
             </p>
           ))}
           {rows.length > 0 && (
             <div className="grid6">
               {CHECK_FIELDS.map(field => (
-                <small key={field}>{NAMES[field]}</small>
+                <small key={field}>{NAMES[field]()}</small>
               ))}
               {rows.map(row => {
                 const wrong = wrongFields(row)
@@ -236,9 +237,9 @@ export default function PdfCheck({
                           className={bad ? 'bad' : ''}
                           value={row[field]}
                           maxLength={field === 'place' ? 500 : 300}
-                          aria-label={NAMES[field] + (row.title ? '，' + row.title : '')}
+                          aria-label={NAMES[field]() + (row.title ? say`，` + row.title : '')}
                           aria-invalid={bad || undefined}
-                          placeholder={bad ? '补上' : recognised ? '' : NAMES[field]}
+                          placeholder={bad ? say`补上` : recognised ? '' : NAMES[field]()}
                           title={row[field].length > 8 ? row[field] : undefined}
                           onChange={event => change(row.id, field, event.target.value)}
                         />
@@ -252,12 +253,12 @@ export default function PdfCheck({
           {!reading && pdf && rows.length < MAX_ROWS && (
             <button type="button" className="row add" onClick={() => setRows(all => [...all, newRow()])}>
               <Mark colour="">{G.plus}</Mark>
-              <b>加一节课</b>
+              <b>{say`加一节课`}</b>
             </button>
           )}
           {untimed.length > 0 && (
             <div className="unt">
-              <p>没有固定时间的课，可以当待办导入</p>
+              <p>{say`没有固定时间的课，可以当待办导入`}</p>
               {untimed.map(item => (
                 <button
                   type="button"

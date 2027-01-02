@@ -67,6 +67,8 @@ type Shell =
   | 'setGlass'
   | 'openWindowsPage'
   | 'startup'
+  | 'setLanguage'
+  | 'shortcuts'
   | 'updates'
   | 'onUpdates'
   | 'showIcon'

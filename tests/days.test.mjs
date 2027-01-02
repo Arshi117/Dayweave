@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dateLabel, monthDays, readDay, shiftMonth } from '../src/shared/days.ts'
+import { dateLabel, fullDay, monthDays, nearDay, readDay, shiftMonth, stretch } from '../src/shared/days.ts'
+import { setLanguage } from '../src/shared/language.ts'
 
 const today = '2026-12-23'
 
@@ -50,4 +51,29 @@ test('a month is six weeks from a Monday, and stays within the years that can be
   assert.deepEqual(shiftMonth({ year: 2027, month: 1 }, -1), { year: 2026, month: 12 })
   assert.deepEqual(shiftMonth({ year: 2000, month: 1 }, -1), { year: 2000, month: 1 })
   assert.deepEqual(shiftMonth({ year: 2100, month: 12 }, 1), { year: 2100, month: 12 })
+})
+test('in English a date is written and read back with the name of its month', t => {
+  t.after(() => setLanguage('zh'))
+  assert.equal(stretch('2026-12-24', '2026-12-26'), '12 月 24 日 – 26 日')
+  assert.equal(stretch('2026-12-30', '2027-01-02'), '12 月 30 日 – 1 月 2 日')
+  setLanguage('en')
+  assert.equal(fullDay('2026-12-25'), 'Fri, Dec 25')
+  assert.equal(stretch('2026-12-24', '2026-12-26'), 'Dec 24 – 26')
+  assert.equal(stretch('2026-12-30', '2027-01-02'), 'Dec 30 – Jan 2')
+  assert.equal(dateLabel('2027-01-15', '2027-01-15', today), 'Fri, Jan 15, 2027')
+  assert.deepEqual(
+    ['2026-12-23', '2026-12-24', '2026-12-22', '2026-12-26', '2027-01-01'].map(day => nearDay(day, today)),
+    ['Today', 'Tomorrow', 'Yesterday', 'Sat', 'Jan 1']
+  )
+  for (let day = 1; day <= 28; day++)
+    for (let month = 1; month <= 12; month++) {
+      const key = `2028-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      assert.equal(readDay(dateLabel(key, key, today), today), key)
+    }
+})
+test('a date in English is read in either language, and nonsense in neither', () => {
+  for (const text of ['Dec 25', 'dec. 25', 'Fri, Dec 25', 'Friday December 25, 2026', '25 Dec', '25 December 2026'])
+    assert.equal(readDay(text, today), '2026-12-25', text)
+  for (const text of ['Dec', 'Dec 32', 'Foo 25', 'Dec 25 – 27', 'Feb 29, 2027', '25'])
+    assert.equal(readDay(text, today), null, text)
 })
