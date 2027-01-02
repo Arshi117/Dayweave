@@ -1,6 +1,6 @@
 ---
 type: progress
-status: in progress
+status: done
 date: 2027-01-02
 task: DW-050
 scope: The small window of an event in the week shows everything the app knows of it, its title first
@@ -14,7 +14,8 @@ Branch: `dw-050-event-popup-details`
 ## Request
 
 The owner, 2027-01-02, with a picture of the window showing only time and place: 「它会弹出具体细节，但是没有标题，我是希望全部细节都要弹出来」.
-What it promises is in [event details](../product/2027-01-02-event-details.md), proposed.
+What it promises is in [event details](../product/2027-01-02-event-details.md).
+Approved and accepted by the owner on 2027-01-02 (「可以」, replying to the question that named the document, the acceptance and the merge).
 
 Then, on several all-day events on one day: 「全天那里要显示细节，但是咱们要显示得让人看得很舒服」. Details that unfold inside the list were drawn,
 chosen, built and then dropped by the owner the same day; they wanted them beside the list, as those of any other event.

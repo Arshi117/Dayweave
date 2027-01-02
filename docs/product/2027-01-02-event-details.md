@@ -1,6 +1,6 @@
 ---
 type: product
-status: proposed
+status: approved
 date: 2027-01-02
 task: DW-050
 scope: What the small window of an event in the week shows, and dragging all-day events
@@ -9,7 +9,7 @@ topics: [week, details]
 
 # Details of an event
 
-The owner described the windows for several all-day events on 2027-01-02 (their words are below); all of it waits for approval.
+**Approved** (owner, 2027-01-02, 「可以」, replying to the question that named this document, the acceptance and the merge).
 
 Changes the row "details" of S-03 in [v2](2026-12-23-product-v2.md); everything else there holds.
 
