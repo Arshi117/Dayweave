@@ -100,7 +100,7 @@ SOURCES.push(
   ['按了“全部同步”：按钮转着，读完的来源先写“刚刚”', () => conn([S.school({}, '刚刚'), S.google({}, '正在读取'), S.file(), S.todo({}, '正在读取')], adding(), '', { sync: true })],
   ['点名称旁边的箭头：这个账号的日历收起来，下次打开还是收着', () => conn(all5({ google: { fold: 1 } }))],
   ['点了热键：按住 Ctrl 和 Alt，还差一个键。Esc 或点别处就不改', () => page6({ tab: 'more', rec: 'panel', held: 'Ctrl + Alt' })],
-  ['热键没录成：写明为什么；开着的时候被别的程序占了，也写在这里', () => page6({ tab: 'more', rec: 'panel', said: { panel: '按住 Ctrl、Alt、Shift 里的两个，再按一个键', week: 'Ctrl + Alt + D 被别的程序占着，现在按了没用' } })]
+  ['热键没录成：写明为什么；开着的时候被别的程序占了，也写在这里', () => page6({ tab: 'more', rec: 'panel', said: { panel: '复制、粘贴这类常用的键不能占，换一个', week: 'Ctrl + Alt + D 被别的程序占着，现在按了没用' } })]
 )
 // Every message the app can show when adding or reading a source, in the words of the new design.
 const WORDS = [

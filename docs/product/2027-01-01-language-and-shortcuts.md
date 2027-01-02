@@ -29,9 +29,11 @@ topics: [settings, language, shortcuts]
 
 - Two rows below it: 打开面板的热键 (`Ctrl + Alt + F`) and 打开周历的热键 (`Ctrl + Alt + D`). A press on one waits for the new keys and shows what
   is held; they work at once and after a restart. Esc, a press elsewhere or leaving the window changes nothing.
-- A shortcut is two of Ctrl, Alt and Shift with one key: a letter, a digit, F1 to F11, space, an arrow, Home, End, Page Up, Page Down or a
-  punctuation key. With only one of the three it would take keys that other programs use all day, such as `Ctrl+C`.
-- What does not work says why at its row, and the old one stays: too few keys, a key that cannot be used, taken by the other shortcut,
+- A shortcut is Ctrl or Alt, or both, also with Shift, and one key: a letter, a digit, F1 to F11, space, an arrow, Home, End, Page Up,
+  Page Down or a punctuation key. F1 to F11 can stand alone. Any other key without Ctrl or Alt is refused: it would go off while typing.
+- Ctrl with A, C, S, V, X, Y or Z, and Alt+F4, are refused: one slip would take copying, pasting or closing away from every program.
+- Changed on 2027-01-02. It first asked for two of Ctrl, Alt and Shift; the owner: 「这个热键设置不对，为什么一定要 hold two of ...?」
+- What does not work says why at its row, and the old one stays: a key for typing, one that every program needs, one that cannot be used, taken by the other shortcut,
   taken by another program, not saved. A shortcut that another program took before Dayweave started says so there too; it is tried again
   whenever 通用 is opened.
 - Rejected: the Windows key (Windows keeps most of these for itself); F12 (kept for debuggers).

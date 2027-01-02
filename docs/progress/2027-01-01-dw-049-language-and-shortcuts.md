@@ -44,6 +44,8 @@ The owner, 2027-01-01: 「加个语言设置，中英文切换，加在通用那
 - 2027-01-02, the owner asked to see the English design: the main screens drawn with English names too. That showed two more faults, for
   every English name in either language: the tails of g and y were cut off, and a long word in a narrow event lost its end. Fixed in the
   app and in the mocks; 0 differences in 131 pictures again, `npm run check` passes.
+- 2027-01-02, the owner on two of Ctrl, Alt and Shift: 「这个热键设置不对，为什么一定要 hold two of ...?」. Now Ctrl or Alt with a key is
+  enough, and F1 to F11 stand alone (P-20). `npm run check` 195 tests, Rust 161 passed, `verify:design` 0 differences in 131 pictures.
 
 ## Checks not run
 

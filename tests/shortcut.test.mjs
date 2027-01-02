@@ -24,16 +24,19 @@ test('whatever is recorded is in the form of the good ones', () => {
     if ('keys' in read) assert.ok(!bad.includes(read.keys), read.keys)
   }
 })
-test('Ctrl and its like alone wait for a key, and one of them is not enough', () => {
+test('Ctrl and its like alone wait for a key', () => {
   for (const key of [16, 17, 18]) assert.deepEqual(recorded(press('Ctrl+Alt+Shift', key)), { wait: true })
   assert.deepEqual(heldKeys(press('Shift+Ctrl', 17)), ['Ctrl', 'Shift'])
-  for (const [text, key] of [
-    ['Ctrl', 67],
-    ['Alt', 115],
-    ['Shift', 65],
-    ['', 70]
+})
+test('one is enough, but not what typing or every program needs', () => {
+  for (const [text, key, wrong] of [
+    ['Shift', 65, 'bare'],
+    ['', 70, 'bare'],
+    ['', 32, 'bare'],
+    ['Ctrl', 67, 'everyday'],
+    ['Alt', 115, 'everyday']
   ])
-    assert.deepEqual(recorded(press(text, key)), { wrong: 'few' })
+    assert.deepEqual(recorded(press(text, key)), { wrong })
 })
 test('keys that belong to Windows or to nobody are refused', () => {
   // F12, Delete, Tab, Enter, Backspace, a key that types Chinese.

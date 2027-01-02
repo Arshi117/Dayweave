@@ -34,6 +34,8 @@ const NAMED: [(&str, u32); 20] = [
     ("]", 0xdd),
     ("'", 0xde),
 ];
+/// Taken in every program, by all of its users. A slip would take them away everywhere.
+const EVERYDAY: [&str; 8] = ["Ctrl+A", "Ctrl+C", "Ctrl+S", "Ctrl+V", "Ctrl+X", "Ctrl+Y", "Ctrl+Z", "Alt+F4"];
 fn code(key: &str) -> Option<u32> {
     if let [letter @ (b'A'..=b'Z' | b'0'..=b'9')] = key.as_bytes() {
         return Some((*letter).into());
@@ -54,19 +56,20 @@ pub struct Shortcut {
     key: u32,
 }
 impl Shortcut {
-    /// Two of Ctrl, Alt and Shift, in this order, and a key. One of them alone is what other
-    /// programs use all day: Ctrl+C, Alt+F4.
+    /// Any of Ctrl, Alt and Shift, in this order, and a key. Without Ctrl and Alt it would go off in
+    /// the middle of typing; F1 to F11 type nothing and can stand alone.
     pub fn read(text: &str) -> Option<Shortcut> {
         let mut parts = text.split('+').peekable();
-        let (mut held, mut count) = (HOT_KEY_MODIFIERS(0), 0);
+        let mut held = HOT_KEY_MODIFIERS(0);
         for (name, bit) in HELD {
             if parts.next_if_eq(&name).is_some() {
                 held |= bit;
-                count += 1;
             }
         }
-        let key = code(parts.next()?)?;
-        (count >= 2 && parts.next().is_none()).then(|| Shortcut { text: text.into(), held, key })
+        let name = parts.next()?;
+        let key = code(name)?;
+        let types = held.0 & (MOD_CONTROL | MOD_ALT).0 == 0 && !(name.len() > 1 && name.starts_with('F'));
+        (!types && parts.next().is_none() && !EVERYDAY.contains(&text)).then(|| Shortcut { text: text.into(), held, key })
     }
     pub fn held(&self) -> HOT_KEY_MODIFIERS {
         self.held

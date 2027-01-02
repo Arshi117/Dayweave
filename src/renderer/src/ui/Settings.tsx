@@ -264,11 +264,12 @@ const NEWS: Record<
 /** Each in its own language, so that whoever cannot read the other finds it. */
 const LANGUAGE_NAMES: Record<Language, string> = { zh: '中文', en: 'English' }
 
-const REFUSED: Record<NonNullable<Shortcuts['refused']> | 'few' | 'key', () => string> = {
+const REFUSED: Record<NonNullable<Shortcuts['refused']> | 'bare' | 'everyday' | 'key', () => string> = {
   taken: () => say`别的程序占着这个热键，换一个`,
   same: () => say`另一个热键已经用了它，换一个`,
   unsaved: () => say`没存上，请再试一次`,
-  few: () => say`按住 Ctrl、Alt、Shift 里的两个，再按一个键`,
+  bare: () => say`加上 Ctrl 或 Alt，不然打字时会按到它`,
+  everyday: () => say`复制、粘贴这类常用的键不能占，换一个`,
   key: () => say`这个键不能用，换一个`
 }
 /** The two shortcuts. A press on one records: the next keys are it. Esc or a press elsewhere leaves it as it was. */

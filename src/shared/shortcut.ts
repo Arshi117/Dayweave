@@ -47,6 +47,8 @@ export interface Pressed {
   keyCode: number
 }
 const HELD = [16, 17, 18, 91, 92]
+/** Taken in every program, by all of its users: copy, paste, undo, close. A slip would take them away everywhere. */
+const EVERYDAY = ['Ctrl+A', 'Ctrl+C', 'Ctrl+S', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Y', 'Ctrl+Z', 'Alt+F4']
 /** What is held so far, for the eyes: `Ctrl+Alt`. */
 export const heldKeys = ({ ctrlKey, altKey, shiftKey }: Pressed): string[] => [
   ...(ctrlKey ? ['Ctrl'] : []),
@@ -54,13 +56,15 @@ export const heldKeys = ({ ctrlKey, altKey, shiftKey }: Pressed): string[] => [
   ...(shiftKey ? ['Shift'] : [])
 ]
 /**
- * A key that went down while one is recorded. `wait`: only Ctrl and its like so far. `few`: one of
- * them alone is what other programs use all day, Ctrl+C or Alt+F4. `key`: not one that can be taken.
+ * A key that went down while one is recorded. `wait`: only Ctrl and its like so far. `bare`: it would go off
+ * in the middle of typing; F1 to F11 type nothing and can stand alone. `key`: not one that can be taken.
  */
-export function recorded(event: Pressed): { keys: string } | { wait: true } | { wrong: 'few' | 'key' } {
+export function recorded(event: Pressed): { keys: string } | { wait: true } | { wrong: 'bare' | 'everyday' | 'key' } {
   if (HELD.includes(event.keyCode)) return { wait: true }
   const held = heldKeys(event),
     name = nameOf(event.keyCode)
   if (!name || event.metaKey) return { wrong: 'key' }
-  return held.length < 2 ? { wrong: 'few' } : { keys: [...held, name].join('+') }
+  if (!event.ctrlKey && !event.altKey && !/^F\d/.test(name)) return { wrong: 'bare' }
+  const keys = [...held, name].join('+')
+  return EVERYDAY.includes(keys) ? { wrong: 'everyday' } : { keys }
 }
