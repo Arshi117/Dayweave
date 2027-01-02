@@ -43,13 +43,14 @@ Three first pages with real text, light and dark, Chinese and English, wide and 
 [sketches](../plans/DW-048-sketches/index.html). 1 the desktop (recommended), 2 the timetable, 3 one thread. The pictures in them are the
 app's own page with made-up data.
 
-The owner chose direction 1 on 2027-01-01. 定稿 is not said yet.
+The owner chose direction 1 on 2027-01-01.
 
 ## Pages
 
 The first draft carried direction 1 over all pages. The owner, 2027-01-01: 「很丑，没有之前网页的简约，还有我说了试用页面做成和真windows一样」. The second draft
 goes back to the plain look of the published site and makes the trial a Windows 11 desktop: [pictures](../plans/DW-048-pages/README.md). The
-three notices above the download button went to help, on the owner's word the same day (P-23). The decisions are [P-21 to P-25 and N-08](../product/2027-01-01-website.md), proposed. Nothing is in `marketing/` yet. The text of help and privacy
+three notices above the download button went to help, on the owner's word the same day (P-23). The decisions are [P-21 to P-25 and N-08](../product/2027-01-01-website.md),
+approved with the pages on 2027-01-02 (「定稿，全部批准」). The text of help and privacy
 was written anew and settled by the owner on 2027-01-02: [text](../plans/DW-048-help-privacy-text.md). It stands in the draft pages, in both
 languages. No link is underlined any more.
 
@@ -57,6 +58,28 @@ Tried on the second draft in headless Edge, without an error on any page: 14 ste
 the panel, a task dragged into the week, two windows opened, one moved and closed, Start, the month, the bin, the dark theme, Enter and Esc with
 the focus back at the icon); pages at 1440, 1280, 920 and 390 px. Not tried yet: the full screen, reduced motion, a real phone, another browser.
 The links were checked on 2027-01-02, with help and privacy in: 66 local ones, none missing; the four to GitHub answer. The 14 steps passed again.
+
+## Built
+
+`marketing/` is new: [how it is built, checked and published](../../marketing/README.md). The old page, its made-up bridge and its scripts are
+gone. The trial leaves out the PDF reader (two megabytes it never opens). `tsconfig.json` also covers `marketing/`, so a change of the bridge
+that the trial does not answer is found by `npm run check`. Nothing in `src/` or `src-tauri/` changed.
+
+On the English pages the desktop, the made-up names and, once DW-049 is merged, the app are in English. To try that, a copy was built on this
+computer from DW-049's folder (70d0adb), which was only read; it is not committed.
+
+## Checked on 2027-01-02
+
+- `npm run check`: exit 0, 183 tests pass, three of them new (`tests/website.test.mjs`).
+- `node marketing/check.mjs`, on the build of this branch and on the copy with DW-049: ALL PASS. Both languages: the trial by mouse and by
+  keyboard, full screen, six pages at 390 and 1440 px, light and dark, with reduced motion; no console error, nothing at the side, no
+  underlined link, nothing from elsewhere, no cookie.
+- Not run: a real phone; Firefox and Safari; a screen reader; the public address and the download's SHA-256 (at publication).
+
+## Left before it can be published
+
+1. DW-049 merged, `trial.tsx` given `setLanguage` and `shortcuts`, and a release that holds it (P-24), named in `RELEASE`.
+2. The owner's trial at the local address and their word to publish.
 
 ## Old versions
 

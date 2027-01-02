@@ -1,6 +1,6 @@
 # DW-048: the three pages as drawn
 
-Pictures of the second draft, 2027-01-01 and 2027-01-02, for the owner's approval of [P-21 to P-25 and N-08](../../product/2027-01-01-website.md). All data
+Pictures of the second draft, 2027-01-01 and 2027-01-02, approved by the owner with [P-21 to P-25 and N-08](../../product/2027-01-01-website.md). All data
 in them is made up. The first draft is in the history (d1fd4f7).
 
 | Page | Chinese | English |
