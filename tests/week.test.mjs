@@ -172,11 +172,19 @@ test('all-day bars join days with the same events and split where they differ', 
   assert.deepEqual(week.allDayBars([holiday], '2026-12-21').at(-1), { from: 4, to: 6, items: [holiday] })
   assert.equal(week.allDayBars([], '2026-12-21').length, 7)
 })
-test('of several all-day events the first with something to read is open', () => {
-  const item = (id, place = '', notes = '') => ({ id, place, notes })
-  assert.equal(week.firstToUnfold([item('a'), item('b', '', '带电脑'), item('c', '操场')]), 'b')
-  assert.equal(week.firstToUnfold([item('a'), item('b')]), 'a')
-  assert.equal(week.firstToUnfold([]), null)
+test('the details of a listed all-day event stand on the right while the list still covers its bar', () => {
+  const bar = (day, width) => ({ left: 41 + ((width - 52) / 7) * day, width: (width - 52) / 7 - 6 })
+  for (const width of [520, 770, 1400])
+    for (let day = 0; day < 7; day++) {
+      const { list, details, way } = week.besideList(width, bar(day, width), 220, 250)
+      assert.ok(
+        Math.min(list, details) >= 8 && Math.max(list + 220, details + 250) <= width - 6,
+        `${width}, ${day}: inside`
+      )
+      assert.equal(way === 'right' ? list + 226 : list - 256, details, 'side by side')
+    }
+  const ways = [0, 1, 2, 3, 4, 5, 6].map(day => week.besideList(770, bar(day, 770), 220, 250).way)
+  assert.deepEqual(ways, ['right', 'right', 'right', 'right', 'left', 'left', 'left'])
 })
 test('an imported all-day event ends on the day before its closing midnight', () => {
   const [item] = week.importedAllDay([event('x', at(24, 0), at(26, 0), { allDay: true })])

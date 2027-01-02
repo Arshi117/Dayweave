@@ -275,7 +275,13 @@ export function App() {
 
   // ---- focus and keys ----
   const back = useRef<HTMLElement | null>(null)
-  const popupKey = popup && (popup.kind === 'form' ? 'form' + popup.draft.id : JSON.stringify(popup))
+  const popupKey =
+    popup &&
+    (popup.kind === 'form'
+      ? 'form' + popup.draft.id
+      : popup.kind === 'all-day'
+        ? 'all-day' + popup.day
+        : JSON.stringify(popup))
   const sheetKind = sheet?.kind,
     open = screen.kind === 'open'
   useEffect(() => {

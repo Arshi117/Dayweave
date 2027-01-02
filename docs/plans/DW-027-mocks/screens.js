@@ -84,13 +84,14 @@ const d4own = e => ((e.src || from(e.title)) === 'own' ? 'data-own' : '')
 const peeksOf = (data, a = A) => ({ peek: data.flatMap((d, i) => [['up', d.find(e => e.e <= a)], ['down', d.find(e => e.s >= a + 840)]].filter(x => x[1]).map(([way, e]) => [i, way, hm(e.s), `${e.title}|${hm(e.s)} – ${hm(e.e)}`, e.id])) })
 const dayOf = (w, i) => { if (w.mon) return words6(later(w.mon, i)); const n = (w.dates || [21, 22, 23, 24, 25, 26, 27])[i]; return `${n < 10 ? 1 : 12} 月 ${n} 日 周${DAYS[i]}` }
 const adays = (w, i, n = i) => (n > i && w.mon ? said6({ d: later(w.mon, i), n: later(w.mon, n) }) : n > i ? `${dayOf(w, i).slice(0, -3)} – ${(w.dates || [21, 22, 23, 24, 25, 26, 27])[n]} 日` : dayOf(w, i))
-const whole = (w, x) => `<p>${adays(w, x.d, x.n)}</p>${x.place ? `<p>${x.place}</p>` : ''}${x.src === 'own' ? '' : `<p>${FROM.school}</p>`}${x.notes ? `<div class="desc" tabindex="0">${x.notes}</div>` : ''}`
-// One event shows its details; of several, one at a time unfolds in its place, at first the first with something to read.
-const allPop = (at, w, i, un) => {
-  const { l } = bars(w.all).find(b => b.d === i), many = l.length > 1, p = at(i, w.a ?? A), W = many ? 290 : 250, on = un ?? (l.find(x => x.place || x.notes) || l[0]).id
+// One event shows its details; several are a list, and the details of `on` stand beside it: on the right while the list still covers its bar, else on the left.
+const allPop = (at, w, i, on) => {
+  const { l } = bars(w.all).find(b => b.d === i), p = at(i, w.a ?? A), x0 = p.x + 3, n = l.findIndex(x => x.id === on)
   const acts = x => `${x.src === 'own' ? ctl('改 ' + x.title, G.pen, `data-alter="${x.id}"`).replace(/data-tip="[^"]*"/, 'data-tip="改"') : ''}${ctl(`给 ${x.title} 排时间`, G.sched, `data-d="${i}"`).replace(/data-tip="[^"]*"/, 'data-tip="排时间"')}`
-  const each = x => `<div class="each${x.id === on ? ' on' : ''}"><div class="onel"><button class="opens" aria-expanded="${x.id === on}" data-open="${x.id}">${chev}<b>${x.title}</b>${x.place ? `<small>${x.place}</small>` : ''}</button>${acts(x)}</div><div class="inside"${x.id === on ? '' : ' inert'}><div>${whole(w, x)}</div></div></div>`
-  return `<div class="pop ${many ? 'allp unfolds' : 'brief allp'}" role="dialog" aria-label="${many ? l.length + ' 项全天' : l[0].title}" style="left:${Math.min(p.x + 3, 764 - W)}px;top:126px;width:${W}px">${many ? l.map(each).join('') : `<div class="onel"><p><b>${l[0].title}</b></p>${acts(l[0])}</div>${whole(w, l[0])}`}</div>`
+  const one = (x, left, top, cls = '') => `<div class="pop brief allp${cls}" role="dialog" aria-label="${x.title}" style="left:${left}px;top:${top}px;width:250px"><div class="onel"><p><b>${x.title}</b></p>${acts(x)}</div><p>${adays(w, x.d, x.n)}</p>${x.place ? `<p>${x.place}</p>` : ''}${x.src === 'own' ? '' : `<p>${FROM.school}</p>`}${x.notes ? `<div class="desc" tabindex="0">${x.notes}</div>` : ''}</div>`
+  if (l.length === 1) return one(l[0], Math.min(x0, 514), 126)
+  const r = Math.min(x0, 280), right = r + 220 >= x0 + p.cw - 6, x = right ? r : Math.max(Math.min(x0, 544), 264)
+  return `<div class="pop titles${right ? '' : ' left'}" role="dialog" aria-label="${l.length} 项全天" style="left:${x}px;top:126px;width:220px">${l.map(x => `<button aria-expanded="${x.id === on}" data-open="${x.id}"><b>${x.title}</b>${go}</button>`).join('')}</div>${n < 0 ? '' : one(l[n], right ? x + 226 : x - 256, 126 + 38 * n, ' aside')}`
 }
 function week(o = {}) {
   const { data = WEEK, dates = [21, 22, 23, 24, 25, 26, 27], month = '12 <small>月</small>', no = 52, today = TODAY, now = 642, W = 770, status = '', all: items, extra = '', a = A, peek = [], faint = '', gone = '' } = o

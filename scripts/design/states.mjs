@@ -541,7 +541,10 @@ export function states(mock) {
   week('S-03.18', {}, async app => app.click(await slot(app, 1, 750), 'right'))
   week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'))
   week('S-03.21', { weeks: both, allDay: { 1: ALLDAY[0] } }, app => app.click('.ad .ev'), {}, 1)
-  week('S-03.22', { allDay: { 0: ALLDAY[1] } }, app => app.click('.ad .ev'))
+  week('S-03.22', { allDay: { 0: ALLDAY[1] } }, async app => {
+    await app.click('.ad .ev')
+    await app.click('.titles button | 英语四级报名截止')
+  })
   // A to-do gets its time by the keyboard: Thursday, picked in the month.
   const planned =
     (then = async () => {}) =>

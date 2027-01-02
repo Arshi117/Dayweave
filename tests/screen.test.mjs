@@ -84,6 +84,17 @@ test('the same block pressed again closes its details; another one replaces them
   assert.equal(run(press, week, show('a'), show('a')).sheet.popup, null)
   assert.equal(run(press, week, show('a'), show('b')).sheet.popup.id, 'b')
 })
+test('in a list of all-day events a title opens its details, and the same title or Esc puts only them away', () => {
+  const list = { kind: 'all-day', day: '2026-12-25' },
+    show = item => ({ type: 'popup', popup: { ...list, item } }),
+    bar = { type: 'popup', popup: list }
+  assert.equal(run(press, week, bar, show('a')).sheet.popup.item, 'a')
+  assert.equal(run(press, week, bar, show('a'), show('b')).sheet.popup.item, 'b')
+  assert.deepEqual(run(press, week, bar, show('a'), show('a')).sheet.popup, list)
+  assert.deepEqual(run(press, week, bar, show('a'), { type: 'escape' }).sheet.popup, list)
+  assert.equal(run(press, week, bar, show('a'), { type: 'escape' }, { type: 'escape' }).sheet.popup, null)
+  assert.equal(run(press, week, bar, show('a'), bar).sheet.popup, null, 'the bar closes both')
+})
 test('turning the week or the hours closes details but keeps the form', () => {
   const show = { type: 'popup', popup: { kind: 'event', id: 'a' } },
     turn = { type: 'turn-week', weeks: 1 }

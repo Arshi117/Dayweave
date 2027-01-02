@@ -37,7 +37,8 @@ export interface EventDraft {
 }
 export type Popup =
   | { kind: 'event'; id: string }
-  | { kind: 'all-day'; day: string }
+  /** `item`: of several, the one whose details stand beside the list. */
+  | { kind: 'all-day'; day: string; item?: string }
   | { kind: 'menu'; day: string; minute: number }
   | { kind: 'form'; draft: EventDraft }
 export interface WeekSheet {
@@ -98,6 +99,8 @@ const samePopup = (a: Popup | null, b: Popup) =>
   ((a.kind === 'event' && b.kind === 'event' && a.id === b.id) ||
     (a.kind === 'all-day' && b.kind === 'all-day' && a.day === b.day))
 
+const listOf = ({ kind, day }: Popup & { kind: 'all-day' }): Popup => ({ kind, day })
+
 export function nextScreen(screen: Screen, action: ScreenAction): Screen {
   const week = screen.kind === 'open' && screen.sheet?.kind === 'week' ? screen.sheet : null
   const inWeek = (change: Partial<WeekSheet>): Screen =>
@@ -111,6 +114,7 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
       return CLOSED
     case 'escape':
       if (screen.kind === 'closed') return screen
+      if (week?.popup?.kind === 'all-day' && week.popup.item) return inWeek({ popup: listOf(week.popup) })
       if (week?.popup) return inWeek({ popup: null })
       return screen.sheet ? { ...screen, sheet: null } : CLOSED
     case 'toggle-week':
@@ -149,6 +153,14 @@ export function nextScreen(screen: Screen, action: ScreenAction): Screen {
         ? inWeek({ page: action.page, popup: week.popup?.kind === 'form' ? week.popup : null })
         : screen
     case 'popup':
+      // In a list of all-day events: a title pressed again puts its details away, and the list stays.
+      if (week && action.popup.kind === 'all-day' && action.popup.item && samePopup(week.popup, action.popup))
+        return inWeek({
+          popup:
+            week.popup?.kind === 'all-day' && week.popup.item === action.popup.item
+              ? listOf(action.popup)
+              : action.popup
+        })
       return week ? inWeek({ popup: samePopup(week.popup, action.popup) ? null : action.popup }) : screen
     case 'close-popup':
       return inWeek({ popup: null })

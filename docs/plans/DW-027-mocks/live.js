@@ -131,11 +131,11 @@ function place() {
 // Small windows slide out of what was pressed, and back into it.
 const CLIP = { right: ['-22px 0', 'inset(-40px 100% -40px -40px)'], left: ['22px 0', 'inset(-40px -40px -40px 100%)'], down: ['0 -14px', 'inset(-40px -40px 100% -40px)'] }
 const slideBox = (el, out) => {
-  const from = el.closest('.week') ? el.closest('.week').querySelector('.ev.faint') || el.closest('.week').querySelector('.ev.sel') : null, way = el.matches('.allp') ? 'down' : from && el.getBoundingClientRect().left < from.getBoundingClientRect().left ? 'left' : 'right', [translate, clipPath] = CLIP[way]
+  const from = el.matches('.aside') ? el.closest('.week').querySelector('.titles') : el.closest('.week') ? el.closest('.week').querySelector('.ev.faint') || el.closest('.week').querySelector('.ev.sel') : null, way = el.matches('.titles, .allp:not(.aside)') ? 'down' : from && el.getBoundingClientRect().left < from.getBoundingClientRect().left ? 'left' : 'right', [translate, clipPath] = CLIP[way]
   return el.animate([{ opacity: 0, translate, clipPath }, { opacity: 1, translate: '0 0', clipPath: 'inset(-40px)' }], { duration: out ? 170 : 220, easing: 'cubic-bezier(.2,.75,.25,1)', direction: out ? 'reverse' : 'normal', fill: out ? 'forwards' : 'none' })
 }
 // The state is already changed when this is called; only the drawing waits for the slide.
-function fold(sel, then = live) { const el = root4().querySelector(sel); if (!el || calmed()) return then(); slideBox(el, true); setTimeout(() => el.isConnected && then(), 170) }
+function fold(sel, then = live) { const all = [...root4().querySelectorAll(sel)], el = all[0]; if (!el || calmed()) return then(); all.forEach(x => slideBox(x, true)); setTimeout(() => el.isConnected && then(), 170) }
 // What moves inside the panel glides from its old place to its new one.
 const spots = () => { const p = root4().querySelector('.panel'), m = new Map(); if (!p) return null; const t = p.getBoundingClientRect().top, k = scale4(); for (const e of p.querySelectorAll('[data-job], [data-row], .nowb, .foot, .fin')) m.set(e.dataset.job || e.dataset.pick || e.dataset.row || e.dataset.now || e.className, [(e.getBoundingClientRect().top - t) / k, e]); return { m, top: p.offsetTop, h: p.offsetHeight, p } }
 function glide(was) {
@@ -158,8 +158,9 @@ function live(anim) {
   const ti = document.getElementById('ti'), { on, cur } = liveNow(); ti.innerHTML = tico({ p: cur ? pt(cur) : null, bad: L.bad, idle: !cur && !liveNow().next.length }) + (L.mac && L.words ? macSays() : ''); ti.classList.toggle('on', L.open || L.setp === 'icon'); ti.title = on.length ? on.map(e => `${e.title}，到 ${hm(stop(e))}`).join('\n') : 'Dayweave'; ti.setAttribute('aria-label', `Dayweave${on.length ? '，' + ti.title.replace('\n', '，') : ''}${L.bad ? '，有日历没更新' : ''}`)
   document.getElementById('clockv').textContent = hm(L.now); document.querySelector('.desk.big time').firstChild.data = hm(L.now); if (L.mac) document.querySelector('.desk.big .macbar time').textContent = '周三 ' + hm(L.now); document.getElementById('broken').checked = L.bad; document.getElementById('clock').value = L.now
   if (sc) { const s = r.querySelector('.scroll'); if (s) s.scrollTop = sc }
-  const now = { week: L.edit ? 'e' + (L.edit.id || '') : L.sel ? 's' + L.sel : L.menu ? 'm' : '' }
+  const now = { aside: L.sel?.[0] === '#' ? L.un : '', week: L.edit ? 'e' + (L.edit.id || '') : L.sel ? 's' + L.sel : L.menu ? 'm' : '' }
   if (now.week && now.week !== shown.week && !calmed()) { const el = r.querySelector('.week .pop'); if (el) slideBox(el) }
+  if (now.aside && now.aside !== shown.aside && !calmed()) { const el = r.querySelector('.week .aside'); if (el) slideBox(el) }
   shown = now
   if (keep) { const b = [...r.querySelectorAll('button,input,[tabindex]')].find(b => (b.getAttribute('aria-label') || b.textContent) === keep) || (L.last && r.querySelector(`[data-id="${L.last}"]`)) || r.querySelector('.panel .foot button'); b?.focus({ preventScroll: true }) }
   dress(); showTip(null)
@@ -234,7 +235,7 @@ function press(b) {
   if (b.dataset.date) return toDay(new Date(+b.dataset.date))
   const own1 = x => startEdit({ id: x.id, all: true, d: x.first == null ? x.d : x.first - L.wk * 7, n: x.last == null ? x.n : x.last - L.wk * 7, s: 540, e: 600, top: L.a, title: x.title }), dayAll = d => bars(allOf(WKS[L.wk])).find(x => x.d <= d && d <= x.n).l
   if (b.dataset.add) return startEdit({ all: true, d: +b.dataset.add, n: +b.dataset.add, s: 540, e: 600, top: L.a, title: '' })
-  if (b.dataset.open) { L.un = b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.open; for (const e of b.closest('.pop').querySelectorAll('.each')) { const o = e.querySelector('.opens'), on = o.dataset.open === L.un; e.classList.toggle('on', on); o.setAttribute('aria-expanded', on); e.querySelector('.inside').inert = !on } return }
+  if (b.dataset.open) { if (L.un === b.dataset.open) { L.un = ''; return fold('.week .aside') } L.un = b.dataset.open; return live() } // beside the list, and back
   if (b.dataset.alter) return own1(WKS[L.wk].all.find(x => x.id === b.dataset.alter))
   if (b.dataset.all) { const l = dayAll(+b.dataset.all); if (L.edit && l.some(x => x.id === L.edit.id)) { L.edit = null; return fold('.week .pop') } if (l.length === 1 && l[0].src === 'own') return own1(l[0]) } if (b.dataset.all) { const k = '#' + b.dataset.all; if (L.sel === k) { L.sel = ''; return fold('.week .pop') } L.edit = L.menu = L.un = null; L.sel = k; return live() }
   if (b.dataset.go) { L.setp = false; return L.open ? shut() : live() }
@@ -348,6 +349,7 @@ function startLive() {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.lead[role=button]')) { e.preventDefault(); return e.target.click() }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row.job[data-job]')) { e.preventDefault(); return e.key === ' ' ? finish(e.target.dataset.job) : e.target.click() }
     if (e.key !== 'Escape' || !L.open) return
+    if (L.sel?.[0] === '#' && L.un) { const on = L.un; L.un = ''; return fold('.week .aside', () => { live(); r.querySelector(`[data-open="${on}"]`)?.focus({ preventScroll: true }) }) }
     if (L.edit || L.sel || L.menu) { Object.assign(L, { edit: null, sel: '', menu: null }); return fold('.week .pop') }
     if (L.src && Object.keys(L.con).length) { L.con = {}; return live() }
     L.wk !== null || L.src ? shutWeek() : shut()

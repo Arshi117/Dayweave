@@ -136,9 +136,24 @@ export function withDraftDays(items: readonly AllDayItem[], draft: EventDraft | 
     : others
 }
 
-/** Of several all-day events the first that has something to read. */
-export const firstToUnfold = (items: readonly AllDayItem[]): string | null =>
-  (items.find(item => item.place || item.notes) ?? items[0])?.id ?? null
+/** Between the list of several all-day events and the details beside it. */
+const LIST_GAP = 6
+/**
+ * Where that list and the details of one of them stand: the details on the right while the list still
+ * covers its bar, else on the left. The list makes room from the start, so a press on a title moves nothing.
+ */
+export function besideList(
+  week: number,
+  bar: { left: number; width: number },
+  list: number,
+  details: number
+): { list: number; details: number; way: 'left' | 'right' } {
+  const right = Math.min(bar.left, week - 14 - details - LIST_GAP - list)
+  if (right >= 8 && right + list >= bar.left + bar.width)
+    return { list: right, details: right + list + LIST_GAP, way: 'right' }
+  const left = Math.max(Math.min(bar.left, week - list - LIST_GAP), 8 + details + LIST_GAP)
+  return { list: left, details: left - LIST_GAP - details, way: 'left' }
+}
 
 export interface AllDayBar {
   /** First and last column. */
