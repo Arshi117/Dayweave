@@ -39,7 +39,7 @@ export function allDayFromStorage(value: unknown): AllDayEntry[] {
   })
 }
 export const ownAllDay = (entries: readonly AllDayEntry[]): AllDayItem[] =>
-  entries.map(entry => ({ ...entry, own: true, place: '', notes: '' }))
+  entries.map(entry => ({ ...entry, own: true, place: '', calendar: '', notes: '' }))
 
 export const WRONG_DATE = '日期写成 1/15 这样'
 /** One day, and the form beside it. A month that is open for 全天 stays, for the last day. */

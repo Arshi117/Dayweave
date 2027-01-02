@@ -23,6 +23,8 @@ export interface WeekItem {
   /** `22:10 – 次日 00:30`, the event's own times and not those of its part of a day. */
   times: string
   place: string
+  /** The calendar it comes from; '' for an own event. */
+  calendar: string
   notes: string
 }
 export interface AllDayItem {
@@ -33,6 +35,8 @@ export interface AllDayItem {
   last: string
   own: boolean
   place: string
+  /** The calendar it comes from; '' for an own event. */
+  calendar: string
   notes: string
 }
 
@@ -71,6 +75,7 @@ export function weekItems(
         own: own !== null,
         times: timesLabel(event.start, event.end),
         place: event.location || '',
+        calendar: (own === null && event.calendarName) || '',
         notes: event.description || ''
       })
     }
@@ -89,6 +94,7 @@ export const importedAllDay = (events: readonly FocusEvent[]): AllDayItem[] =>
       last: dayKey(Math.max(event.start, event.end - 1)),
       own: false,
       place: event.location || '',
+      calendar: event.calendarName || '',
       notes: event.description || ''
     }))
 
@@ -116,6 +122,7 @@ export function withDraftItem(items: readonly WeekItem[], draft: EventDraft | nu
     own: true,
     times: `${clockOf(start)} – ${clockOf(end)}`,
     place: '',
+    calendar: '',
     notes: ''
   }
   return [...others, item].sort((a, b) => a.day - b.day || a.start - b.start || b.end - a.end)
@@ -124,7 +131,9 @@ export function withDraftDays(items: readonly AllDayItem[], draft: EventDraft | 
   if (!draft || !goesAlong(draft)) return [...items]
   const { title, first, last } = draft,
     others = items.filter(item => !item.own || item.id !== draft.id)
-  return draft.allDay ? [...others, { id: DRAFT, title, first, last, own: true, place: '', notes: '' }] : others
+  return draft.allDay
+    ? [...others, { id: DRAFT, title, first, last, own: true, place: '', calendar: '', notes: '' }]
+    : others
 }
 
 export interface AllDayBar {

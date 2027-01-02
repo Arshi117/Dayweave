@@ -522,21 +522,16 @@ export function Week(props: WeekProps) {
       {selected && (
         <Pop
           key={selected.key}
-          {...beside(selected.day, selected.notes ? 250 : 170)}
+          {...beside(selected.day, 250)}
           top={place(selected.day, selected.start).y}
-          width={selected.notes ? 250 : 170}
+          width={250}
           className="brief"
           label={selected.title}
         >
           <p>
-            <b>{selected.times}</b>
+            <b>{selected.title}</b>
           </p>
-          {selected.place && <p>{selected.place}</p>}
-          {selected.notes && (
-            <div className="desc" tabIndex={0}>
-              {selected.notes}
-            </div>
-          )}
+          <Details when={selected.times} item={selected} />
         </Pop>
       )}
       {popup?.kind === 'all-day' && (
@@ -612,6 +607,22 @@ function Unsaved(props: { title: string; box: ReturnType<typeof blockBox>; small
   )
 }
 
+/** Everything the app knows of an event, below its title. */
+function Details({ when, item }: { when: string; item: WeekItem | AllDayItem }) {
+  return (
+    <>
+      <p>{when}</p>
+      {item.place && <p>{item.place}</p>}
+      {item.calendar && <p>{item.calendar}</p>}
+      {item.notes && (
+        <div className="desc" tabIndex={0}>
+          {item.notes}
+        </div>
+      )}
+    </>
+  )
+}
+
 function AllDayPop({
   bars,
   day,
@@ -632,7 +643,7 @@ function AllDayPop({
     <Pop
       left={left}
       top={126}
-      width={many ? 220 : 190}
+      width={many ? 220 : 250}
       className="brief allp"
       way="down"
       label={many ? say`${items.length} 项全天` : items[0].title}
@@ -640,7 +651,7 @@ function AllDayPop({
       {items.map(item => (
         <Fragment key={item.id}>
           <div className="onel">
-            <p>{many ? item.title : <b>{rangeLabel(item)}</b>}</p>
+            <p>{many ? item.title : <b>{item.title}</b>}</p>
             {item.own && (
               <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
                 {G.pen}
@@ -650,11 +661,7 @@ function AllDayPop({
               {G.sched}
             </Ctl>
           </div>
-          {!many && item.notes && (
-            <div className="desc" tabIndex={0}>
-              {item.notes}
-            </div>
-          )}
+          {!many && <Details when={rangeLabel(item)} item={item} />}
         </Fragment>
       ))}
     </Pop>

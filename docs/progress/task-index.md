@@ -54,3 +54,4 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-045 | 2027-01-01 | Release 0.4.1 | dw-045-release-0-4-1 | 2027-01-01-dw-045-release-0-4-1.md | - |
 | DW-046 | 2027-01-01 | Publish 0.4.1 | dw-046-publish-0-4-1 | 2027-01-01-dw-046-publish-0-4-1.md | - |
 | DW-049 | 2027-01-01 | Language and shortcuts in the settings | dw-049-language-and-shortcuts | 2027-01-01-dw-049-language-and-shortcuts.md | - |
+| DW-050 | 2027-01-02 | All details in the event popup | dw-050-event-popup-details | 2027-01-02-dw-050-event-popup-details.md | - |

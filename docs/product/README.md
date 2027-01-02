@@ -6,6 +6,7 @@ Product decisions and acceptance criteria. Each criterion has an ID (`A1`…) an
 
 | File | State |
 | --- | --- |
+| [2027-01-02-event-details.md](2027-01-02-event-details.md) | proposed: changes the details of S-03 in v2 (DW-050) |
 | [2027-01-01-language-and-shortcuts.md](2027-01-01-language-and-shortcuts.md) | approved: new P-19, P-20 (DW-049) |
 | [2026-12-30-small-changes.md](2026-12-30-small-changes.md) | approved: changes P-06, P-10, P-11 of v2 and the uninstaller's words (DW-042) |
 | [2026-12-27-settings-date-and-icon.md](2026-12-27-settings-date-and-icon.md) | approved: changes P-05, P-10, P-13, P-14, N-06 of v2; new P-17, P-18 (DW-037) |

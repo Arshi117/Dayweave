@@ -108,7 +108,7 @@ function liveWeek() {
     if (L.edit) { const m = L.edit; return box(at, clampN(rel(m.v.d), 0, 6), m.top, 244, 286, edit(m.title, m.v, m.sv ?? hm(m.s), m.ev ?? hm(m.e), !m.id, m.err, m.ask, { on: m.all }), 'form', m.id ? '改日程' : '新建日程') }
     if (L.menu) return at2(at, L.menu.d, L.menu.s, mi('plus', `在 ${hm(L.menu.s)} 新建`), 40, 8)
     if (L.sel[0] === '#') return allPop(at, { ...w, all: allOf(w), a: L.a }, +L.sel.slice(1))
-    return e ? box(at, d, e.s, 170, 70, info(e), 'brief', e.title) : ''
+    return e ? box(at, d, e.s, 250, 114, info(e), 'brief', e.title) : ''
   }
   const data = withNew(w.data.map(d => d.filter(seen)))
   return week({ ...w, all: allOf(w), data, a: L.a, ...peeksOf(data, L.a), now: L.now, extra, faint: 'new', gone: L.edit?.id || L.sel })

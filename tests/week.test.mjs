@@ -47,6 +47,21 @@ test('an event over midnight is on both days and keeps its own times', () => {
   assert.notEqual(found[0].key, found[1].key)
   assert.equal(items([event('late', at(25, 23), at(26, 0))])[0].times, '23:00 – 24:00')
 })
+test('an event brings along everything its details show', () => {
+  const extra = {
+    title: 'CS101 · 程序设计 1班',
+    location: '教学楼 301',
+    calendarName: '课表',
+    description: '带电脑'
+  }
+  const shown = ({ title, place, calendar, notes }) => [title, place, calendar, notes],
+    all = ['CS101 · 程序设计 1班', '教学楼 301', '课表', '带电脑']
+  const timed = event('x', at(21, 9), at(21, 11), extra)
+  assert.deepEqual(shown(items([timed])[0]), all)
+  assert.equal(items([timed], () => 'mine')[0].calendar, '', 'an own event comes from no calendar')
+  const [whole] = week.importedAllDay([event('y', at(24, 0), at(25, 0), { ...extra, allDay: true })])
+  assert.deepEqual(shown(whole), all)
+})
 test('events outside the week, all-day ones and empty ones have no block', () => {
   assert.deepEqual(
     items([
