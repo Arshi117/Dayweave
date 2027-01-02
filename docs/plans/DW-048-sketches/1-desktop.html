@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 1 桌面</title><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="base.css">
+<style>
+:root { --bg: light-dark(#f3f5f9, #151820); --ink: light-dark(#131823, #f3f5f8); --soft: light-dark(#434b5a, #b9c0cc); --bar: light-dark(#eaf0f5e6, #181c25e6); --sheet: light-dark(#fff, #1d212b); --line: light-dark(#13182318, #ffffff1f); --glass: light-dark(#ffffff40, #10131b40) }
+body { background: var(--bg); color: var(--ink); padding-bottom: 52px }
+.desk { position: relative; min-height: min(calc(100svh - 52px), 860px); overflow: clip; isolation: isolate; display: grid; align-content: start; padding: 22px max(4vw, 20px) 0 }
+.wall { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+header { display: flex; align-items: center; gap: 10px 26px }
+header a { text-decoration: none } header .me { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; margin-right: auto }
+header nav a:hover { text-decoration: underline; text-underline-offset: 5px }
+header nav { display: flex; gap: 24px; font-size: 16px }
+h1 { font: 650 clamp(38px, 5.4vw, 76px)/1.12 var(--big); letter-spacing: -.02em; margin-top: clamp(40px, 9vh, 96px); max-width: 11em }
+.say { max-width: 27em; margin-top: 20px; font-size: clamp(17px, 1.5vw, 20px) }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px }
+.btn { display: inline-block; padding: 12px 26px; border-radius: 8px; background: light-dark(#1f2637, #fff); color: light-dark(#fff, #131823); font-weight: 600; text-decoration: none; transition: translate .2s } .btn:hover { translate: 0 -2px }
+.small { font-size: 14px; line-height: 1.6 }
+.pane { position: absolute; right: 14px; bottom: 14px; width: 300px; border-radius: 9px; background: var(--glass); backdrop-filter: blur(26px) saturate(1.5); box-shadow: 0 18px 44px #0d142840, 0 2px 6px #0d14281f; transform-origin: 78% 100%; transition: scale .28s cubic-bezier(.2,.75,.25,1), opacity .18s }
+.shut .pane { scale: .2; opacity: 0; pointer-events: none }
+.task { position: fixed; z-index: 9; inset: auto 0 0; display: flex; align-items: center; height: 52px; padding: 0 6px 0 8px; background: var(--bar); backdrop-filter: blur(24px) saturate(1.4); box-shadow: 0 -1px 0 var(--line) }
+.task .now { display: grid; padding: 4px 10px; border-radius: 5px; text-align: left; font-size: 12px; line-height: 17px } .task .now b { font-size: 13px; font-weight: 600 }
+.task nav { position: absolute; left: 50%; translate: -50%; display: flex; gap: 4px } .task nav a { display: grid; place-items: center; min-width: 76px; height: 42px; border-radius: 6px; text-decoration: none; font-size: 15px; position: relative }
+.task nav a:hover, .task button:hover, .task button[aria-expanded=true] { background: light-dark(#13182314, #ffffff1c) }
+.task nav a:first-child::after { content: ''; position: absolute; bottom: 3px; width: 18px; height: 3px; border-radius: 2px; background: var(--school) }
+.task .end { margin-left: auto; display: flex; align-items: center; gap: 2px } .task .clock { display: grid; place-items: center; width: 44px; height: 42px; border-radius: 6px } .task time { padding: 0 10px; font-size: 12px; line-height: 17px; text-align: right }
+.band { padding: clamp(56px, 8vw, 116px) max(4vw, 20px) } .in { max-width: 1180px; margin: auto }
+h2 { font: 650 clamp(30px, 3.6vw, 50px)/1.18 var(--big); letter-spacing: -.015em } .band .lead { max-width: 34em; margin-top: 14px; color: var(--soft) }
+.weekwrap { position: relative; isolation: isolate; overflow: clip; margin-top: 36px; padding: clamp(18px, 5vw, 64px); border-radius: 14px } .weekwrap .wk { margin: auto; width: min(770px, 100%); border-radius: 9px; background: var(--glass); backdrop-filter: blur(26px) saturate(1.5); box-shadow: 0 18px 44px #0d142840 }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 44px; margin-top: 34px } .three h3 { font-size: 20px } .three p { color: var(--soft); margin-top: 4px }
+.src { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px 70px; align-items: center } .src li { padding: 15px 0; border-bottom: 1px solid var(--line) } .src li b { font-size: 19px; font-weight: 600 } .src li p { color: var(--soft); font-size: 15px } .src .pic { border-radius: 9px; overflow: clip; background: var(--sheet); box-shadow: 0 14px 40px #0d142826 }
+.down { position: relative; isolation: isolate; overflow: clip } .win { width: min(780px, 100%); margin: auto; border-radius: 10px; background: var(--sheet); box-shadow: 0 24px 60px #0d14284d } .win .cap { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--line) } .win .body { padding: clamp(22px, 4vw, 44px) } .win dl { display: grid; gap: 14px; margin: 24px 0 28px } .win dt { font-weight: 600 } .win dd { color: var(--soft); font-size: 16px }
+footer { display: flex; flex-wrap: wrap; gap: 8px 26px; padding: 30px max(4vw, 20px) 40px; font-size: 15px; color: var(--soft) }
+@media (max-width: 760px) { header nav a:not(:last-child) { display: none } .task .now { display: none } .task nav { position: static; translate: none } .task nav a { min-width: 62px } .task time { display: none } .desk { min-height: 0; padding-bottom: 20px } .pane { position: static; margin: 34px 0 0 auto; width: min(300px, 86vw) } .three, .src { grid-template-columns: 1fr } .weekwrap { padding: 20px 0 20px 16px } .weekwrap .wk { width: 660px; max-width: none } }
+@media (max-width: 1060px) and (min-width: 761px) { h1 { max-width: 8.5em; font-size: 42px } .say { max-width: 20em } .get { max-width: 380px } .task .now { display: none } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="light-dark(#9fcbe8,#0e1730)" style="stop-color:light-dark(#a9d2ec,#0d1530)"/><stop offset="1" style="stop-color:light-dark(#fdeecb,#2b3f66)"/></linearGradient>
+<linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:light-dark(#8fbcd0,#27406a)"/><stop offset="1" style="stop-color:light-dark(#6ea5c0,#1d3054)"/></linearGradient>
+<linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:light-dark(#4d8cae,#1a2c4f)"/><stop offset="1" style="stop-color:light-dark(#3a7599,#13213e)"/></linearGradient>
+<linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:light-dark(#2a5b80,#101b34)"/><stop offset="1" style="stop-color:light-dark(#1f4666,#0b1327)"/></linearGradient>
+<symbol id="wall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"><rect width="1600" height="900" fill="url(#sky)"/><circle cx="1010" cy="470" r="150" fill="none" style="stroke:light-dark(#f5b301,#f6d27a)" stroke-width="34"/><path fill="url(#w1)" d="M0 560C180 450 330 470 520 540S860 640 1060 560 1400 400 1600 470V900H0z"/><path fill="url(#w2)" d="M0 660C220 560 420 610 640 680S1020 740 1240 640 1500 560 1600 590V900H0z"/><path fill="url(#w3)" d="M0 790C260 700 460 730 700 790S1180 830 1600 720V900H0z"/></symbol>
+</defs></svg>
+<main>
+<section class="desk" id="top">
+<svg class="wall" aria-hidden="true"><use href="#wall"/></svg>
+<header><a class="me" href="#top"><img src="img/icon.png" width="34" height="34" alt="">Dayweave</a><nav><a href="#help" data-en="Help">帮助</a><a href="#privacy" data-en="Privacy">隐私</a><button data-say>English</button></nav></header>
+<h1 data-en="What’s on now? Look by the clock."><span>现在该做什么，</span><span>看一眼时钟旁边。</span></h1>
+<p class="say" data-en="Dayweave puts your timetable, calendars and to-dos behind one small icon in the Windows taskbar. Click it: what’s on now, what’s next, what’s left.">Dayweave 把课表、日历和待办收进 Windows 任务栏里的一个小图标。点一下，就是现在、接下来和还没做的事。</p>
+<div class="get"><a class="btn" href="#get" data-en="Download for Windows 11">下载 Windows 11 版</a><p class="small" data-en="0.4.1, free, about 5 MB. Windows may warn<br>of an unknown publisher; <a href='#get'>read this first</a>.">0.4.1，免费，约 5 MB。安装时 Windows 可能提示<br>“未知发布者”，<a href="#get">下载前先看这几点</a>。</p></div>
+<div class="pane" id="pane"><img class="l" src="img/panel-light.png" width="300" height="418" alt="Dayweave 的面板：正在上数据结构与算法，接下来两件事，四项待办"><img class="d" src="img/panel-dark.png" width="300" height="418" alt="Dayweave 的面板：正在上数据结构与算法，接下来两件事，四项待办"></div>
+</section>
+<section class="band" id="week"><div class="in"><h2 data-en="Open the whole week. Drag a to-do into it."><span>展开就是一周，</span><span>待办直接拖进去。</span></h2><p class="lead" data-en="Blue comes from your calendars, green is your own. Drop a to-do on a free hour and it has a time; the to-do stays where it was.">蓝色来自你的日历，绿色是你自己加的。把待办拖到空着的时间，它就排好了，原来的待办还在。</p>
+<div class="weekwrap"><svg class="wall" aria-hidden="true"><use href="#wall"/></svg><div class="wk"><img class="l" src="img/week-light.png" width="770" height="614" alt="一周的日程，周三上午正在上课"><img class="d" src="img/week-dark.png" width="770" height="614" alt="一周的日程，周三上午正在上课"></div></div>
+<div class="three"><div><h3 data-en="It keeps time itself">自己跟着时间走</h3><p data-en="A class begins and ends on the panel without a click.">上课了自动出现，下课了自动离开，不用点开始和结束。</p></div><div><h3 data-en="A line in the taskbar">任务栏里写一行字</h3><p data-en="On Windows 11, the current event’s name and time can stand in the taskbar.">在 Windows 11 上，可以让当前日程的名字和时间直接写在任务栏里。</p></div><div><h3 data-en="Your calendars stay as they are">不改动原来的日历</h3><p data-en="Dayweave only reads. Ticking something off counts here, on this computer.">Dayweave 只读取。在这里打勾，只记在这台电脑上。</p></div></div></div></section>
+<section class="band" id="from" style="background:var(--sheet)"><div class="in src"><div><h2 data-en="Bring what you already keep.">用你已经在用的。</h2><ul style="margin-top:20px"><li><b data-en="Timetable as a PDF">课表 PDF</b><p data-en="Read on this computer only. You check it and enter the first Monday of term.">只在这台电脑上识别，你核对一遍，填上第一周的周一。</p></li><li><b data-en="Calendar links and .ics files">日历链接和 .ics 文件</b><p data-en="iCal links, including those of TickTick and Dida.">任何 iCal 链接，也包括滴答清单和 TickTick 的。</p></li><li><b>Microsoft To Do</b><p data-en="Sign in and pick the lists to show.">登录后选择要显示的清单。</p></li><li><b data-en="Google Calendar">Google 日历</b><p data-en="Sign-in is still in testing, for listed accounts only. Anyone can use the calendar’s iCal link.">登录还在测试，只有名单里的账号能用；其他人可以用它的 iCal 链接。</p></li></ul></div><div class="pic"><img class="l" src="img/settings-light.png" width="680" height="328" alt="设置里的日历页"><img class="d" src="img/settings-dark.png" width="680" height="328" alt="设置里的日历页"></div></div></section>
+<section class="band down" id="get"><svg class="wall" aria-hidden="true"><use href="#wall"/></svg><div class="win"><div class="cap"><img src="img/icon.png" width="20" height="20" alt=""><span data-en="Dayweave 0.4.1 Setup">Dayweave 0.4.1 安装程序</span></div><div class="body"><h2 data-en="Before you download">下载前看一眼</h2><dl><div><dt data-en="Windows 11, 64-bit">Windows 11，64 位</dt><dd data-en="It has not been tried on Windows 10. There is no new Mac version; the last one is 0.1.2. The app itself is in Chinese only.">Windows 10 上没有试过。Mac 没有新版本，最后一版是 0.1.2。</dd></div><div><dt data-en="Windows may warn of an unknown publisher">Windows 可能提示“未知发布者”</dt><dd data-en="The installer has no certificate that Windows knows yet. You can compare its SHA-256 below.">安装程序还没有 Windows 认可的证书。你可以用下面的 SHA-256 核对文件。</dd></div><div><dt data-en="Google sign-in is open to listed accounts only">Google 登录只对名单里的账号开放</dt><dd data-en="Everything else works for everyone.">其他连接方式都可以直接用。</dd></div></dl><a class="btn" href="https://github.com/Arshi117/Dayweave/releases/download/v0.4.1/Dayweave-Setup-0.4.1-x64.exe" data-en="Download the installer, about 5 MB">下载安装程序，约 5 MB</a><p style="margin-top:20px;color:var(--soft)"><code>SHA-256 08305d56cf6d8d7ac5e238462f791239f935209ac24e31c728b6364c20459a3a</code></p></div></div></section>
+</main>
+<footer><a href="#help" data-en="Help">帮助</a><a href="#privacy" data-en="Privacy">隐私</a><a href="https://github.com/Arshi117/Dayweave">GitHub</a><a href="https://github.com/Arshi117/Dayweave/releases/tag/v0.4.1" data-en="What’s new in 0.4.1">0.4.1 的变化</a></footer>
+<div class="task"><button class="now" data-toggle><b>数据结构与算法</b><span>10:00 – 11:35</span></button><nav aria-label="页面"><a href="#top" data-en="Start">开始</a><a href="#week" data-en="Week">一周</a><a href="#from" data-en="Connect">连接</a><a href="#get" data-en="Download">下载</a></nav><div class="end"><button class="clock" data-toggle aria-expanded="true" aria-controls="pane" aria-label="打开或关闭面板"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="6.6" opacity=".38"/><path d="M8 1.4a6.6 6.6 0 0 1 6.35 4.8M8 4.7V8l2.3 1.5"/></svg></button><time>10:20<br>2027/3/10</time></div></div>
+<script src="s.js"></script><script>
+for (const b of document.querySelectorAll('[data-toggle]')) b.onclick = () => { const shut = document.body.classList.toggle('shut'); document.querySelector('.clock').ariaExpanded = !shut; if (scrollY > innerHeight / 2) { document.body.classList.remove('shut'); scrollTo(0, 0) } }
+</script>
+</body></html>
