@@ -37,9 +37,12 @@ Changes the row "details" of S-03 in [v2](2026-12-23-product-v2.md); everything 
 - Over the hours it gets a time there, an hour long, and is no longer all day, also when it lasted several days.
 - An own timed event dragged up, over the head or the all-day row of a day, becomes an all-day event of that day. The row appears when
   the week had none. Held at its lower edge it does not: that changes its end.
-- An all-day event of a calendar dragged into the hours leaves an own event there, an hour long, and stays as it is, as with 排时间. It
-  cannot go to another day, and timed events of a calendar cannot be dragged: both belong to their calendar.
+- An all-day event of a calendar dragged into the hours becomes an own event there, an hour long, and leaves the all-day row. The calendar
+  itself is not changed. It is back once the own event is deleted, or dragged up again to a day it came from. The own event has its title
+  and time, not its place and notes. 排时间 still adds an event and leaves the all-day one.
+- An all-day event of a calendar cannot be dragged to another day, and timed events of a calendar cannot be dragged.
 - An open form goes along, and its 全天 changes with the place.
 - Let go anywhere else, or Esc: it stays as it was.
 - Why: the owner, 2027-01-02: 「非全天元素，想拖都是可以拖到其他地方的，但是这个全天里面的却不能拖到其他地方」, and after trying it:
   「剩下两项我又拖不了了，而且这个有时间的待日程，我不可以往上拖到全天那里」. The two left were of a calendar.
+- Why it leaves the row: the owner, 2027-01-02, after a version that kept it: 「这全天里面的怎么不删掉呢？」.

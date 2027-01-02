@@ -9,6 +9,8 @@ export interface AllDayEntry {
   title: string
   first: string
   last: string
+  /** The all-day event of a calendar that became this one, by id. It is not shown while this one is there. */
+  from?: string
 }
 export interface TimedEntry {
   id: string
@@ -18,13 +20,15 @@ export interface TimedEntry {
   startTime: string
   endTime: string
   completed: boolean
+  /** As in `AllDayEntry`. */
+  from?: string
   [other: string]: unknown
 }
 
 export function allDayFromStorage(value: unknown): AllDayEntry[] {
   if (!Array.isArray(value)) return []
   return value.flatMap(item => {
-    const { id, title, first, last } = (item ?? {}) as Record<string, unknown>
+    const { id, title, first, last, from } = (item ?? {}) as Record<string, unknown>
     return typeof id === 'string' &&
       id &&
       typeof title === 'string' &&
@@ -34,7 +38,7 @@ export function allDayFromStorage(value: unknown): AllDayEntry[] {
       dayStart(first) &&
       dayStart(last) &&
       first <= last
-      ? [{ id, title, first, last }]
+      ? [{ id, title, first, last, ...(typeof from === 'string' && from && { from }) }]
       : []
   })
 }
@@ -52,7 +56,16 @@ export const carriedOver = (
     : [...entries, { id, title, first, last }]
 }
 export const ownAllDay = (entries: readonly AllDayEntry[]): AllDayItem[] =>
-  entries.map(entry => ({ ...entry, own: true, place: '', calendar: '', notes: '' }))
+  entries.map(({ id, title, first, last }) => ({
+    id,
+    title,
+    first,
+    last,
+    own: true,
+    place: '',
+    calendar: '',
+    notes: ''
+  }))
 
 export const WRONG_DATE = '日期写成 1/15 这样'
 /** One day, and the form beside it. A month that is open for 全天 stays, for the last day. */
@@ -119,6 +132,28 @@ export interface OwnEvents {
   allDay: AllDayEntry[]
 }
 const idOf = (entry: unknown) => (entry as { id?: unknown } | null)?.id
+const fromOf = (own: OwnEvents, id: string): { from?: string } => {
+  const entry = [...own.timed, ...own.allDay].find(entry => idOf(entry) === id) as { from?: unknown } | undefined
+  return typeof entry?.from === 'string' ? { from: entry.from } : {}
+}
+/** The all-day events of the calendars without those that became an own event. Once that is deleted they are back. */
+export function notMoved(items: readonly AllDayItem[], own: OwnEvents): AllDayItem[] {
+  const moved = new Set([...own.timed, ...own.allDay].map(entry => (entry as { from?: unknown } | null)?.from))
+  return items.filter(item => !moved.has(item.id))
+}
+/** The event of a calendar that the own one `id` was, if it goes back to a day of it under the same name. */
+export const wasOnce = (
+  own: OwnEvents,
+  id: string,
+  title: string,
+  days: { first: string; last: string },
+  imported: readonly AllDayItem[]
+): AllDayItem | undefined => {
+  const { from } = fromOf(own, id)
+  return imported.find(
+    item => item.id === from && item.title === title && item.first <= days.first && days.last <= item.last
+  )
+}
 
 export const withoutEvent = (own: OwnEvents, id: string): OwnEvents => ({
   timed: own.timed.filter(entry => idOf(entry) !== id),
@@ -131,7 +166,7 @@ export function withDraft(own: OwnEvents, draft: EventDraft, newId: string): Own
   if (draft.allDay) {
     const entry = { id, title, first: draft.first, last: draft.last }
     return own.allDay.some(item => item.id === id)
-      ? { ...own, allDay: own.allDay.map(item => (item.id === id ? entry : item)) }
+      ? { ...own, allDay: own.allDay.map(item => (item.id === id ? { ...item, ...entry } : item)) }
       : withAllDay(own, entry)
   }
   return withTimed(own, {
@@ -145,7 +180,7 @@ export function withDraft(own: OwnEvents, draft: EventDraft, newId: string): Own
 /** A timed event, or a new one, becomes an all-day one. */
 export const withAllDay = (own: OwnEvents, entry: AllDayEntry): OwnEvents => {
   const others = withoutEvent(own, entry.id)
-  return { ...others, allDay: [...others.allDay, entry] }
+  return { ...others, allDay: [...others.allDay, { ...fromOf(own, entry.id), ...entry }] }
 }
 export const withDays = (own: OwnEvents, id: string, { first, last }: { first: string; last: string }): OwnEvents => ({
   ...own,
@@ -153,11 +188,11 @@ export const withDays = (own: OwnEvents, id: string, { first, last }: { first: s
 })
 export function withTimed(
   own: OwnEvents,
-  change: { id: string; title?: string; date: string; startTime: string; endTime: string }
+  change: { id: string; title?: string; from?: string; date: string; startTime: string; endTime: string }
 ): OwnEvents {
   const old = own.timed.find(entry => idOf(entry) === change.id) as TimedEntry | undefined
   if (old) return { ...own, timed: own.timed.map(entry => (entry === old ? { ...old, ...change } : entry)) }
-  const entry = { title: '', kind: 'block' as const, completed: false, ...change }
+  const entry = { title: '', kind: 'block' as const, completed: false, ...fromOf(own, change.id), ...change }
   return { timed: [...own.timed, entry], allDay: own.allDay.filter(item => item.id !== change.id) }
 }
 

@@ -13,8 +13,10 @@ import {
   draftError,
   ownAllDay,
   ownIdOf,
+  notMoved,
   overDays,
   readTyped,
+  wasOnce,
   withAllDay,
   withDays,
   withDraft,
@@ -149,7 +151,7 @@ export function App() {
     /** The form that goes along, as it was. */
     before?: EventDraft
   }>()
-  const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
+  const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string; from?: string } | null>(null)
   const [dropped, setDropped] = useState<Dropped | null>(null)
   /** A timetable is being filled in. */
   const [filling, setFilling] = useState(false)
@@ -162,6 +164,7 @@ export function App() {
   const { active } = sources
   const events = [...planner.events, ...active.events],
     tasks = active.tasks ?? []
+  const imported = importedAllDay(active.events)
   const completedEvents = settled(planner.completedEvents, closing),
     completedTasks = settled(planner.completedTasks, closing)
   const plan = planAt({ ...planner, completedEvents, completedTasks, events, tasks, now })
@@ -435,7 +438,7 @@ export function App() {
     if (saveOwn(withoutEvent(own, popup.draft.id))) act({ type: 'close-popup' })
     else act({ type: 'type', change: { error: '没存上，请再试一次', askedAt: 0 } })
   }
-  function put(slot: Slot, monday: string, change: { id: string; title?: string }) {
+  function put(slot: Slot, monday: string, change: { id: string; title?: string; from?: string }) {
     const saved = saveOwn(
       withTimed(own, {
         ...change,
@@ -447,8 +450,17 @@ export function App() {
     if (saved) setLit(change.id)
     return saved
   }
-  function putTask(slot: Slot, monday: string, title: string) {
-    setUnsaved(put(slot, monday, { id: crypto.randomUUID(), title }) ? null : { slot, monday, title })
+  /** An own event out of a to-do, or out of the all-day event `from` of a calendar. */
+  function putNew(slot: Slot, monday: string, made: { title: string; from?: string }) {
+    setUnsaved(put(slot, monday, { id: crypto.randomUUID(), ...made }) ? null : { slot, monday, ...made })
+  }
+  /** Own events that go back to the days they came from are again those of their calendar. */
+  function backTo(id: string, title: string, days: { first: string; last: string }): boolean | undefined {
+    const original = wasOnce(own, id, title, days, imported)
+    if (!original) return undefined
+    const saved = saveOwn(withoutEvent(own, id))
+    if (saved) setLit(original.id)
+    return saved
   }
 
   // ---- dragging ----
@@ -534,7 +546,7 @@ export function App() {
         event,
         'todo',
         ({ day, minute }) => taskSlot(day, minute),
-        (slot, monday) => putTask(slot, monday, task.title),
+        (slot, monday) => putNew(slot, monday, { title: task.title }),
         { title: task.title }
       )
   }
@@ -566,8 +578,10 @@ export function App() {
         days = { first: day, last: day }
       // A new one is saved with the tick.
       if (stored) {
-        const { title } = stored as { title?: string },
-          saved = saveOwn(withAllDay(own, { id, title: title?.trim() || say`新日程`, ...days }))
+        const { title = '' } = stored as { title?: string },
+          back = open ? undefined : backTo(id, title, days)
+        if (back) return
+        const saved = back ?? saveOwn(withAllDay(own, { id, title: title.trim() || say`新日程`, ...days }))
         if (open) act({ type: 'type', change: saved ? { was: days } : { ...open, error: '没存上，请再试一次' } })
         else if (saved) setLit(id)
         else setTrouble('没存上，请再试一次')
@@ -607,8 +621,8 @@ export function App() {
     return null
   }
   /**
-   * An all-day event, held at `from`. Over the hours it gets a time; one of a calendar stays as it is, and an
-   * own event is made there. Over the days an own one goes to another day.
+   * An all-day event, held at `from`. Over the hours it gets a time; one of a calendar becomes an own one there.
+   * Over the days an own one goes to another day.
    */
   function dragAllDay(event: PointerEvent<HTMLElement>, item: AllDayItem, from: string) {
     if (!item.own)
@@ -616,8 +630,8 @@ export function App() {
         event,
         'own',
         ({ day, minute }) => taskSlot(day, minute),
-        (slot, monday) => putTask(slot, monday, item.title),
-        { title: item.title, held: 'school' }
+        (slot, monday) => putNew(slot, monday, { title: item.title, from: item.id }),
+        { title: item.title, held: 'school', item: item.id }
       )
     const { monday } = week!,
       // The item of the open form takes the form along.
@@ -664,7 +678,9 @@ export function App() {
           return toName()
         }
         if (days && days.first === item.first) return
-        const saved = days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title })
+        const back = days ? backTo(id, title, days) : undefined
+        if (back) return
+        const saved = back ?? (days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title }))
         if (!saved) setTrouble('没存上，请再试一次')
         else if (days) setLit(id)
       },
@@ -742,7 +758,7 @@ export function App() {
     <Week
       sheet={week}
       items={weekItems(events, week.monday, ownIdOf)}
-      allDay={[...ownAllDay(carriedOver(own.allDay, drag?.days)), ...importedAllDay(active.events)]}
+      allDay={[...ownAllDay(carriedOver(own.allDay, drag?.days)), ...notMoved(imported, own)]}
       now={now}
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
@@ -752,7 +768,7 @@ export function App() {
       lit={lit}
       unsaved={unsaved}
       side={sheetSide}
-      onRetry={() => unsaved && putTask(unsaved.slot, unsaved.monday, unsaved.title)}
+      onRetry={() => unsaved && putNew(unsaved.slot, unsaved.monday, { title: unsaved.title, from: unsaved.from })}
       onTurnWeek={weeks => act({ type: 'turn-week', weeks })}
       onToday={() => act({ type: 'go-today', start: weekStart() })}
       onPage={page => act({ type: 'turn-page', page })}

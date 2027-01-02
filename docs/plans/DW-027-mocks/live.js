@@ -375,6 +375,7 @@ function startLive() {
     if (g.kind === 'panel') { const k = scale4(); L.px = clampN(g.x0 + (e.clientX - g.px) / k, 6, DS - 306); L.py = clampN(g.y0 + (e.clientY - g.py) / k, roof() + 6, floor() - 60); return place() }
     if (g.el) Object.assign(g.el.style, { left: e.clientX + 12 + 'px', top: e.clientY + 10 + 'px' })
     if (g.kind === 'move' && !g.form) { const d = above(e); if (d !== (L.up?.d ?? null)) { L.up = d === null ? null : { d, title: g.f.e.title }; L.off = d === null ? '' : g.f.e.id; live() } if (d !== null) { g.to = null; return } }
+    if (g.kind === 'all' && g.x.src !== 'own' && L.off !== g.x.id) { L.off = g.x.id; live() }
     if (g.kind === 'all' && g.x.src === 'own') { const d = above(e), by = d - g.d, mv = d === null ? null : { id: g.x.id, first: g.x.first + by, last: g.x.last + by }, off = mv ? '' : g.x.id; if (L.mv?.first !== mv?.first || L.off !== off) { L.mv = mv; L.off = off; live() } if (mv) { g.to = null; return } }
     const s = slot(e); g.to = null; if (!s) { r.querySelector('.ghost')?.remove(); return }
     if (g.kind === 'job' || g.kind === 'all') { const a = clampN(snap(s.m), 0, 1425); g.to = { d: s.d, s: a, e: Math.min(1440, a + 60) } }
@@ -391,12 +392,12 @@ function startLive() {
     skip = true; setTimeout(() => (skip = false)); 
     if (k.kind === 'panel') { const own = rest4(r.querySelector('.panel').offsetHeight); if (Math.abs(L.py - own.y) < 14 && (L.mac ? [own.x] : [14, DS - 314]).some(x => Math.abs(L.px - x) < 14)) { L.left = !L.mac && L.px < 422; L.px = L.py = null } // back in its own place: opens above what is pressed again
       return place() }
-    const light = x => { x.lit = 1; live(); setTimeout(() => { delete x.lit; if (L.wk !== null && !L.edit && !g) live() }, 1600) }
+    const back = (from, days) => { if (!from) return false; if (days !== undefined && (days < from.d || days > from.n)) return false; WKS[L.wk].all.push(from); return true }, light = x => { x.lit = 1; live(); setTimeout(() => { delete x.lit; if (L.wk !== null && !L.edit && !g) live() }, 1600) }
     if (L.up) {
-      const { d } = L.up, { id, title } = k.f.e, first = L.wk * 7 + d; L.up = null; L.off = ''; wipe(id)
-      SPANS.push({ ...AD(id, title, 0, 0, 'own'), first, last: first }); WKS[L.wk].all.push(...inWeek(SPANS.at(-1), L.wk)); return light(WKS[L.wk].all.at(-1))
+      const { d } = L.up, { id, title, from } = k.f.e, first = L.wk * 7 + d; L.up = null; L.off = ''; wipe(id); if (back(from, d)) return light(from)
+      SPANS.push({ ...AD(id, title, 0, 0, 'own'), from, first, last: first }); WKS[L.wk].all.push(...inWeek(SPANS.at(-1), L.wk)); return light(WKS[L.wk].all.at(-1))
     }
-    if (k.kind === 'all' && k.x.src !== 'own') { if (!k.to) return live(); const id = 'e' + ++uid; put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own' }); live(); return flash(id) }
+    if (k.kind === 'all' && k.x.src !== 'own') { L.off = ''; if (!k.to) return live(); const id = 'e' + ++uid; wipe(k.x.id); put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own', from: k.x }); live(); return flash(id) }
     if (k.kind === 'all') {
       const mv = L.mv, { id } = k.x; L.mv = null; L.off = ''
       if (!mv && k.to) { wipe(id); put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own' }); live(); return flash(id) }

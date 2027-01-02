@@ -63,7 +63,7 @@ WEEKS.push(
   ['拖自己加的全天日程：到哪天，那天就先显示放下后的样子', () => week({ all: [...ALLDAY[1], { ...DINNER, d: 1, n: 1, lit: 1 }], extra: at => heldAt(at, 1, 118) })],
   ['拖到下面的格子里：就有了时间，默认 1 小时', () => week({ all: [...ALLDAY[1], DINNER], faint: '回家吃饭', extra: at => ghost(at, 1, 840, 470 / 14 - 2, 'own', '14:00 – 15:00', 'drop') + heldAt(at, 1, at(1, 840).y + 24) })],
   ['把有时间的日程往上拖：就成了那天的全天日程', () => week({ data: WEEK.map(d => d.map(e => (e.title === '英语角' ? { ...e, id: 'up' } : e))), faint: 'up', all: [...ALLDAY[1], { ...AD('a8', '英语角', 1, 1, 'own'), lit: 1 }] })],
-  ['日历里来的全天日程拖到格子里：那天多出一项自己的日程，原来那条不变', () => week({ all: ALLDAY[1], extra: at => ghost(at, 1, 840, 470 / 14 - 2, 'own', '14:00 – 15:00', 'drop') + heldAt(at, 1, at(1, 840).y + 24, '校运会', 'school') })]
+  ['日历里来的全天日程拖到格子里：成了自己的日程，原来那条不再显示', () => week({ all: ALLDAY[1], faint: '校运会', extra: at => ghost(at, 1, 840, 470 / 14 - 2, 'own', '14:00 – 15:00', 'drop') + heldAt(at, 1, at(1, 840).y + 24, '校运会', 'school') })]
 )
 const MANY = [...all5(), ...[['cal', '社团日历'], ['cal', '图书馆讲座'], ['web', 'Google 日历 2'], ['file', '校历.ics'], ['cal', '实习安排'], ['file', '校队训练.ics']].map(([g, n]) => item('school', g, n, g === 'file' ? '文件' : '8 分钟前'))]
 const page6 = o => conn(all5(), adding(), '', o)
