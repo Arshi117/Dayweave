@@ -58,7 +58,7 @@ html[data-mode=dark] .states figcaption { color: #dfe5ea; }
 .whead .txt:hover { background: var(--h); color: var(--t); }
 .whead .end { margin-left: auto; display: flex; gap: 2px; }
 .late { color: var(--w) !important; }
-.cl { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.cl { display: -webkit-box; -webkit-box-orient: vertical; margin-bottom: -2px; padding-bottom: 2px; overflow: hidden; overflow-wrap: anywhere; }
 .lab { font-size: 12px; color: var(--m); }
 
 /* Glass */

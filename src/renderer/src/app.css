@@ -176,16 +176,20 @@ i {
 [hidden] {
   display: none !important;
 }
+/* Cut at the side only: below the line hang the tails of g and y. */
 .ell {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cl {
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  margin-bottom: -2px;
+  padding-bottom: 2px;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .dim {
   color: var(--m);

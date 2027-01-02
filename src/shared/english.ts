@@ -102,7 +102,7 @@ export const ENGLISH: Record<string, string | ((...values: string[]) => string)>
   // ---- settings ----
   设置的三页: 'Pages of the settings',
   日历: 'Calendars',
-  外观: 'Look',
+  外观: 'Appearance',
   通用: 'General',
   去打开: 'Open',
   在任务栏显示文字: 'Show text in the taskbar',
