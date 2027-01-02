@@ -275,8 +275,11 @@ footer a:hover {
   width: 300px;
   border-radius: 18px;
   backdrop-filter: blur(30px) saturate(var(--strong, 1.6));
+  /* As the app: --rim and --sh in src/renderer/src/app.css. */
   box-shadow:
-    0 12px 34px light-dark(#0d142838, #0000006b),
+    0 0 0 0.5px light-dark(#1318231c, #00000059),
+    0 12px 34px light-dark(#0d142838, #0000),
+    0 14px 38px light-dark(#0000, #0000006b),
     0 2px 6px light-dark(#0d14281f, #00000047);
 }
 .live .stage picture {
@@ -312,19 +315,26 @@ footer a:hover {
 .desktop :focus-visible {
   outline-offset: -2px;
 }
+/* As the app writes it: .tbt in src/renderer/src/app.css. */
 .bar .now {
   justify-items: start;
   max-width: 240px;
   height: 40px;
   padding: 0 8px;
+  border-radius: 5px;
+  color: light-dark(#22272d, #e6e9ec);
   align-content: center;
   text-align: left;
+}
+.bar .now:hover,
+.bar .now[aria-expanded='true'] {
+  background: color-mix(in srgb, currentColor 11%, transparent);
 }
 .now b {
   max-width: 100%;
   overflow: hidden;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

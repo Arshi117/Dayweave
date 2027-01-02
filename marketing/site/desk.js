@@ -23,7 +23,7 @@
 
   const shut = now => {
     desktop.classList.toggle('shut', now)
-    clock.ariaExpanded = String(!now)
+    clock.ariaExpanded = words.ariaExpanded = String(!now)
     if (frame) frame.inert = now
   }
   /** Only the panel and what is beside it takes presses; the rest of the frame lets them through. */

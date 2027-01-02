@@ -72,7 +72,7 @@ const ICON = {
   clock: `<svg class="ring" width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><circle class="gone" cx="8" cy="8" r="6.6" pathLength="100" stroke-dasharray="21 100" transform="rotate(-90 8 8)"/><path d="M8 4.7V8l2.3 1.5"/></svg>`
 }
 
-/** The desktop of the trial. Its words are Chinese in both languages, as the app's are. */
+/** The desktop of the trial. */
 const desktop = (t, up) => {
   const pin = (icon, name, more = ' disabled') => `<button type="button"${more}>${icon}<span>${name}</span></button>`
   const win = (name, icon, title, body) =>
@@ -87,7 +87,7 @@ ${win('bin', ICON.bin, t('回收站', 'Recycle Bin'), `<p class="none">${t('此�
 <div class="fly menu" id="menu" hidden><div class="find">${ICON.search}<span>${t('搜索应用、设置和文档', 'Search for apps, settings and documents')}</span></div><p>${t('已固定', 'Pinned')}</p><div class="pins">${pin(`<img src="${up}img/icon.png" width="32" height="32" alt="">`, 'Dayweave', ' data-dayweave')}${pin(ICON.files, t('文件资源管理器', 'File Explorer'), ' data-window="files"')}${pin(ICON.notes, t('记事本', 'Notepad'), ' data-window="notes"')}${pin(ICON.set, t('设置', 'Settings'))}${pin(ICON.pics, t('照片', 'Photos'))}${pin(ICON.calc, t('计算器', 'Calculator'))}</div><div class="who"><span><i></i>${t('同学', 'Student')}</span>${ICON.power}</div></div>
 <div class="fly month" id="month" hidden></div>
 </div>
-<div class="bar"><button type="button" class="now"><b>${t('数据结构与算法', 'Data Structures')}</b><span>${t('到 11:35', 'until 11:35')}</span></button>
+<div class="bar"><button type="button" class="now" aria-expanded="true"><b>${t('数据结构与算法', 'Data Structures')}</b><span>${t('到 11:35', 'until 11:35')}</span></button>
 <div class="apps"><button type="button" data-fly="menu" aria-expanded="false" aria-label="${t('开始', 'Start')}">${ICON.start}</button><span class="seek">${ICON.search}${t('搜索', 'Search')}</span><i>${ICON.tasks}</i><button type="button" data-window="files" aria-label="${t('文件资源管理器', 'File Explorer')}">${ICON.files}</button><button type="button" data-window="notes" aria-label="${t('记事本', 'Notepad')}">${ICON.notes}</button></div>
 <div class="tray"><i class="sm">${ICON.up}</i><button type="button" class="clock" aria-label="Dayweave" aria-expanded="true">${ICON.clock}</button><i class="sm ime">${t('中', 'ENG')}</i><i class="sm three">${ICON.wifi}${ICON.sound}${ICON.cell}</i><button type="button" class="time" data-fly="month" aria-expanded="false" aria-label="${t('日期和时间', 'Date and time')}"><time>${t('10:20\n2026/12/30', '10:20 AM\n12/30/2026')}</time></button><i class="sm">${ICON.bell}</i></div></div>
 </div>`

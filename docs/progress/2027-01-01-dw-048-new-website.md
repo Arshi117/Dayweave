@@ -78,6 +78,11 @@ computer from DW-049's folder (70d0adb), which was only read; it is not committe
   tried). The app draws its sliders for Edge's engine alone; `marketing/trial/trial.css` now does the same for Firefox, the app is unchanged. Beside
   Edge's: panel, week, the three pages of the settings look the same; the icon, windows, month and a to-do dragged into the week work. The
   blur of the glass cannot be seen in Firefox's own pictures, not even on a plain test page: unverified there.
+- Against the approved pictures (`docs/plans/DW-048-pages/`): help and privacy and the Chinese first page are the same but for what the next
+  line names; the English first page differs where it now is in English.
+- Against the app and its final mocks, asked for by the owner: `npm run verify:design` 0 differences in 129 pictures, and the trial's page beside
+  the app's own in nine states, light and dark, 0 pixels apart. Around that page the site had three things of its own, now as in the app:
+  the hairline and the dark shadow of the glass, and the weight, colour and lit ground of the text in the taskbar.
 - Not run: a real phone; Safari; a screen reader; the public address and the download's SHA-256 (at publication).
 
 ## Left before it can be published
