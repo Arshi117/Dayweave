@@ -41,6 +41,9 @@ The owner, 2027-01-01: 「加个语言设置，中英文切换，加在通用那
 - All states of the mocks once in English, with a script that is not kept: nothing of the app left in Chinese, no English text cut. It
   found two texts that were too wide (the date and the weeks in the timetable check), fixed. Not seen in English: S-03.12, S-03.28 and
   S-03.40, which that script could not set up, and the glass.
+- 2027-01-02, the owner asked to see the English design: the main screens drawn with English names too. That showed two more faults, for
+  every English name in either language: the tails of g and y were cut off, and a long word in a narrow event lost its end. Fixed in the
+  app and in the mocks; 0 differences in 131 pictures again, `npm run check` passes.
 
 ## Checks not run
 
