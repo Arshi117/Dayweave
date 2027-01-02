@@ -975,6 +975,11 @@ button.ev.own {
 .ad button.ev {
   cursor: pointer;
 }
+.ad button.moves,
+.titles button.moves {
+  cursor: grab;
+  touch-action: none;
+}
 .ev.new {
   z-index: 4;
   left: 0;
@@ -1181,8 +1186,39 @@ button.ev.own {
 .allp .onel p {
   color: var(--t);
 }
-.allp .onel + .onel {
-  margin-top: 4px;
+/* Several all-day events: their titles; the details of one stand beside them. */
+.pop.titles {
+  max-height: calc(100% - 142px);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.titles button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  text-align: left;
+}
+.titles button + button {
+  margin-top: 2px;
+}
+.titles button:hover {
+  background: var(--lit);
+}
+.titles button[aria-expanded='true'] {
+  background: var(--face);
+}
+.titles b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.titles [aria-expanded='true'] b {
+  font-weight: 500;
 }
 .fld {
   display: block;

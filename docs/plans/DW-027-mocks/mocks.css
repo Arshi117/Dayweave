@@ -185,7 +185,9 @@ figcaption { display: inline-block; padding: 1px 8px; border-radius: 6px; backgr
 /* 收起 floats in at the top right while the pointer is along the top edge. */
 .d4 .panel { position: relative; } .d4 .foot > :last-child { margin-left: 0; } .d4 .tuck { position: absolute; top: 7px; right: 7px; background: var(--chip); box-shadow: 0 0 0 .5px var(--rim), 0 2px 8px #0d142826; opacity: 0; pointer-events: none; transition: opacity .14s, scale .34s cubic-bezier(.3,1.7,.5,1); } .d4 .near .tuck, .d4 .tuck:focus-visible { opacity: 1; pointer-events: auto; }
 /* Earlier and later: at the ends of the hours, where they lead to. */
-.d4 .hours .ctl { position: absolute; left: 1px; } .d4 .hours [data-page='-1'] { top: 0; } .d4 .hours [data-page='1'] { bottom: 0; } .d4 .allp .onel p { color: var(--t); } .d4 .allp .onel + .onel { margin-top: 4px; }
+.d4 .hours .ctl { position: absolute; left: 1px; } .d4 .hours [data-page='-1'] { top: 0; } .d4 .hours [data-page='1'] { bottom: 0; } .d4 .allp .onel p { color: var(--t); }
+/* Several all-day events: their titles; the details of one stand beside them. */
+.d4 .pop.titles { max-height: calc(100% - 142px); padding: 6px; overflow-y: auto; scrollbar-width: thin; } .d4 .titles button { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 11px; text-align: left; } .d4 .titles button + button { margin-top: 2px; } .d4 .titles button:hover { background: var(--lit); } .d4 .titles button[aria-expanded='true'] { background: var(--face); } .d4 .titles b { flex: 1; min-width: 0; font-weight: 400; overflow-wrap: anywhere; } .d4 .titles [aria-expanded='true'] b { font-weight: 500; } .d4 .moves { cursor: grab; touch-action: none; }
 /* All day, and the strip that changes when an event ends. */
 .d4 .allsw { margin: 6px 0 2px; } .d4 .allsw span { font-size: 13px; }
 .d4 .ev.mix { background: var(--face); color: var(--t); } .d4 .adnew { position: absolute; inset: 0; width: 100%; border-radius: 9px; } .d4 .adnew:hover { background: var(--track); }

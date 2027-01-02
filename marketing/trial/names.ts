@@ -24,6 +24,8 @@ const NAMES: Record<string, string> = {
   礼堂: 'Great Hall',
   '第 8 周起在机房 4 上课。\n带上实验报告和学生证，迟到 15 分钟不能进机房。':
     'In Computer Room 4 from week 8 on.\nBring your report and student card.',
+  '纸质版交给助教，封面写学号。电子版同时传到课程网站。':
+    'Hand the paper copy to the assistant, your student number on the cover. Upload the file to the course site too.',
   吉他社排练: 'Guitar club',
   小组讨论: 'Group meeting',
   还书: 'Return books',

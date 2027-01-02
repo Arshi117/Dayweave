@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -24,6 +23,7 @@ import { say } from '../../../shared/language'
 import type { EventDraft, HourPage, Popup, WeekSheet } from '../../../shared/screen'
 import {
   allDayBars,
+  besideList,
   blockBox,
   DRAFT,
   inLanes,
@@ -62,9 +62,11 @@ export interface WeekProps {
   allDay: AllDayItem[]
   now: number
   ghost: Ghost | null
-  /** The block that is being moved, by key, and the one whose end is being pulled. */
+  /** The block that is being moved, by key, or the all-day event, by id, and the one whose end is being pulled. */
   faint: string
   pulled: string
+  /** The all-day event that is being moved, by id: the bar it would be in. */
+  carried: string
   /** The form as it was before its item was dragged: the item stays there while the form goes along. */
   before: EventDraft | null
   /** Just saved: an id whose block or bar lights up. */
@@ -85,6 +87,8 @@ export interface WeekProps {
   onSave: () => void
   onDelete: () => void
   onDragItem: (event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) => void
+  /** `day`: where it is held. */
+  onDragAllDay: (event: PointerEvent<HTMLElement>, item: AllDayItem, day: string) => void
   onDraw: (event: PointerEvent<HTMLElement>, day: number) => void
   /** The side of the panel the week stands on; its other edges change its size. */
   side: 'left' | 'right'
@@ -111,8 +115,10 @@ function slideBack(popup: HTMLElement, way: keyof typeof HIDDEN) {
   copy.style.animation = 'none'
   queueMicrotask(() => {
     // Another one took its place, or the week went away with it.
-    if (!sheet.isConnected || sheet.querySelector('.pop:not([inert])')) return
-    sheet.querySelectorAll('.pop[inert]').forEach(older => older.remove())
+    // What stands beside a list goes back to it while the list stays, or together with it.
+    const [others, kind] = popup.matches('.aside') ? [':not(.titles)', '.aside'] : ['', ':not(.aside)']
+    if (!sheet.isConnected || sheet.querySelector('.pop:not([inert])' + others)) return
+    sheet.querySelectorAll('.pop[inert]' + kind).forEach(older => older.remove())
     sheet.append(copy)
     const [translate, clipPath] = HIDDEN[way]
     const motion = copy.animate(
@@ -317,7 +323,8 @@ export function Week(props: WeekProps) {
             const marked =
                 (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
                 here.some(item => item.id === editing?.id),
-              drafted = here.some(item => item.id === DRAFT)
+              drafted = here.some(item => item.id === DRAFT),
+              alone = here.length === 1 ? here[0] : undefined
             return (
               <div className="ad" key={from} style={{ gridColumn: 'span ' + (to - from + 1) }}>
                 {here.length ? (
@@ -328,14 +335,24 @@ export function Week(props: WeekProps) {
                       own === here.length ? 'own' : own ? 'mix' : 'school',
                       to < today ? 'past' : '',
                       marked ? 'sel' : '',
-                      drafted && here.length === 1 ? 'faint' : '',
-                      here.some(item => item.id === props.lit) ? 'drop fresh' : ''
+                      alone?.own ? 'moves' : '',
+                      alone && (drafted || alone.id === props.faint) ? 'faint' : '',
+                      here.some(item => item.id === props.carried)
+                        ? 'drop'
+                        : here.some(item => item.id === props.lit)
+                          ? 'drop fresh'
+                          : ''
                     ].join(' ')}
                     aria-label={here.length > 1 ? name : say`${name}，全天`}
+                    onPointerDown={event => {
+                      if (!alone?.own || event.button) return
+                      const { left, width } = event.currentTarget.getBoundingClientRect(),
+                        held = from + Math.floor(((event.clientX - left) / width) * (to - from + 1))
+                      props.onDragAllDay(event, alone, shiftDay(monday, Math.min(to, held)))
+                    }}
                     onClick={() => {
                       if (drafted || marked) props.onClosePopup()
-                      else if (here.length === 1 && own)
-                        props.onEdit(here[0], { day: shiftDay(monday, from), minute: page })
+                      else if (alone?.own) props.onEdit(alone, { day: shiftDay(monday, from), minute: page })
                       else props.onPopup({ kind: 'all-day', day: shiftDay(monday, from) })
                     }}
                   >
@@ -522,25 +539,28 @@ export function Week(props: WeekProps) {
       {selected && (
         <Pop
           key={selected.key}
-          {...beside(selected.day, selected.notes ? 250 : 170)}
+          {...beside(selected.day, 250)}
           top={place(selected.day, selected.start).y}
-          width={selected.notes ? 250 : 170}
+          width={250}
           className="brief"
           label={selected.title}
         >
           <p>
-            <b>{selected.times}</b>
+            <b>{selected.title}</b>
           </p>
-          {selected.place && <p>{selected.place}</p>}
-          {selected.notes && (
-            <div className="desc" tabIndex={0}>
-              {selected.notes}
-            </div>
-          )}
+          <Details when={selected.times} item={selected} />
         </Pop>
       )}
       {popup?.kind === 'all-day' && (
-        <AllDayPop {...props} bars={bars} day={popup.day} left={place(weekday(popup.day), page).x + 3} />
+        <AllDayPop
+          key={popup.day}
+          {...props}
+          bars={bars}
+          day={popup.day}
+          item={popup.item}
+          bar={{ left: place(weekday(popup.day), page).x + 3, width: column - 6 }}
+          width={size.width}
+        />
       )}
       {popup?.kind === 'menu' && (
         <Pop
@@ -612,51 +632,115 @@ function Unsaved(props: { title: string; box: ReturnType<typeof blockBox>; small
   )
 }
 
+/** Everything the app knows of an event, below its title. */
+function Details({ when, item }: { when: string; item: WeekItem | AllDayItem }) {
+  return (
+    <>
+      <p>{when}</p>
+      {item.place && <p>{item.place}</p>}
+      {item.calendar && <p>{item.calendar}</p>}
+      {item.notes && (
+        <div className="desc" tabIndex={0}>
+          {item.notes}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** One event shows its details; several are a list, and the details of one stand beside it. */
 function AllDayPop({
   bars,
   day,
-  left,
+  item: shown,
+  bar,
+  width,
   sheet,
+  onPopup,
   onEdit,
-  onSchedule
+  onSchedule,
+  onDragAllDay
 }: {
   bars: ReturnType<typeof allDayBars>
   day: string
-  left: number
-} & Pick<WeekProps, 'sheet' | 'onEdit' | 'onSchedule'>) {
+  item?: string
+  /** The first day of the bar that was pressed. */
+  bar: { left: number; width: number }
+  /** Of the week. */
+  width: number
+} & Pick<WeekProps, 'sheet' | 'onPopup' | 'onEdit' | 'onSchedule' | 'onDragAllDay'>) {
   const column = daysBetween(sheet.monday, day),
     items = bars.find(bar => bar.from <= column && column <= bar.to)?.items ?? [],
-    many = items.length > 1
+    picked = items.find(item => item.id === shown)
+  // The details stand as high as the title that was pressed; put away with the focus in them, it goes back there.
+  const pressed = useRef<HTMLButtonElement>(null)
+  const [down, setDown] = useState(0)
+  useLayoutEffect(
+    () => () => {
+      if (document.activeElement === document.body) pressed.current?.focus({ preventScroll: true })
+    },
+    [shown]
+  )
   if (!items.length) return null
+  const details = (item: AllDayItem) => (
+    <>
+      <div className="onel">
+        <p>
+          <b>{item.title}</b>
+        </p>
+        {item.own && (
+          <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
+            {G.pen}
+          </Ctl>
+        )}
+        <Ctl name={say`给 ${item.title} 排时间`} tip={say`排时间`} onClick={() => onSchedule(item.title, day)}>
+          {G.sched}
+        </Ctl>
+      </div>
+      <Details when={rangeLabel(item)} item={item} />
+    </>
+  )
+  if (items.length === 1)
+    return (
+      <Pop left={bar.left} top={126} width={250} className="brief allp" way="down" label={items[0].title}>
+        {details(items[0])}
+      </Pop>
+    )
+  const at = besideList(width, bar, 220, 250)
   return (
-    <Pop
-      left={left}
-      top={126}
-      width={many ? 220 : 190}
-      className="brief allp"
-      way="down"
-      label={many ? say`${items.length} 项全天` : items[0].title}
-    >
-      {items.map(item => (
-        <Fragment key={item.id}>
-          <div className="onel">
-            <p>{many ? item.title : <b>{rangeLabel(item)}</b>}</p>
-            {item.own && (
-              <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
-                {G.pen}
-              </Ctl>
-            )}
-            <Ctl name={say`给 ${item.title} 排时间`} tip={say`排时间`} onClick={() => onSchedule(item.title, day)}>
-              {G.sched}
-            </Ctl>
-          </div>
-          {!many && item.notes && (
-            <div className="desc" tabIndex={0}>
-              {item.notes}
-            </div>
-          )}
-        </Fragment>
-      ))}
-    </Pop>
+    <>
+      <Pop left={at.list} top={126} width={220} className="titles" way="down" label={say`${items.length} 项全天`}>
+        {items.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={item.own ? 'moves' : undefined}
+            aria-expanded={item === picked}
+            onPointerDown={event => item.own && !event.button && onDragAllDay(event, item, day)}
+            onClick={event => {
+              const button = event.currentTarget
+              pressed.current = button
+              setDown(button.offsetTop - button.parentElement!.scrollTop)
+              onPopup({ kind: 'all-day', day, item: item.id })
+            }}
+          >
+            <b>{item.title}</b>
+          </button>
+        ))}
+      </Pop>
+      {picked && (
+        <Pop
+          key={picked.id}
+          left={at.details}
+          top={126 + down - 6}
+          width={250}
+          className="brief allp aside"
+          way={at.way}
+          label={picked.title}
+        >
+          {details(picked)}
+        </Pop>
+      )}
+    </>
   )
 }

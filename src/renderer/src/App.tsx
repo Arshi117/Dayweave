@@ -1,17 +1,22 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { connectionRows } from '../../shared/connection-rows'
-import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
+import { clockOf, dayKey, daysBetween, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
 import { isTuned, saturation } from '../../shared/glass'
 import { say, setLanguage } from '../../shared/language'
 import { iconState, iconTip, moreTime, nowText, planAt, settled, type NowText } from '../../shared/now'
 import {
   atSlot,
+  CARRIED,
+  carriedOver,
   draftError,
   ownAllDay,
   ownIdOf,
+  overDays,
   readTyped,
+  withAllDay,
+  withDays,
   withDraft,
   withoutEvent,
   withTimed
@@ -19,6 +24,7 @@ import {
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
 import { viewOf, type Surroundings, type UpdatePress, type Updates } from '../../shared/view'
 import {
+  daysMoved,
   DRAFT,
   drawnFrom,
   importedAllDay,
@@ -137,7 +143,9 @@ export function App() {
     ghost: Ghost | null
     faint: string
     pulled: string
-    held?: { title: string; at: DragPoint }
+    held?: { title: string; at: DragPoint; own?: boolean }
+    /** The days an own event would take. `title`: it had a time before. */
+    days?: { id: string; title?: string; first: string; last: string }
     /** The form that goes along, as it was. */
     before?: EventDraft
   }>()
@@ -275,7 +283,13 @@ export function App() {
 
   // ---- focus and keys ----
   const back = useRef<HTMLElement | null>(null)
-  const popupKey = popup && (popup.kind === 'form' ? 'form' + popup.draft.id : JSON.stringify(popup))
+  const popupKey =
+    popup &&
+    (popup.kind === 'form'
+      ? 'form' + popup.draft.id
+      : popup.kind === 'all-day'
+        ? 'all-day' + popup.day
+        : JSON.stringify(popup))
   const sheetKind = sheet?.kind,
     open = screen.kind === 'open'
   useEffect(() => {
@@ -456,10 +470,19 @@ export function App() {
     slotAt: (at: { day: number; minute: number }) => Slot,
     drop: (slot: Slot, monday: string) => void,
     /** `pulls`: whether this place only changes the end of `item`, or moves it. */
-    more: { title?: string; item?: string; pulls?: (slot: Slot) => boolean; tap?: () => void; form?: EventDraft } = {}
+    more: {
+      title?: string
+      item?: string
+      pulls?: (slot: Slot) => boolean
+      tap?: () => void
+      form?: EventDraft
+      /** It may become an all-day event, of this name. */
+      whole?: { title: string; drop: (day: string) => void }
+    } = {}
   ) {
-    let slot: Slot | null = null
-    const { title, item = '', pulls, tap, form: before } = more
+    let slot: Slot | null = null,
+      above: string | null = null
+    const { title, item = '', pulls, tap, form: before, whole } = more
     /** The form as it was, unless something closed it meanwhile. */
     const undo = () => {
       if (before && live.current.popup?.kind === 'form') act({ type: 'type', change: before })
@@ -469,25 +492,31 @@ export function App() {
         if (!before) act({ type: 'close-popup' })
       },
       move: at => {
-        const place = under(at)
+        const shown = live.current.week,
+          day = whole ? dayAbove(at) : null,
+          place = day === null ? under(at) : null
+        above = day === null || !shown ? null : shiftDay(shown.monday, day)
         slot = place && slotAt(place)
         const pulled = slot !== null && Boolean(pulls?.(slot)),
-          shown = live.current.week
+          days = above === null ? undefined : { first: above, last: above }
         // What was typed as the name stays.
-        if (before && slot && shown)
+        if (before && days) act({ type: 'type', change: overDays(before, days, days.first) })
+        else if (before && slot && shown)
           act({ type: 'type', change: atSlot(before, shiftDay(shown.monday, slot.day), slot) })
         setDrag({
           ghost: slot && { slot, colour, pulled },
           faint: pulled ? '' : item,
           pulled: pulled ? item : '',
           held: title === undefined ? undefined : { title, at },
-          before
+          before,
+          days: days && whole && { id: CARRIED, title: whole.title, ...days }
         })
       },
       end: () => {
         const shown = live.current.week
         setDrag(undefined)
-        if (slot && shown) drop(slot, shown.monday)
+        if (above !== null) whole?.drop(above)
+        else if (slot && shown) drop(slot, shown.monday)
         else undo()
       },
       cancel: () => {
@@ -520,16 +549,29 @@ export function App() {
       short = Boolean(event.currentTarget.closest('.ev.short'))
     // The item of the open form takes the form along.
     const open = popup?.kind === 'form' && (item.key === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined
-    const saved = open && own.timed.some(entry => (entry as { id?: string }).id === open.id)
     const drop = (slot: Slot, monday: string) => {
       const day = shiftDay(monday, slot.day)
       if (slot.day === item.day && slot.start === item.start && slot.end === item.end && item.key !== DRAFT) return
       // A new one is saved with the tick.
-      if (open && !saved) return
+      if (open && !stored) return
       if (put(slot, monday, { id: open?.id ?? item.id })) {
         if (open) act({ type: 'type', change: { was: { first: day, last: day } } })
       } else if (open) act({ type: 'type', change: { ...open, error: '没存上，请再试一次' } })
       else setTrouble('没存上，请再试一次')
+    }
+    const stored = own.timed.find(entry => (entry as { id?: string }).id === (open?.id ?? item.id))
+    const toWhole = (day: string) => {
+      const id = open?.id ?? item.id,
+        days = { first: day, last: day }
+      // A new one is saved with the tick.
+      if (stored) {
+        const { title } = stored as { title?: string },
+          saved = saveOwn(withAllDay(own, { id, title: title?.trim() || say`新日程`, ...days }))
+        if (open) act({ type: 'type', change: saved ? { was: days } : { ...open, error: '没存上，请再试一次' } })
+        else if (saved) setLit(id)
+        else setTrouble('没存上，请再试一次')
+      }
+      if (open) toName()
     }
     dragTo(
       event,
@@ -544,8 +586,83 @@ export function App() {
         if (open) toName()
       },
       // A very short one shows no edge to pull: S-03.36.
-      { item: item.key, pulls: slot => edge && slot.day === item.day && !short, form: open }
+      {
+        item: item.key,
+        pulls: slot => edge && slot.day === item.day && !short,
+        form: open,
+        whole: edge ? undefined : { title: open?.title || item.title, drop: toWhole }
+      }
     )
+  }
+  /** The day whose head or all-day row is under the pointer. */
+  function dayAbove(at: DragPoint): number | null {
+    if (!panelRoot) return null
+    const { x, y } = inside(at, panelRoot.ownerDocument.defaultView!)
+    for (const column of panelRoot.querySelectorAll<HTMLElement>('.day')) {
+      const box = column.getBoundingClientRect(),
+        top = column.parentElement!.getBoundingClientRect().top
+      if (x >= box.left - 3 && x < box.right + 3 && y >= top && y <= box.top - 10) return Number(column.dataset.day)
+    }
+    return null
+  }
+  /**
+   * An own all-day event, held at `from`. Over the days it goes to another one, over the hours it gets a time.
+   */
+  function dragAllDay(event: PointerEvent<HTMLElement>, item: AllDayItem, from: string) {
+    const { monday } = week!,
+      // The item of the open form takes the form along.
+      form = popup?.kind === 'form' && (item.id === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined,
+      id = form?.id ?? item.id,
+      stored = own.allDay.find(entry => entry.id === id),
+      title = form?.title || item.title || say`新日程`
+    let days: { first: string; last: string } | null = null,
+      slot: Slot | null = null
+    const undo = () => {
+      if (form && live.current.popup?.kind === 'form') act({ type: 'type', change: form })
+    }
+    followPointer(event, {
+      start: () => {
+        if (!form) act({ type: 'close-popup' })
+      },
+      move: at => {
+        const day = dayAbove(at),
+          place = day === null ? under(at) : null
+        days = day === null ? null : daysMoved(item, daysBetween(from, shiftDay(monday, day)))
+        slot = place && taskSlot(place.day, place.minute)
+        if (form && day !== null && days) act({ type: 'type', change: overDays(form, days, shiftDay(monday, day)) })
+        else if (form && slot) act({ type: 'type', change: atSlot(form, shiftDay(monday, slot.day), slot) })
+        else undo()
+        setDrag({
+          ghost: slot && { slot, colour: 'own' },
+          faint: days ? '' : item.id,
+          pulled: '',
+          held: { title, at, own: true },
+          days: days && !form ? { id, ...days } : undefined
+        })
+      },
+      end: () => {
+        setDrag(undefined)
+        if (form) {
+          // A new one is saved with the tick.
+          const day = slot && shiftDay(monday, slot.day),
+            was = days ?? (day === null ? null : { first: day, last: day })
+          if (!was) undo()
+          else if (stored) {
+            const saved = days ? saveOwn(withDays(own, id, days)) : put(slot!, monday, { id, title: stored.title })
+            act({ type: 'type', change: saved ? { was } : { ...form, error: '没存上，请再试一次' } })
+          }
+          return toName()
+        }
+        if (days && days.first === item.first) return
+        const saved = days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title })
+        if (!saved) setTrouble('没存上，请再试一次')
+        else if (days) setLit(id)
+      },
+      cancel: () => {
+        setDrag(undefined)
+        undo()
+      }
+    })
   }
   function draw(event: PointerEvent<HTMLElement>, day: number) {
     const column = event.currentTarget.getBoundingClientRect(),
@@ -599,7 +716,7 @@ export function App() {
         className="held"
         style={{ top: y + 10, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
       >
-        <Mark colour="todo">{G.todo}</Mark>
+        <Mark colour={drag.held.own ? 'own' : 'todo'}>{drag.held.own ? G.cal : G.todo}</Mark>
         <b>{drag.held.title}</b>
       </div>
     )
@@ -615,11 +732,12 @@ export function App() {
     <Week
       sheet={week}
       items={weekItems(events, week.monday, ownIdOf)}
-      allDay={[...ownAllDay(own.allDay), ...importedAllDay(active.events)]}
+      allDay={[...ownAllDay(carriedOver(own.allDay, drag?.days)), ...importedAllDay(active.events)]}
       now={now}
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
       pulled={drag?.pulled ?? ''}
+      carried={drag?.days?.id ?? ''}
       before={drag?.before ?? null}
       lit={lit}
       unsaved={unsaved}
@@ -644,6 +762,7 @@ export function App() {
       onSave={save}
       onDelete={remove}
       onDragItem={dragItem}
+      onDragAllDay={dragAllDay}
       onDraw={draw}
       onSize={api.sizeWeek}
     />

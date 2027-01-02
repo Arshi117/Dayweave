@@ -47,6 +47,21 @@ test('an event over midnight is on both days and keeps its own times', () => {
   assert.notEqual(found[0].key, found[1].key)
   assert.equal(items([event('late', at(25, 23), at(26, 0))])[0].times, '23:00 – 24:00')
 })
+test('an event brings along everything its details show', () => {
+  const extra = {
+    title: 'CS101 · 程序设计 1班',
+    location: '教学楼 301',
+    calendarName: '课表',
+    description: '带电脑'
+  }
+  const shown = ({ title, place, calendar, notes }) => [title, place, calendar, notes],
+    all = ['CS101 · 程序设计 1班', '教学楼 301', '课表', '带电脑']
+  const timed = event('x', at(21, 9), at(21, 11), extra)
+  assert.deepEqual(shown(items([timed])[0]), all)
+  assert.equal(items([timed], () => 'mine')[0].calendar, '', 'an own event comes from no calendar')
+  const [whole] = week.importedAllDay([event('y', at(24, 0), at(25, 0), { ...extra, allDay: true })])
+  assert.deepEqual(shown(whole), all)
+})
 test('events outside the week, all-day ones and empty ones have no block', () => {
   assert.deepEqual(
     items([
@@ -157,6 +172,20 @@ test('all-day bars join days with the same events and split where they differ', 
   assert.deepEqual(week.allDayBars([holiday], '2026-12-21').at(-1), { from: 4, to: 6, items: [holiday] })
   assert.equal(week.allDayBars([], '2026-12-21').length, 7)
 })
+test('the details of a listed all-day event stand on the right while the list still covers its bar', () => {
+  const bar = (day, width) => ({ left: 41 + ((width - 52) / 7) * day, width: (width - 52) / 7 - 6 })
+  for (const width of [520, 770, 1400])
+    for (let day = 0; day < 7; day++) {
+      const { list, details, way } = week.besideList(width, bar(day, width), 220, 250)
+      assert.ok(
+        Math.min(list, details) >= 8 && Math.max(list + 220, details + 250) <= width - 6,
+        `${width}, ${day}: inside`
+      )
+      assert.equal(way === 'right' ? list + 226 : list - 256, details, 'side by side')
+    }
+  const ways = [0, 1, 2, 3, 4, 5, 6].map(day => week.besideList(770, bar(day, 770), 220, 250).way)
+  assert.deepEqual(ways, ['right', 'right', 'right', 'right', 'left', 'left', 'left'])
+})
 test('an imported all-day event ends on the day before its closing midnight', () => {
   const [item] = week.importedAllDay([event('x', at(24, 0), at(26, 0), { allDay: true })])
   assert.deepEqual([item.first, item.last], ['2026-12-24', '2026-12-25'])
@@ -206,4 +235,15 @@ test('one that is saved stays where it is until the form has another day; then i
       [DRAFT, true, '2026-12-25']
     ]
   )
+})
+
+test('an all-day event that is moved stays as long as it was, over the end of a month too', () => {
+  assert.deepEqual(week.daysMoved({ first: '2026-12-30', last: '2027-01-01' }, 3), {
+    first: '2027-01-02',
+    last: '2027-01-04'
+  })
+  assert.deepEqual(week.daysMoved({ first: '2026-12-30', last: '2026-12-30' }, -2), {
+    first: '2026-12-28',
+    last: '2026-12-28'
+  })
 })

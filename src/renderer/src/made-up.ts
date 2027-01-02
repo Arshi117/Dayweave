@@ -39,17 +39,19 @@ function classes(monday: string): FocusEvent[] {
     location,
     description: index === 11 ? '第 8 周起在机房 4 上课。\n带上实验报告和学生证，迟到 15 分钟不能进机房。' : undefined
   }))
-  for (const [from, to, title] of [
+  for (const [from, to, title, location, description] of [
     [2, 3, '图书馆闭馆'],
-    [4, 4, '交实验报告'],
+    [4, 4, '交实验报告', '机房 4', '纸质版交给助教，封面写学号。电子版同时传到课程网站。'],
     [4, 4, '选课截止']
-  ] as const)
+  ] as [number, number, string, string?, string?][])
     events.push({
       id: `day-${monday}-${title}`,
       title,
       start: dayStart(shiftDay(monday, from))!.getTime(),
       end: dayStart(shiftDay(monday, to + 1))!.getTime(),
       allDay: true,
+      location,
+      description,
       source: 'subscription',
       calendarName: '学校课表'
     })

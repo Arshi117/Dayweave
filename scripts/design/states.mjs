@@ -105,7 +105,7 @@ export function world(mock, options = {}) {
       }
     })
   for (const [ahead, list] of Object.entries(allDay))
-    for (const { id: name, title, d, n, src } of list) {
+    for (const { id: name, title, d, n, src, place, notes: text } of list) {
       const [first, last] = [d, n].map(index => MONDAY + (7 * ahead + index) * DAY)
       if (src === 'own') whole.push({ id: 'own-' + name, title, first: key(first), last: key(last) })
       else
@@ -116,7 +116,9 @@ export function world(mock, options = {}) {
           end: last + DAY,
           allDay: true,
           source: 'subscription',
-          calendarName: '学校课表'
+          calendarName: '学校课表',
+          location: place,
+          description: text
         })
     }
   const ago = minutes => now - minutes * MINUTE
@@ -539,7 +541,10 @@ export function states(mock) {
   week('S-03.18', {}, async app => app.click(await slot(app, 1, 750), 'right'))
   week('S-03.20', { notes: { 计算机组成原理实验: mock.NOTES } }, app => app.click('.ev | 计算机组成原理实验'))
   week('S-03.21', { weeks: both, allDay: { 1: ALLDAY[0] } }, app => app.click('.ad .ev'), {}, 1)
-  week('S-03.22', { allDay: { 0: ALLDAY[1] } }, app => app.click('.ad .ev'))
+  week('S-03.22', { allDay: { 0: ALLDAY[1] } }, async app => {
+    await app.click('.ad .ev')
+    await app.click('.titles button | 英语四级报名截止')
+  })
   // A to-do gets its time by the keyboard: Thursday, picked in the month.
   const planned =
     (then = async () => {}) =>
@@ -612,6 +617,41 @@ export function states(mock) {
     await small(app)
     await planned(openMonth)(app)
   })
+
+  // An own all-day event, dragged from Friday to Tuesday: in the row of the days, and over the hours.
+  const dinner = {
+    allDay: { 0: ALLDAY[1] },
+    storage: {
+      'dayweave.all-day.v1': [{ id: 'dinner', title: '回家吃饭', first: '2026-12-25', last: '2026-12-25' }]
+    }
+  }
+  const carried = { apart: ['.held'], pointer: true }
+  week(
+    'S-03.41',
+    dinner,
+    async app => {
+      const from = await app.where('.ad .ev | 回家吃饭')
+      await app.drag(from, { x: (await slot(app, 1, 840)).x, y: from.y }, false)
+    },
+    carried
+  )
+  week(
+    'S-03.42',
+    dinner,
+    async app => app.drag(await app.where('.ad .ev | 回家吃饭'), await slot(app, 1, 840), false),
+    carried
+  )
+  // The other way.
+  week(
+    'S-03.43',
+    { allDay: { 0: ALLDAY[1] } },
+    async app => {
+      const { x, top } = await app.where('.ev | 英语角'),
+        { y } = await app.where('.ad .ev | 校运会')
+      await app.drag({ x, y: top + 3 }, { x: (await slot(app, 1, 840)).x, y }, false)
+    },
+    { pointer: true }
+  )
 
   // S-04 settings
   sources('S-04.01', { none: true }, undefined, { parts: ['.conn', PANEL] })

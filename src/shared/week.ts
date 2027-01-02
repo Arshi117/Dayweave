@@ -23,6 +23,8 @@ export interface WeekItem {
   /** `22:10 – 次日 00:30`, the event's own times and not those of its part of a day. */
   times: string
   place: string
+  /** The calendar it comes from; '' for an own event. */
+  calendar: string
   notes: string
 }
 export interface AllDayItem {
@@ -33,6 +35,8 @@ export interface AllDayItem {
   last: string
   own: boolean
   place: string
+  /** The calendar it comes from; '' for an own event. */
+  calendar: string
   notes: string
 }
 
@@ -71,6 +75,7 @@ export function weekItems(
         own: own !== null,
         times: timesLabel(event.start, event.end),
         place: event.location || '',
+        calendar: (own === null && event.calendarName) || '',
         notes: event.description || ''
       })
     }
@@ -89,6 +94,7 @@ export const importedAllDay = (events: readonly FocusEvent[]): AllDayItem[] =>
       last: dayKey(Math.max(event.start, event.end - 1)),
       own: false,
       place: event.location || '',
+      calendar: event.calendarName || '',
       notes: event.description || ''
     }))
 
@@ -116,6 +122,7 @@ export function withDraftItem(items: readonly WeekItem[], draft: EventDraft | nu
     own: true,
     times: `${clockOf(start)} – ${clockOf(end)}`,
     place: '',
+    calendar: '',
     notes: ''
   }
   return [...others, item].sort((a, b) => a.day - b.day || a.start - b.start || b.end - a.end)
@@ -124,8 +131,35 @@ export function withDraftDays(items: readonly AllDayItem[], draft: EventDraft | 
   if (!draft || !goesAlong(draft)) return [...items]
   const { title, first, last } = draft,
     others = items.filter(item => !item.own || item.id !== draft.id)
-  return draft.allDay ? [...others, { id: DRAFT, title, first, last, own: true, place: '', notes: '' }] : others
+  return draft.allDay
+    ? [...others, { id: DRAFT, title, first, last, own: true, place: '', calendar: '', notes: '' }]
+    : others
 }
+
+/** Between the list of several all-day events and the details beside it. */
+const LIST_GAP = 6
+/**
+ * Where that list and the details of one of them stand: the details on the right while the list still
+ * covers its bar, else on the left. The list makes room from the start, so a press on a title moves nothing.
+ */
+export function besideList(
+  week: number,
+  bar: { left: number; width: number },
+  list: number,
+  details: number
+): { list: number; details: number; way: 'left' | 'right' } {
+  const right = Math.min(bar.left, week - 14 - details - LIST_GAP - list)
+  if (right >= 8 && right + list >= bar.left + bar.width)
+    return { list: right, details: right + list + LIST_GAP, way: 'right' }
+  const left = Math.max(Math.min(bar.left, week - list - LIST_GAP), 8 + details + LIST_GAP)
+  return { list: left, details: left - LIST_GAP - details, way: 'left' }
+}
+
+/** As many days later, or earlier. However long it is, it stays that long. */
+export const daysMoved = (item: { first: string; last: string }, by: number): { first: string; last: string } => ({
+  first: shiftDay(item.first, by),
+  last: shiftDay(item.last, by)
+})
 
 export interface AllDayBar {
   /** First and last column. */
