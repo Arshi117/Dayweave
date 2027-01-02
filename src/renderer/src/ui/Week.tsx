@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -26,6 +25,7 @@ import {
   allDayBars,
   blockBox,
   DRAFT,
+  firstToUnfold,
   inLanes,
   MIN_SLOT,
   nextPage,
@@ -43,7 +43,7 @@ import {
 } from '../../../shared/week'
 import { followPointer } from './drag'
 import { EventForm } from './EventForm'
-import { Ctl, G, Mark } from './glyphs'
+import { Ctl, Fold, G, Mark } from './glyphs'
 import { calm, useSize } from './windows'
 
 /** Lower than this, the form and an open month do not fit under one another. */
@@ -535,7 +535,13 @@ export function Week(props: WeekProps) {
         </Pop>
       )}
       {popup?.kind === 'all-day' && (
-        <AllDayPop {...props} bars={bars} day={popup.day} left={place(weekday(popup.day), page).x + 3} />
+        <AllDayPop
+          key={popup.day}
+          {...props}
+          bars={bars}
+          day={popup.day}
+          left={place(weekday(popup.day), page).x + 3}
+        />
       )}
       {popup?.kind === 'menu' && (
         <Pop
@@ -623,6 +629,7 @@ function Details({ when, item }: { when: string; item: WeekItem | AllDayItem }) 
   )
 }
 
+/** One event shows its details; of several, one at a time unfolds in its place. */
 function AllDayPop({
   bars,
   day,
@@ -636,34 +643,55 @@ function AllDayPop({
   left: number
 } & Pick<WeekProps, 'sheet' | 'onEdit' | 'onSchedule'>) {
   const column = daysBetween(sheet.monday, day),
-    items = bars.find(bar => bar.from <= column && column <= bar.to)?.items ?? [],
-    many = items.length > 1
+    items = bars.find(bar => bar.from <= column && column <= bar.to)?.items ?? []
+  const [open, setOpen] = useState(() => firstToUnfold(items))
   if (!items.length) return null
+  const controls = (item: AllDayItem) => (
+    <>
+      {item.own && (
+        <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
+          {G.pen}
+        </Ctl>
+      )}
+      <Ctl name={say`给 ${item.title} 排时间`} tip={say`排时间`} onClick={() => onSchedule(item.title, day)}>
+        {G.sched}
+      </Ctl>
+    </>
+  )
+  if (items.length === 1)
+    return (
+      <Pop left={left} top={126} width={250} className="brief allp" way="down" label={items[0].title}>
+        <div className="onel">
+          <p>
+            <b>{items[0].title}</b>
+          </p>
+          {controls(items[0])}
+        </div>
+        <Details when={rangeLabel(items[0])} item={items[0]} />
+      </Pop>
+    )
   return (
-    <Pop
-      left={left}
-      top={126}
-      width={many ? 220 : 250}
-      className="brief allp"
-      way="down"
-      label={many ? say`${items.length} 项全天` : items[0].title}
-    >
-      {items.map(item => (
-        <Fragment key={item.id}>
-          <div className="onel">
-            <p>{many ? item.title : <b>{item.title}</b>}</p>
-            {item.own && (
-              <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
-                {G.pen}
-              </Ctl>
-            )}
-            <Ctl name={say`给 ${item.title} 排时间`} tip={say`排时间`} onClick={() => onSchedule(item.title, day)}>
-              {G.sched}
-            </Ctl>
+    <Pop left={left} top={126} width={290} className="allp unfolds" way="down" label={say`${items.length} 项全天`}>
+      {items.map(item => {
+        const on = item.id === open
+        return (
+          <div key={item.id} className={'each' + (on ? ' on' : '')}>
+            <div className="onel">
+              <button type="button" className="opens" aria-expanded={on} onClick={() => setOpen(on ? null : item.id)}>
+                <Fold />
+                <b>{item.title}</b>
+                {!on && item.place && <small>{item.place}</small>}
+              </button>
+              {on && controls(item)}
+            </div>
+            <div className="inside" inert={!on}>
+              <div>
+                <Details when={rangeLabel(item)} item={item} />
+              </div>
+            </div>
           </div>
-          {!many && <Details when={rangeLabel(item)} item={item} />}
-        </Fragment>
-      ))}
+        )
+      })}
     </Pop>
   )
 }

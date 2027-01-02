@@ -172,6 +172,12 @@ test('all-day bars join days with the same events and split where they differ', 
   assert.deepEqual(week.allDayBars([holiday], '2026-12-21').at(-1), { from: 4, to: 6, items: [holiday] })
   assert.equal(week.allDayBars([], '2026-12-21').length, 7)
 })
+test('of several all-day events the first with something to read is open', () => {
+  const item = (id, place = '', notes = '') => ({ id, place, notes })
+  assert.equal(week.firstToUnfold([item('a'), item('b', '', '带电脑'), item('c', '操场')]), 'b')
+  assert.equal(week.firstToUnfold([item('a'), item('b')]), 'a')
+  assert.equal(week.firstToUnfold([]), null)
+})
 test('an imported all-day event ends on the day before its closing midnight', () => {
   const [item] = week.importedAllDay([event('x', at(24, 0), at(26, 0), { allDay: true })])
   assert.deepEqual([item.first, item.last], ['2026-12-24', '2026-12-25'])

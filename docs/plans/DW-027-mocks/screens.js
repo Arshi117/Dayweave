@@ -74,8 +74,8 @@ const NEXT = [
   [E('8:00', '9:35', '大学英语', '教学楼 C301'), E('10:00', '11:35', '计算机组成原理', '信息楼 305'), E('14:00', '17:35', '计算机组成原理实验', '机房 4'), E('21:00', '21:50', '小组讨论', '线上')], [],
   [E('9:30', '11:30', '英语角', '教学楼 C110')], [E('19:00', '20:30', '复习概率论第六章', '')]
 ]
-const AD = (id, title, d, n = d, src = 'school') => ({ id, title, d, n, src })
-const ALLDAY = [[AD('a1', '元旦放假', 4, 6)], [AD('a2', '英语四级报名截止', 3), AD('a3', '图书馆闭馆', 3), AD('a4', '宿舍检查', 3), AD('a5', '校运会', 5, 6)]]
+const AD = (id, title, d, n = d, src = 'school', more = {}) => ({ id, title, d, n, src, ...more })
+const ALLDAY = [[AD('a1', '元旦放假', 4, 6)], [AD('a2', '英语四级报名截止', 3, 3, 'school', { place: '教务网站', notes: '报名后当天缴费才算成功。照片要用近半年的证件照，准考证考前一周打印。' }), AD('a3', '图书馆闭馆', 3, 3, 'school', { place: '主馆' }), AD('a4', '宿舍检查', 3), AD('a5', '校运会', 5, 6)]]
 // Days next to each other with the same all-day events are one bar; several on a day are one bar with their number.
 const bars = all => { const out = []; for (let d = 0; d < 7; d++) { const l = all.filter(x => x.d <= d && d <= x.n), p = out.at(-1); p && p.l.length === l.length && l.length && p.l.every((x, i) => x === l[i]) ? p.n++ : out.push({ d, n: d, l }) } return out }
 const only = (w, f) => w.map(d => d.filter(f))
@@ -84,9 +84,13 @@ const d4own = e => ((e.src || from(e.title)) === 'own' ? 'data-own' : '')
 const peeksOf = (data, a = A) => ({ peek: data.flatMap((d, i) => [['up', d.find(e => e.e <= a)], ['down', d.find(e => e.s >= a + 840)]].filter(x => x[1]).map(([way, e]) => [i, way, hm(e.s), `${e.title}|${hm(e.s)} – ${hm(e.e)}`, e.id])) })
 const dayOf = (w, i) => { if (w.mon) return words6(later(w.mon, i)); const n = (w.dates || [21, 22, 23, 24, 25, 26, 27])[i]; return `${n < 10 ? 1 : 12} 月 ${n} 日 周${DAYS[i]}` }
 const adays = (w, i, n = i) => (n > i && w.mon ? said6({ d: later(w.mon, i), n: later(w.mon, n) }) : n > i ? `${dayOf(w, i).slice(0, -3)} – ${(w.dates || [21, 22, 23, 24, 25, 26, 27])[n]} 日` : dayOf(w, i))
-const allPop = (at, w, i) => {
-  const { l } = bars(w.all).find(b => b.d === i), many = l.length > 1, p = at(i, w.a ?? A), W = many ? 220 : 250
-  return `<div class="pop brief allp" role="dialog" aria-label="${many ? l.length + ' 项全天' : l[0].title}" style="left:${Math.min(p.x + 3, 756 - W)}px;top:126px;width:${W}px">${l.map(x => `<div class="onel"><p>${many ? x.title : `<b>${x.title}</b>`}</p>${x.src === 'own' ? ctl('改 ' + x.title, G.pen, `data-alter="${x.id}"`).replace(/data-tip="[^"]*"/, 'data-tip="改"') : ''}${ctl(`给 ${x.title} 排时间`, G.sched, `data-d="${i}"`).replace(/data-tip="[^"]*"/, 'data-tip="排时间"')}</div>`).join('')}${many ? '' : `<p>${adays(w, l[0].d, l[0].n)}</p>${l[0].src === 'own' ? '' : `<p>${FROM.school}</p>`}`}</div>`
+const whole = (w, x) => `<p>${adays(w, x.d, x.n)}</p>${x.place ? `<p>${x.place}</p>` : ''}${x.src === 'own' ? '' : `<p>${FROM.school}</p>`}${x.notes ? `<div class="desc" tabindex="0">${x.notes}</div>` : ''}`
+// One event shows its details; of several, one at a time unfolds in its place, at first the first with something to read.
+const allPop = (at, w, i, un) => {
+  const { l } = bars(w.all).find(b => b.d === i), many = l.length > 1, p = at(i, w.a ?? A), W = many ? 290 : 250, on = un ?? (l.find(x => x.place || x.notes) || l[0]).id
+  const acts = x => `${x.src === 'own' ? ctl('改 ' + x.title, G.pen, `data-alter="${x.id}"`).replace(/data-tip="[^"]*"/, 'data-tip="改"') : ''}${ctl(`给 ${x.title} 排时间`, G.sched, `data-d="${i}"`).replace(/data-tip="[^"]*"/, 'data-tip="排时间"')}`
+  const each = x => `<div class="each${x.id === on ? ' on' : ''}"><div class="onel"><button class="opens" aria-expanded="${x.id === on}" data-open="${x.id}">${chev}<b>${x.title}</b>${x.place ? `<small>${x.place}</small>` : ''}</button>${acts(x)}</div><div class="inside"${x.id === on ? '' : ' inert'}><div>${whole(w, x)}</div></div></div>`
+  return `<div class="pop ${many ? 'allp unfolds' : 'brief allp'}" role="dialog" aria-label="${many ? l.length + ' 项全天' : l[0].title}" style="left:${Math.min(p.x + 3, 764 - W)}px;top:126px;width:${W}px">${many ? l.map(each).join('') : `<div class="onel"><p><b>${l[0].title}</b></p>${acts(l[0])}</div>${whole(w, l[0])}`}</div>`
 }
 function week(o = {}) {
   const { data = WEEK, dates = [21, 22, 23, 24, 25, 26, 27], month = '12 <small>月</small>', no = 52, today = TODAY, now = 642, W = 770, status = '', all: items, extra = '', a = A, peek = [], faint = '', gone = '' } = o

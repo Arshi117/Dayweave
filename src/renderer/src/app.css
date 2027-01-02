@@ -1181,8 +1181,93 @@ button.ev.own {
 .allp .onel p {
   color: var(--t);
 }
-.allp .onel + .onel {
-  margin-top: 4px;
+/* Several all-day events: one at a time unfolds. Long ones scroll the whole window, not a part of it. */
+.pop.unfolds {
+  max-height: calc(100% - 142px);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.each {
+  border-radius: 11px;
+  transition: background 0.2s;
+}
+.each + .each {
+  margin-top: 2px;
+}
+.each.on,
+.each:hover {
+  background: var(--lit);
+}
+.each .onel {
+  min-height: 36px;
+  padding-right: 4px;
+}
+.opens {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 11px;
+  text-align: left;
+}
+.opens svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--m);
+  stroke-width: 2;
+  rotate: -90deg;
+  transition: rotate 0.2s var(--ease);
+}
+.opens[aria-expanded='true'] svg {
+  rotate: 0deg;
+}
+.opens b {
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.opens[aria-expanded='true'] b {
+  font-weight: 500;
+}
+.opens small {
+  flex: 1 1 0;
+  min-width: 40px;
+  overflow: hidden;
+  color: var(--m);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inside {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.22s var(--ease),
+    opacity 0.18s;
+}
+.on > .inside {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.inside > div {
+  min-height: 0;
+  padding: 0 12px 0 32px;
+  overflow: hidden;
+}
+.on > .inside > div {
+  padding-bottom: 12px;
+}
+.inside .desc {
+  max-height: none;
+  padding-bottom: 0;
+  overflow: visible;
+  mask: none;
 }
 .fld {
   display: block;

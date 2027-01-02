@@ -40,7 +40,7 @@ WEEKS.push(
   ['不再使用', null],
   ['有简介的日程', () => week({ gone: '计算机组成原理实验', extra: at => box(at, 3, 840, 250, 200, info(ev3, `<div class="desc" tabindex="0">本次做多周期 CPU 的数据通路。上课前请先看完实验指导书第三章，把上次的波形图带来；两人一组，自带电脑的同学提前装好仿真软件。迟到十五分钟以上算缺勤，补做安排在第十八周周五下午。</div>`), 'brief', '计算机组成原理实验') })],
   ['全天日程在日期下面一行。点一下：标题、日期、它的日历，和“排时间”', () => { const w = { ...other, all: ALLDAY[0], gone: '#4' }; return week({ ...w, extra: at => allPop(at, w, 4) }) }],
-  ['一天有几项全天日程：合成一条，点开逐项看', () => { const w = { all: ALLDAY[1], gone: '#3' }; return week({ ...w, extra: at => allPop(at, w, 3) }) }],
+  ['一天有几项全天日程：合成一条，点开后一次展开一项，看它的全部细节', () => { const w = { all: ALLDAY[1], gone: '#3' }; return week({ ...w, extra: at => allPop(at, w, 3) }) }],
   ['用键盘给待办排时间：表单在选中的那天旁边，周历上先占好位置', () => week({ data: planned(3, '15:00', '16:00', PLAN), faint: PLAN, extra: at => box(at, 3, 660, 244, 262, edit(PLAN, on6(12, 24), '15:00', '16:00', 1), '', '给待办排时间') })],
   ['不再使用', null],
   ['名称是空的', () => week({ extra: at => ghost(at, 4, 960, 34, 'own', '', 'faint') + box(at, 4, 840, 244, 286, edit('', on6(12, 25), '16:00', '17:00', 1, '写个名称'), '', '新建日程') })],

@@ -136,6 +136,10 @@ export function withDraftDays(items: readonly AllDayItem[], draft: EventDraft | 
     : others
 }
 
+/** Of several all-day events the first that has something to read. */
+export const firstToUnfold = (items: readonly AllDayItem[]): string | null =>
+  (items.find(item => item.place || item.notes) ?? items[0])?.id ?? null
+
 export interface AllDayBar {
   /** First and last column. */
   from: number

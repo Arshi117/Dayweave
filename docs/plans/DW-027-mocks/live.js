@@ -107,7 +107,7 @@ function liveWeek() {
   const extra = at => {
     if (L.edit) { const m = L.edit; return box(at, clampN(rel(m.v.d), 0, 6), m.top, 244, 286, edit(m.title, m.v, m.sv ?? hm(m.s), m.ev ?? hm(m.e), !m.id, m.err, m.ask, { on: m.all }), 'form', m.id ? '改日程' : '新建日程') }
     if (L.menu) return at2(at, L.menu.d, L.menu.s, mi('plus', `在 ${hm(L.menu.s)} 新建`), 40, 8)
-    if (L.sel[0] === '#') return allPop(at, { ...w, all: allOf(w), a: L.a }, +L.sel.slice(1))
+    if (L.sel[0] === '#') return allPop(at, { ...w, all: allOf(w), a: L.a }, +L.sel.slice(1), L.un)
     return e ? box(at, d, e.s, 250, 114, info(e), 'brief', e.title) : ''
   }
   const data = withNew(w.data.map(d => d.filter(seen)))
@@ -234,8 +234,9 @@ function press(b) {
   if (b.dataset.date) return toDay(new Date(+b.dataset.date))
   const own1 = x => startEdit({ id: x.id, all: true, d: x.first == null ? x.d : x.first - L.wk * 7, n: x.last == null ? x.n : x.last - L.wk * 7, s: 540, e: 600, top: L.a, title: x.title }), dayAll = d => bars(allOf(WKS[L.wk])).find(x => x.d <= d && d <= x.n).l
   if (b.dataset.add) return startEdit({ all: true, d: +b.dataset.add, n: +b.dataset.add, s: 540, e: 600, top: L.a, title: '' })
+  if (b.dataset.open) { L.un = b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.open; for (const e of b.closest('.pop').querySelectorAll('.each')) { const o = e.querySelector('.opens'), on = o.dataset.open === L.un; e.classList.toggle('on', on); o.setAttribute('aria-expanded', on); e.querySelector('.inside').inert = !on } return }
   if (b.dataset.alter) return own1(WKS[L.wk].all.find(x => x.id === b.dataset.alter))
-  if (b.dataset.all) { const l = dayAll(+b.dataset.all); if (L.edit && l.some(x => x.id === L.edit.id)) { L.edit = null; return fold('.week .pop') } if (l.length === 1 && l[0].src === 'own') return own1(l[0]) } if (b.dataset.all) { const k = '#' + b.dataset.all; if (L.sel === k) { L.sel = ''; return fold('.week .pop') } L.edit = L.menu = null; L.sel = k; return live() }
+  if (b.dataset.all) { const l = dayAll(+b.dataset.all); if (L.edit && l.some(x => x.id === L.edit.id)) { L.edit = null; return fold('.week .pop') } if (l.length === 1 && l[0].src === 'own') return own1(l[0]) } if (b.dataset.all) { const k = '#' + b.dataset.all; if (L.sel === k) { L.sel = ''; return fold('.week .pop') } L.edit = L.menu = L.un = null; L.sel = k; return live() }
   if (b.dataset.go) { L.setp = false; return L.open ? shut() : live() }
   if (b.closest('.conn')) return pressConn(b, n, t)
   if (n.startsWith('设置')) { if (L.src) return shutWeek(); Object.assign(L, { wk: null, sel: '', edit: null, menu: null, con: {}, src: true, tab: 'cal' }); return live('week') }

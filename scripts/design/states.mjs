@@ -105,7 +105,7 @@ export function world(mock, options = {}) {
       }
     })
   for (const [ahead, list] of Object.entries(allDay))
-    for (const { id: name, title, d, n, src } of list) {
+    for (const { id: name, title, d, n, src, place, notes: text } of list) {
       const [first, last] = [d, n].map(index => MONDAY + (7 * ahead + index) * DAY)
       if (src === 'own') whole.push({ id: 'own-' + name, title, first: key(first), last: key(last) })
       else
@@ -116,7 +116,9 @@ export function world(mock, options = {}) {
           end: last + DAY,
           allDay: true,
           source: 'subscription',
-          calendarName: '学校课表'
+          calendarName: '学校课表',
+          location: place,
+          description: text
         })
     }
   const ago = minutes => now - minutes * MINUTE
