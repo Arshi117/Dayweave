@@ -74,7 +74,11 @@ computer from DW-049's folder (70d0adb), which was only read; it is not committe
 - `node marketing/check.mjs`, on the build of this branch and on the copy with DW-049: ALL PASS. Both languages: the trial by mouse and by
   keyboard, full screen, six pages at 390 and 1440 px, light and dark, with reduced motion; no console error, nothing at the side, no
   underlined link, nothing from elsewhere, no cookie.
-- Not run: a real phone; Firefox and Safari; a screen reader; the public address and the download's SHA-256 (at publication).
+- Firefox 162, without a window and with an empty profile, after the owner saw sliders without a line there (their browser; only Edge had been
+  tried). The app draws its sliders for Edge's engine alone; `marketing/trial/trial.css` now does the same for Firefox, the app is unchanged. Beside
+  Edge's: panel, week, the three pages of the settings look the same; the icon, windows, month and a to-do dragged into the week work. The
+  blur of the glass cannot be seen in Firefox's own pictures, not even on a plain test page: unverified there.
+- Not run: a real phone; Safari; a screen reader; the public address and the download's SHA-256 (at publication).
 
 ## Left before it can be published
 
