@@ -55,3 +55,15 @@ Tried on the second draft in headless Edge, without an error on any page: 14 ste
 the panel, a task dragged into the week, two windows opened, one moved and closed, Start, the month, the bin, the dark theme, Enter and Esc with
 the focus back at the icon); pages at 1440, 1280, 920 and 390 px. Not tried yet: the full screen, reduced motion, a real phone, another browser,
 the links.
+
+## Old versions
+
+The owner wants 0.4.1 to be the first version a visitor sees, and on 2027-01-02 said yes (「可以，隐藏」) to these steps, **not done yet**. They
+come after the new website is public, because the download buttons of the present one lead to 0.1.2:
+
+1. Turn the releases 0.1.1 and 0.1.2 back into drafts. Visitors then neither see nor load them; it can be undone. 0.4.0 is a draft already.
+2. Take the mentions of 0.1 out of the notes of release 0.4.1 ("Coming from 0.1, …" and the link to the last Mac version).
+3. Take them out of `README.md`: done on this branch, public with its merge. `docs/RELEASING.md` names the tag and no longer links to the page.
+
+Accepted cost: nobody can download a Mac version any more. The tags, the source and `CHANGELOG.md` keep the old versions. The app's updater
+reads only the newest release, so it is not affected. The version stays 0.4.1.
