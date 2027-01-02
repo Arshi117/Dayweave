@@ -8,6 +8,7 @@ use super::{
     words::Fault,
     World,
 };
+use crate::language;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -423,10 +424,10 @@ fn answer(request: &str, own: &str, state: &str) -> (&'static str, &'static str,
         }),
         _ => Err(Trouble::Denied),
     };
-    let words = match result {
-        Ok(_) => "登录好了。可以关掉这个页面，回到 Dayweave。",
-        Err(_) => "没有登录成功，请回到 Dayweave 看原因。",
-    };
+    let words = language::pick(match result {
+        Ok(_) => ("登录好了。可以关掉这个页面，回到 Dayweave。", "You are signed in. You can close this page and go back to Dayweave."),
+        Err(_) => ("没有登录成功，请回到 Dayweave 看原因。", "The sign-in did not work. Dayweave says why."),
+    });
     ("200 OK", words, Some(result))
 }
 /// Takes as long for a near miss as for a far one.
@@ -434,7 +435,7 @@ fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |all, (a, b)| all | (a ^ b)) == 0
 }
 fn say(line: &mut TcpStream, status: &str, words: &str) {
-    let body = format!("<!doctype html><html lang=\"zh\"><meta charset=\"utf-8\"><title>Dayweave</title><h2>{words}</h2></html>");
+    let body = format!("<!doctype html><html lang=\"{}\"><meta charset=\"utf-8\"><title>Dayweave</title><h2>{words}</h2></html>", language::pick(("zh", "en")));
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\n\
          Content-Security-Policy: default-src 'none'\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n",

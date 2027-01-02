@@ -33,6 +33,8 @@ export function pretend({ now, storage, sources, screen, dark }) {
   }
   // ---- what the user made before ----
   localStorage.clear()
+  // The mocks are in Chinese, whatever this computer speaks.
+  localStorage.setItem('dayweave.language.v1', '"zh"')
   for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, JSON.stringify(value))
   const checks = (window.checks = { refuse: false, stand: null, status: null, place: null, plays: [] })
   checks.looked = () => looks.forEach(listener => listener(new Event('change')))
@@ -74,7 +76,12 @@ export function pretend({ now, storage, sources, screen, dark }) {
   }
   checks.press = press => say('press', { press, icon: around.icon })
   checks.around = change => say('around', { ...Object.assign(around, change) })
-  const { startup = { on: false, blocked: false }, updates } = sources
+  const {
+    startup = { on: false, blocked: false },
+    updates = { auto: true, now: 'newest' },
+    shortcuts = { taken: [] }
+  } = sources
+  const shortcut = (press, keys) => ({ keys, taken: shortcuts.taken.includes(press) })
   checks.startup = startup
   const asked = {
     start: () => around,
@@ -85,7 +92,13 @@ export function pretend({ now, storage, sources, screen, dark }) {
       if (on !== null) startup.on = on
       return { on: startup.on, blocked: startup.blocked }
     },
-    updates: () => updates ?? null,
+    updates: () => updates,
+    shortcuts: change => ({
+      // As Rust answers when the other one has these keys.
+      ...(change?.toggle === 'Ctrl+Alt+D' && { refused: 'same' }),
+      toggle: shortcut('toggle', 'Ctrl+Alt+F'),
+      'toggle-week': shortcut('toggle-week', 'Ctrl+Alt+D')
+    }),
     'windows-page': page => ((checks.windowsPage = page), null),
     'show-icon': () => ((checks.outside = (checks.outside ?? 0) + 1), null),
     text: value => ((checks.place = value.place), null),

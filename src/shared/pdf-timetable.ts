@@ -91,7 +91,7 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
   for (let pageIndex = headerPage; pageIndex < pages.length; pageIndex++) {
     const page = pages[pageIndex]
     if (Math.abs(page.width / page.height - reference.width / reference.height) > 0.05) {
-      result.warnings.push('第 ' + (pageIndex + 1) + ' 页的版式发生变化，未自动处理，请核对原文。')
+      result.warnings.push(`第 ${pageIndex + 1} 页的版式发生变化，未自动处理，请核对原文。`)
       continue
     }
     const scale = page.width / reference.width
@@ -146,7 +146,7 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
         if (old && (old.startTime !== startTime || old.endTime !== endTime)) {
           periodMap.delete(pending.number)
           conflictingPeriods.add(pending.number)
-          result.warnings.push('第 ' + pending.number + ' 节有不同的作息时间，请手动核对。')
+          result.warnings.push(`第 ${pending.number} 节有不同的作息时间，请手动核对。`)
         } else if (!conflictingPeriods.has(pending.number)) periodMap.set(pending.number, { startTime, endTime })
       }
       pending = undefined
@@ -169,7 +169,7 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
         lines[i - 1].page !== lines[i].page ||
         lines[i].y - lines[i - 1].y > 3 * lines[i].height
       ) {
-        result.warnings.push('第 ' + (lines[i].page + 1) + ' 页有课程节次但名称位置不明确，未自动填写，请核对。')
+        result.warnings.push(`第 ${lines[i].page + 1} 页有课程节次但名称位置不明确，未自动填写，请核对。`)
         continue
       }
       candidates.push({
@@ -189,7 +189,7 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
       try {
         teachingWeeks(candidate.weeks)
       } catch {
-        result.warnings.push(candidate.title + '的周次需要手动核对。')
+        result.warnings.push(`${candidate.title}的周次需要手动核对。`)
       }
       const startTime = periodMap.get(candidate.from)?.startTime || '',
         endTime = periodMap.get(candidate.to)?.endTime || ''
@@ -207,14 +207,7 @@ export function recognizePdfTimetable(pages: PdfTextPage[]): TimetableRecognitio
       })
       if (candidate.to - candidate.from >= 5)
         result.warnings.push(
-          candidate.title +
-            '（星期' +
-            days[day] +
-            '，第' +
-            candidate.from +
-            '-' +
-            candidate.to +
-            '节）跨度较长，时间包含课间或午间间隔，请核对是否需要拆分。'
+          `${candidate.title}（星期${days[day]}，第${candidate.from}-${candidate.to}节）跨度较长，时间包含课间或午间间隔，请核对是否需要拆分。`
         )
     }
   }

@@ -1,5 +1,6 @@
 import { teachingWeeks, type TimetableCourse } from './calendar-files'
-import { clockOf, DAY_NAMES, dayKey, readClock, weekday } from './days'
+import { clockOf, DAY_NAMES, dayKey, dayName, readClock, weekday } from './days'
+import { language } from './language'
 
 // The table beside a PDF timetable: what is typed in it, what is still missing, and why
 // 看学期安排 cannot be pressed yet.
@@ -21,17 +22,20 @@ export const emptyRow = (id: string): CheckRow => ({
 export const rowOf = (course: TimetableCourse): CheckRow => ({
   id: course.id,
   title: course.title,
-  day: course.weekday >= 1 && course.weekday <= 7 ? '周' + DAY_NAMES[course.weekday - 1] : '',
-  weeks: course.weeks,
+  day: course.weekday >= 1 && course.weekday <= 7 ? dayName(course.weekday - 1) : '',
+  weeks: language() === 'en' ? course.weeks.replace(/单/g, ' odd').replace(/双/g, ' even') : course.weeks,
   start: course.startTime,
   end: course.endTime,
   place: course.location
 })
 
-/** 1 to 7 for 周一, 星期三, 日 or 天; else 0. */
+/** 1 to 7 for 周一, 星期三, 日, 天, Mon or Thursday; else 0. */
 export function readWeekday(text: string): number {
   const name = /^(?:周|星期)?([一二三四五六日天])$/.exec(text.trim())?.[1]
-  return name ? (name === '天' ? 7 : DAY_NAMES.indexOf(name as (typeof DAY_NAMES)[number]) + 1) : 0
+  if (name) return name === '天' ? 7 : DAY_NAMES.findIndex(day => day === name) + 1
+  const english = text.trim().toLowerCase(),
+    whole = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+  return english.length < 3 ? 0 : whole.findIndex(day => day.startsWith(english)) + 1
 }
 const weeksAreRight = (text: string) => {
   try {
@@ -74,7 +78,7 @@ export function whyNot(rows: readonly CheckRow[], first: string, untimed: number
   const filled = rows.filter(row => !isBlank(row))
   if (!filled.length && !untimed) return '先填一节课'
   const wrong = filled.flatMap(row => wrongFields(row).map(field => row[field].trim()))
-  if (wrong.length) return `还有 ${wrong.length} 处${wrong.some(Boolean) ? '要改' : '没填'}`
+  if (wrong.length) return wrong.some(Boolean) ? `还有 ${wrong.length} 处要改` : `还有 ${wrong.length} 处没填`
   if (!first.trim()) return '先填第 1 周的周一'
   return firstMondayIsWrong(first) ? '第 1 周的周一，写成 2026-09-07 这样' : ''
 }

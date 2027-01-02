@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent, type Re
 import {
   dateLabel,
   DAY_NAMES,
+  narrowDay,
+  monthName,
+  monthYear,
   daysBetween,
   monthDays,
   monthOf,
@@ -9,12 +12,15 @@ import {
   shiftMonth,
   YEARS
 } from '../../../shared/days'
+import { language, say } from '../../../shared/language'
 import type { EventDraft } from '../../../shared/screen'
 import { Ctl, Fold, G } from './glyphs'
 import { calm } from './windows'
 
 type Open = NonNullable<EventDraft['month']>
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
+const yearWords = (year: number) => (language() === 'en' ? String(year) : `${year} 年`),
+  monthWords = (month: number) => monthName(month).filter(Boolean).join(' ')
 /** One row of the columns for year and month. */
 const ROW = 30
 /** So much turning of the wheel is one step, and a pause of this length begins a new one. */
@@ -51,11 +57,14 @@ function Wheel({
   name,
   all,
   value,
+  words,
   onTurn
 }: {
   name: string
   all: readonly number[]
   value: number
+  /** One of them as it is written. */
+  words: (value: number) => string
   onTurn: (value: number) => void
 }) {
   const ref = useRef<HTMLDivElement>(null),
@@ -81,7 +90,7 @@ function Wheel({
       aria-valuenow={value}
       aria-valuemin={all[0]}
       aria-valuemax={all.at(-1)}
-      aria-valuetext={`${value} ${name}`}
+      aria-valuetext={words(value)}
       onKeyDown={event => {
         const way = { ArrowUp: -1, ArrowDown: 1 }[event.key]
         if (!way) return
@@ -112,7 +121,7 @@ function Wheel({
     >
       {all.map(one => (
         <span key={one} className={one === value ? 'on' : undefined}>
-          {one} {name}
+          {words(one)}
         </span>
       ))}
     </div>
@@ -145,8 +154,8 @@ function Days({ draft, open, today, onOpen, onPick }: MonthProps) {
   return (
     <>
       <div className="mdays" ref={ref}>
-        {DAY_NAMES.map(name => (
-          <small key={name}>{name}</small>
+        {DAY_NAMES.map((name, day) => (
+          <small key={name}>{narrowDay(day)}</small>
         ))}
         {days.map(day => (
           <button
@@ -175,7 +184,7 @@ function Days({ draft, open, today, onOpen, onPick }: MonthProps) {
       </div>
       {allDay && (
         <p className="more7">
-          {first === last ? '再点一天，就连成几天' : `共 ${daysBetween(first, last) + 1} 天。再点一次，重新选`}
+          {first === last ? say`再点一天，就连成几天` : say`共 ${daysBetween(first, last) + 1} 天。再点一次，重新选`}
         </p>
       )}
     </>
@@ -192,7 +201,7 @@ interface MonthProps {
 /** A month to pick a day from. It is a part of the form, so the tick is never covered. */
 export function Month(props: MonthProps) {
   const { open, onOpen } = props,
-    title = `${open.year} 年 ${open.month} 月`,
+    title = monthYear(open.year, open.month),
     wheels = open.view === 'months'
   return (
     <div className="month" role="group" aria-label={title}>
@@ -200,7 +209,7 @@ export function Month(props: MonthProps) {
         {wheels ? (
           <i />
         ) : (
-          <Ctl name="上个月" onClick={() => onOpen({ ...open, ...shiftMonth(open, -1) })}>
+          <Ctl name={say`上个月`} onClick={() => onOpen({ ...open, ...shiftMonth(open, -1) })}>
             {G.l}
           </Ctl>
         )}
@@ -208,7 +217,7 @@ export function Month(props: MonthProps) {
           type="button"
           className="mname"
           aria-expanded={wheels}
-          aria-label={`${title}，${wheels ? '回到日期' : '换年月'}`}
+          aria-label={wheels ? say`${title}，回到日期` : say`${title}，换年月`}
           onClick={() => onOpen({ ...open, view: wheels ? 'days' : 'months' })}
         >
           <span>{title}</span>
@@ -217,15 +226,27 @@ export function Month(props: MonthProps) {
         {wheels ? (
           <i />
         ) : (
-          <Ctl name="下个月" onClick={() => onOpen({ ...open, ...shiftMonth(open, 1) })}>
+          <Ctl name={say`下个月`} onClick={() => onOpen({ ...open, ...shiftMonth(open, 1) })}>
             {G.r}
           </Ctl>
         )}
       </div>
       {wheels ? (
         <div className="wheels">
-          <Wheel name="年" all={YEARS} value={open.year} onTurn={year => onOpen({ ...open, year })} />
-          <Wheel name="月" all={MONTHS} value={open.month} onTurn={month => onOpen({ ...open, month })} />
+          <Wheel
+            name={say`年`}
+            all={YEARS}
+            value={open.year}
+            words={yearWords}
+            onTurn={year => onOpen({ ...open, year })}
+          />
+          <Wheel
+            name={say`月`}
+            all={MONTHS}
+            value={open.month}
+            words={monthWords}
+            onTurn={month => onOpen({ ...open, month })}
+          />
         </div>
       ) : (
         <Days {...props} />

@@ -1,5 +1,5 @@
 // ---- #try: the design working, with made-up data. Not app code. ----
-const L = { mac: false, now: 642, words: false, open: false, wk: null, view: 'main', done: new Set(), jobs: TODO.map(t => [...t]), fin: [], ext: {}, pick: '', row: '', setp: false, bad: false, sel: '', edit: null, menu: null, a: 480, look: 'auto', src: false, tab: 'cal', clear: 50, tone: 50, boot: false, auto: true, news: 'ok', ver: '0.3.0', con: {}, srcs: [{ src: 'school', g: 'cal', name: '学校课表', t: '3 分钟前', key: 'school' }, { src: 'school', g: 'web', name: 'Google 日历', t: '3 分钟前', key: 'google', cals: GCAL.map(c => [...c]) }, { src: 'school', g: 'file', name: '考试安排.ics', t: '文件' }, { src: 'todo', g: 'check', name: 'Microsoft To Do', t: '1 分钟前', key: 'todo', cals: MLIST.map(c => [...c]) }], left: false, px: null, py: null }
+const L = { mac: false, now: 642, words: false, open: false, wk: null, view: 'main', done: new Set(), jobs: TODO.map(t => [...t]), fin: [], ext: {}, pick: '', row: '', setp: false, bad: false, rec: '', sel: '', edit: null, menu: null, a: 480, look: 'auto', src: false, tab: 'cal', clear: 50, tone: 50, boot: false, auto: true, news: 'ok', ver: '0.3.0', con: {}, srcs: [{ src: 'school', g: 'cal', name: '学校课表', t: '3 分钟前', key: 'school' }, { src: 'school', g: 'web', name: 'Google 日历', t: '3 分钟前', key: 'google', cals: GCAL.map(c => [...c]) }, { src: 'school', g: 'file', name: '考试安排.ics', t: '文件' }, { src: 'todo', g: 'check', name: 'Microsoft To Do', t: '1 分钟前', key: 'todo', cals: MLIST.map(c => [...c]) }], left: false, px: null, py: null }
 let uid = 0
 const copy = w => w.map(d => d.map(e => ({ ...e, id: 'e' + ++uid })))
 const PAST = { data: copy(NEXT), all: [], dates: [14, 15, 16, 17, 18, 19, 20], month: '12 <small>月</small>', no: 51, today: 7 }, WKS = { '-1': PAST, 0: { data: copy(WEEK), all: [...ALLDAY[1]] }, 1: { ...other, data: copy(NEXT), all: [...ALLDAY[0]] } }
@@ -73,6 +73,7 @@ function pressSet(b) {
   if (d.sw) { L[d.sw] = !L[d.sw]; return live() }
   // Back on the system's own look it follows the system again.
   if (d.to) { const sys = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; L.look = d.to === sys ? 'auto' : d.to; mode(d.to); set('wall', d.to === 'dark' ? 'dark' : 'bright'); return live() }
+  if (d.keys) { L.rec = L.rec === d.keys ? '' : d.keys; return live() }
   if ('undo' in d) { L.clear = L.tone = 50; return live() }
   if ('system' in d) { delete root.dataset.solid; return live() }
   if ('news' in d) { const get = L.news === 'new'; L.news = get ? 'get' : 'ask'; live(); return void setTimeout(() => { if (get) { Object.assign(L, { news: 'ok', ver: '0.4.0' }); if (L.open) shut() } else { L.news = L.ver === '0.4.0' ? 'ok' : 'new'; if (L.src) live() } }, get ? 1600 : 900) }

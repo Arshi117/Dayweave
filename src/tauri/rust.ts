@@ -1,6 +1,8 @@
 import type { Point, Rect } from '../shared/panel-place'
 import { IpcInvoke } from '../shared/ipc'
 import { ShellAsk, ShellEvent } from '../shared/shell-ipc'
+import type { Language } from '../shared/language'
+import type { ShortcutChange, Shortcuts } from '../shared/shortcut'
 import type { Look as Drawn, Curve } from '../shared/stage'
 import type { TaskbarPart } from '../shared/taskbar-text'
 import type { Look, Press, Startup, UpdatePress, Updates, WindowsPage } from '../shared/view'
@@ -57,6 +59,9 @@ interface Asks {
   windowsPage: { value: WindowsPage; answer: null }
   /** `null` only asks. */
   startup: { value: boolean | null; answer: Startup }
+  language: { value: Language; answer: null }
+  /** `null` only asks. */
+  shortcuts: { value: ShortcutChange | null; answer: Shortcuts }
   /** `null` only asks. Nothing comes back from a copy that cannot update itself. */
   updates: { value: UpdatePress | null; answer: Updates | null }
   /** `panel-window.v1.json`, as src/shared/panel-place.ts writes and reads it. */

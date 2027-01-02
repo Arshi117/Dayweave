@@ -2,6 +2,8 @@ import type { CalendarFilePreview } from './calendar-files'
 import type { CalendarRange, SubscriptionSnapshot } from './focus'
 import type { GoogleCalendarState } from './google-calendar'
 import type { CalendarLinkResult, CalendarLinksState } from './import-links'
+import type { Language } from './language'
+import type { ShortcutChange, Shortcuts } from './shortcut'
 import type { MicrosoftTodoState } from './imports'
 import type { Press, Status, Startup, Surroundings, UpdatePress, Updates, View, WindowsPage } from './view'
 
@@ -25,6 +27,10 @@ export interface FocusControls {
   openWindowsPage: (page: WindowsPage) => void
   /** 开机时启动: how it stands, after switching it where `on` is given. */
   startup: (on?: boolean) => Promise<Startup>
+  /** For the words that are not the page's: under the icon, in the file window. */
+  setLanguage: (language: Language) => void
+  /** The two shortcuts, after a change where one is given. */
+  shortcuts: (change?: ShortcutChange) => Promise<Shortcuts>
   /** How it stands with new versions, after a press where one is given. `null`: this copy cannot update itself. */
   updates: (press?: UpdatePress) => Promise<Updates | null>
   onUpdates: Listen<Updates>

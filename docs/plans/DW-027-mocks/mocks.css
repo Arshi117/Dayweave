@@ -58,7 +58,7 @@ html[data-mode=dark] .states figcaption { color: #dfe5ea; }
 .whead .txt:hover { background: var(--h); color: var(--t); }
 .whead .end { margin-left: auto; display: flex; gap: 2px; }
 .late { color: var(--w) !important; }
-.cl { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.cl { display: -webkit-box; -webkit-box-orient: vertical; margin-bottom: -2px; padding-bottom: 2px; overflow: hidden; overflow-wrap: anywhere; }
 .lab { font-size: 12px; color: var(--m); }
 
 /* Glass */
@@ -213,6 +213,8 @@ figcaption { display: inline-block; padding: 1px 8px; border-radius: 6px; backgr
 /* 设置: three pages on one another; a row has its name on the left and its control on the right. */
 .d4 .pages { display: grid; } .d4 .pages > * { grid-area: 1 / 1; min-width: 0; } .d4 .pages > [data-off] { visibility: hidden; }
 .d4 .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--face); } .d4 .seg button { position: relative; min-width: 84px; height: 26px; padding: 0 12px; border-radius: 7px; text-align: center; } .d4 .seg :is([aria-pressed=true], [aria-selected=true]) { background: #fff; color: #131823; box-shadow: 0 1px 3px #0003; } [data-mode=dark] .d4 .seg :is([aria-pressed=true], [aria-selected=true]) { background: #5b606c; color: #fff; } .d4 .seg [data-dot]::after { content: ''; position: absolute; top: 3px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--w); }
+.d4 .keys { min-width: 150px; height: 30px; padding: 0 12px; border-radius: 9px; background: var(--face); text-align: center; } .d4 .keys.on { background: #fff; box-shadow: 0 0 0 2px var(--t); color: #131823; } [data-mode=dark] .d4 .keys.on { background: #5b606c; color: #fff; }
+.d4 .srow + .err { margin: 0 18px 6px; }
 .d4 .srow { display: flex; align-items: center; gap: 14px; min-height: 46px; margin: 0 8px; padding: 0 10px; border-radius: 11px; } .d4 .srow:hover { background: var(--lit); } .d4 .srow > span:first-child { flex: 1; } .d4 .srow output { min-width: 40px; text-align: right; font-size: 12px; color: var(--m); } .d4 .srow .sw i { display: block; } .d4 .srow .news { color: var(--m); } .d4 .srow .news.late { color: var(--w); }
 .d4 .srow input { appearance: none; display: block; width: 168px; height: 28px; padding: 0; border-radius: 14px; background: none; box-shadow: none !important; } .d4 .srow input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--t), var(--t)) 0 / calc(9px + (100% - 18px) * var(--v, 0)) 100% no-repeat, color-mix(in srgb, var(--t) 28%, transparent); } .d4 .srow input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--t); } .d4 .srow input:disabled { opacity: .4; }
 .d4 .mid { position: relative; display: block; } .d4 .mid::after { content: ''; position: absolute; left: calc(50% - 1px); bottom: 0; width: 2px; height: 5px; border-radius: 1px; background: var(--m); } .d4 .gone > span:first-child { color: var(--m); } .d4 .gone output { visibility: hidden; } .d4 .gone .mid::after { opacity: .4; }

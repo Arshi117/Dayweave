@@ -13,7 +13,7 @@ Download the installer from the [newest release](https://github.com/Arshi117/Day
 - The icon is a small clock. Its ring fills as the current event goes by; a red dot means a source could not be read. Click it to open or close the panel; right-click it for 退出, the only entry.
 - **设置 › 外观 › 在任务栏显示文字** puts the event's name and time in the Windows taskbar, in free space clear of the icons. When there is no room, when the places of the icons cannot be read, or under a full-screen app, the text is hidden and the icon stays. Dayweave asks Windows only where the taskbar's parts are, never their names, which hold window titles.
 - Windows puts new icons behind **^**; at its first start Dayweave asks Windows to show its own in the taskbar. Where Windows does not take that, drag it out. A place you chose is never changed.
-- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week.
+- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week. Press one of them in **设置 › 通用** to record another: any key, alone or with others. If Windows or another program has it, the row says so and the old one stays.
 
 ## Panel
 
@@ -23,6 +23,7 @@ Download the installer from the [newest release](https://github.com/Arshi117/Day
 - Drag the panel anywhere; its place is kept. Arrow keys with Ctrl move it. Esc closes what was opened last.
 - **设置 › 外观 › 主题** is light or dark; choosing the one the system has follows the system again.
 - On Windows 11 the panel and the week are glass. Two sliders in **设置 › 外观**, 透明度 and 颜色浓淡, change how much shows through and how strong its colours are; texts stay readable at every position, and 恢复默认 goes back. With transparency off, with high contrast, or on older Windows they are solid and work the same.
+- **设置 › 通用 › 语言** is 中文 or English and changes the whole app at once; until you choose, it follows Windows. Names of your events, tasks and calendars stay as they are. This text uses the Chinese names.
 - **设置 › 通用 › 开机时启动** is off until you switch it on; only the icon comes then. If Windows has switched it off, the page says where to change that.
 
 - **设置 › 通用 › 自动更新** is on until you switch it off: Dayweave asks GitHub once a day at most, loads a newer version quietly and installs it when you choose 退出. If Windows is shut down instead, it is installed at the next start, before anything is shown. **检查更新** and **更新** do it at once; what you added stays. Only versions signed with the project's own key are taken. Versions up to 0.3.0 cannot do this, so the first one that can has to be installed by hand.

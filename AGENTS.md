@@ -25,8 +25,9 @@ list.
 
 ## Always apply
 
-- Interface text is Chinese; code, comments, docs and commit messages are
-  English.
+- Interface text is Chinese in the code, through `say` or `heard`
+  (`src/shared/language.ts`), with its English in `english.ts`. Code, comments,
+  docs and commit messages are English.
 - Every message between page and Rust is declared in `src/shared/ipc.ts` or
   `shell-ipc.ts` and goes through the two commands in `src-tauri/src/ipc.rs`,
   which check the sender. Rust checks every argument (type, length, range).

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { say } from '../../../shared/language'
 import type { NowText } from '../../../shared/now'
 
 /**
@@ -22,7 +23,7 @@ export function TaskbarText({
   onSize?: (width: number) => void
 }) {
   const { lines, more } = text,
-    said = lines.map(line => [line.title, line.time].filter(Boolean).join('，')).join('；')
+    said = lines.map(line => [line.title, line.time].filter(Boolean).join(say`，`)).join(say`；`)
   const ref = useRef<HTMLButtonElement>(null),
     words = JSON.stringify(text)
   useLayoutEffect(() => {
@@ -50,7 +51,7 @@ export function TaskbarText({
       type="button"
       className={'tbt' + (dark ? ' tdark' : '')}
       aria-expanded={open}
-      aria-label={said + (more ? `，还有 ${more} 项` : '')}
+      aria-label={said + (more ? say`，还有 ${more} 项` : '')}
       onClick={onPress}
       onContextMenu={event => {
         event.preventDefault()
@@ -63,7 +64,7 @@ export function TaskbarText({
             <b className="ell">{line.title}</b>
             <em>
               {line.time}
-              {index > 0 && more > 0 && `，还有 ${more} 项`}
+              {index > 0 && more > 0 && say`，还有 ${more} 项`}
             </em>
           </span>
         ))

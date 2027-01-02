@@ -3,7 +3,7 @@
 Snapshot for a new session; replace it, do not append. History lives in the
 dated records and `task-index.md`.
 
-Updated: 2027-01-01 (DW-046)
+Updated: 2027-01-02 (DW-049)
 
 - What is merged, what is not and what can be deleted: `npm run task-id -- status`. It is not written here.
 - "验收" closes a task, and tasks may run side by side (DW-036; rules in `AGENTS.md`).
@@ -49,6 +49,8 @@ Updated: 2027-01-01 (DW-046)
 - DW-046: **0.4.1 is public** since 2027-01-01, [the newest release](https://github.com/Arshi117/Dayweave/releases/tag/v0.4.1) on GitHub; 0.4.0
   stays a draft. An update from GitHub itself is first seen with the next version. Open: after a press on the taskbar the text was once covered
   for 535 ms (limit 500); the owner accepted it for 0.4.1. A new app icon was tried and dropped by the owner the same day. Accepted 2027-01-01.
+- DW-049: 语言 (中文 or English) and two shortcuts to record in 通用 (P-19, P-20), accepted 2027-01-02. In no release yet. Open: recording with
+  a real keyboard in the real app, and the checks that take the screen, were not run.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

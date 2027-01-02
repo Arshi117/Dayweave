@@ -1,3 +1,4 @@
+import { say } from './language'
 import type { SubscriptionSnapshot } from './focus'
 import type { GoogleCalendarState } from './google-calendar'
 import type { MicrosoftTodoState } from './imports'
@@ -43,7 +44,7 @@ export function connectionRows(states: ConnectionStates, names: SourceNames): Co
       id: 'google',
       kind: 'google',
       google: true,
-      name: names.google || 'Google 日历',
+      name: names.google || say`Google 日历`,
       error: google.error,
       lastSynced: google.lastSynced,
       refreshing: google.refreshing,
@@ -52,10 +53,11 @@ export function connectionRows(states: ConnectionStates, names: SourceNames): Co
     })
   if (feed.configured) {
     const backup = google.connected && GOOGLE_FEED.test(feed.sourceLabel)
+    const legacy = names.legacy || feed.calendarName || say`日历订阅`
     rows.push({
       id: 'legacy',
       kind: 'feed',
-      name: (names.legacy || feed.calendarName || '日历订阅') + (backup ? '（备用）' : ''),
+      name: backup ? say`${legacy}（备用）` : legacy,
       error: feed.error,
       lastSynced: feed.lastSynced,
       refreshing: feed.refreshing,
@@ -101,18 +103,24 @@ export interface Contents {
   events: number
   tasks: number
 }
-const counted = ({ events, tasks }: Contents) =>
-  [events ? events + ' 项日程' : '', tasks ? tasks + ' 条待办' : ''].filter(Boolean).join('和 ')
+function counted({ events, tasks }: Contents): string {
+  const [first, second] = [events ? say`${events} 项日程` : '', tasks ? say`${tasks} 条待办` : '']
+  return first && second ? say`${first}和 ${second}` : first || second
+}
 /** What goes with a source that is removed. */
 export const removalNote = (has: Contents): string =>
-  counted(has) ? `里面的 ${counted(has)}${has.tasks ? '也会消失' : '也会从周历上消失'}` : '里面的安排也会从周历上消失'
+  !counted(has)
+    ? say`里面的安排也会从周历上消失`
+    : has.tasks
+      ? say`里面的 ${counted(has)}也会消失`
+      : say`里面的 ${counted(has)}也会从周历上消失`
 /** The new file against what the source holds now. */
 export function exchangeNote(next: Contents, now: Contents): string {
   // The noun is not said twice.
   const same = next.events && now.events && !next.tasks && !now.tasks
   return (
-    (counted(next) ? '新文件有 ' + counted(next) : '新文件是空的') +
-    '，' +
-    (counted(now) ? '原来有 ' + (same ? now.events + ' 项' : counted(now)) : '原来是空的')
+    (counted(next) ? say`新文件有 ${counted(next)}` : say`新文件是空的`) +
+    say`，` +
+    (!counted(now) ? say`原来是空的` : same ? say`原来有 ${now.events} 项` : say`原来有 ${counted(now)}`)
   )
 }

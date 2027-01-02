@@ -8,7 +8,19 @@ import {
   type PointerEvent,
   type ReactNode
 } from 'react'
-import { clockOf, dayKey, DAY_NAMES, daysBetween, fullDay, minuteOf, shiftDay, weekday } from '../../../shared/days'
+import {
+  clockOf,
+  dayKey,
+  DAY_NAMES,
+  dayName,
+  daysBetween,
+  fullDay,
+  minuteOf,
+  shiftDay,
+  stretch,
+  weekday
+} from '../../../shared/days'
+import { say } from '../../../shared/language'
 import type { EventDraft, HourPage, Popup, WeekSheet } from '../../../shared/screen'
 import {
   allDayBars,
@@ -80,13 +92,7 @@ export interface WeekProps {
 }
 
 const rangeLabel = (item: AllDayItem) =>
-  item.first === item.last
-    ? fullDay(item.first)
-    : `${fullDay(item.first).slice(0, -3)} – ${
-        item.first.slice(0, 7) === item.last.slice(0, 7)
-          ? Number(item.last.slice(8)) + ' 日'
-          : fullDay(item.last).slice(0, -3)
-      }`
+  item.first === item.last ? fullDay(item.first) : stretch(item.first, item.last)
 
 /** Out of what was pressed, and back into it: `translate` and `clip-path` at that end, as in app.css. */
 const HIDDEN = {
@@ -246,7 +252,7 @@ export function Week(props: WeekProps) {
               <button
                 type="button"
                 className="peek"
-                aria-label={`${hint.item.title}，${hint.item.times}`}
+                aria-label={hint.item.title + say`，` + hint.item.times}
                 onClick={() => props.onPage(pageToShow(page, hint.item.start, hint.item.end) ?? page)}
               >
                 {way === 'up' ? '↑' : '↓'} {clockOf(hint.item.start)}
@@ -258,13 +264,14 @@ export function Week(props: WeekProps) {
     </>
   )
   const later = nextPage(page, 1),
-    earlier = nextPage(page, -1)
+    earlier = nextPage(page, -1),
+    [monthWord, monthUnit] = weekMonth(monday)
 
   return (
     <section
       ref={ref}
       className={'week' + (small ? ' small' : '')}
-      aria-label="周历"
+      aria-label={say`周历`}
       onClick={event => {
         // A press on nothing closes what is open over the week. Empty hours do it themselves.
         if (popup && !(event.target as Element).closest('.pop, button, .day')) props.onClosePopup()
@@ -272,22 +279,22 @@ export function Week(props: WeekProps) {
     >
       <div className="whead">
         <h4>
-          {weekMonth(monday)} <small>月</small>
+          {monthWord} {monthUnit && <small>{monthUnit}</small>}
         </h4>
-        <Ctl name="上一周" onClick={() => props.onTurnWeek(-1)}>
+        <Ctl name={say`上一周`} onClick={() => props.onTurnWeek(-1)}>
           {G.l}
         </Ctl>
-        <Ctl name="下一周" onClick={() => props.onTurnWeek(1)}>
+        <Ctl name={say`下一周`} onClick={() => props.onTurnWeek(1)}>
           {G.r}
         </Ctl>
         {(today < 0 || today > 6) && (
           <button type="button" className="pill" onClick={props.onToday}>
-            今天
+            {say`今天`}
           </button>
         )}
         <span className="end">
           <Ctl
-            name="新建日程"
+            name={say`新建日程`}
             onClick={() => (editing && editing.id === null ? props.onClosePopup() : props.onNewNow())}
           >
             {G.plus}
@@ -298,7 +305,7 @@ export function Week(props: WeekProps) {
         <i />
         {DAY_NAMES.map((name, day) => (
           <div className={'dh' + (day === today ? ' now' : '')} key={name}>
-            <small>周{name}</small>
+            <small>{dayName(day)}</small>
             <b>{dayNumber(monday, day)}</b>
           </div>
         ))}
@@ -306,7 +313,7 @@ export function Week(props: WeekProps) {
         {hasAllDay &&
           bars.map(({ from, to, items: here }) => {
             const own = here.filter(item => item.own).length,
-              name = here.length > 1 ? `${here.length} 项全天` : here[0]?.title
+              name = here.length > 1 ? say`${here.length} 项全天` : here[0]?.title
             const marked =
                 (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
                 here.some(item => item.id === editing?.id),
@@ -324,7 +331,7 @@ export function Week(props: WeekProps) {
                       drafted && here.length === 1 ? 'faint' : '',
                       here.some(item => item.id === props.lit) ? 'drop fresh' : ''
                     ].join(' ')}
-                    aria-label={here.length > 1 ? name : name + '，全天'}
+                    aria-label={here.length > 1 ? name : say`${name}，全天`}
                     onClick={() => {
                       if (drafted || marked) props.onClosePopup()
                       else if (here.length === 1 && own)
@@ -339,8 +346,8 @@ export function Week(props: WeekProps) {
                     type="button"
                     className="adnew"
                     tabIndex={-1}
-                    aria-label="新建全天日程"
-                    data-tip="新建全天日程"
+                    aria-label={say`新建全天日程`}
+                    data-tip={say`新建全天日程`}
                     onClick={() => props.onNew({ day: from }, true)}
                   />
                 )}
@@ -357,12 +364,12 @@ export function Week(props: WeekProps) {
               </span>
             ))}
           {earlier !== null && (
-            <Ctl name="更早" className="earlier" onClick={() => props.onPage(earlier)}>
+            <Ctl name={say`更早`} className="earlier" onClick={() => props.onPage(earlier)}>
               {G.up}
             </Ctl>
           )}
           {later !== null && (
-            <Ctl name="更晚" className="later" onClick={() => props.onPage(later)}>
+            <Ctl name={say`更晚`} className="later" onClick={() => props.onPage(later)}>
               {G.down}
             </Ctl>
           )}
@@ -426,9 +433,9 @@ export function Week(props: WeekProps) {
                     marked ? 'sel' : '',
                     item.id === props.lit ? 'drop fresh' : ''
                   ].join(' ')}
-                  aria-label={[item.title || '新日程', item.times, item.place, item.own ? '自己加的' : '']
+                  aria-label={[item.title || say`新日程`, item.times, item.place, item.own ? say`自己加的` : '']
                     .filter(Boolean)
-                    .join('，')}
+                    .join(say`，`)}
                   style={style}
                   onPointerDown={event =>
                     item.own &&
@@ -480,7 +487,7 @@ export function Week(props: WeekProps) {
           role="separator"
           tabIndex={0}
           aria-orientation={axis === 'x' ? 'vertical' : 'horizontal'}
-          aria-label={axis === 'x' ? '周历的宽度，方向键改' : '周历的高度，方向键改'}
+          aria-label={axis === 'x' ? say`周历的宽度，方向键改` : say`周历的高度，方向键改`}
           onKeyDown={event => {
             const way = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1 }[event.key]
             if (!way || event.ctrlKey || event.metaKey) return
@@ -542,7 +549,7 @@ export function Week(props: WeekProps) {
           top={place(weekday(popup.day), popup.minute).y + 20}
           className="menu"
           role="menu"
-          label="新建"
+          label={say`新建`}
         >
           <button
             type="button"
@@ -552,7 +559,7 @@ export function Week(props: WeekProps) {
             onClick={() => props.onNew({ day: weekday(popup.day), start: popup.minute })}
           >
             <Mark colour="">{G.plus}</Mark>
-            <b>在 {clockOf(popup.minute)} 新建</b>
+            <b>{say`在 ${clockOf(popup.minute)} 新建`}</b>
           </button>
         </Pop>
       )}
@@ -567,7 +574,7 @@ export function Week(props: WeekProps) {
           // Days and years are not equally high. High up, the form hardly moves from one to the other.
           most={editing.month ? size.height - WITH_MONTH : undefined}
           along={before !== null}
-          label={editing.id === null ? '新建日程' : '改日程'}
+          label={editing.id === null ? say`新建日程` : say`改日程`}
         >
           <EventForm
             draft={editing}
@@ -591,8 +598,8 @@ function Unsaved(props: { title: string; box: ReturnType<typeof blockBox>; small
       type="button"
       className={'ev own unsaved' + (box.height < 22 ? ' short' : tight ? ' half' : '')}
       style={{ ...box, left: 0, width: '100%' }}
-      aria-label={`${title}，没存上，点一下再试`}
-      data-tip="没存上，点一下再试"
+      aria-label={say`${title}，没存上，点一下再试`}
+      data-tip={say`没存上，点一下再试`}
       onClick={props.onRetry}
     >
       <b
@@ -628,18 +635,18 @@ function AllDayPop({
       width={many ? 220 : 190}
       className="brief allp"
       way="down"
-      label={many ? `${items.length} 项全天` : items[0].title}
+      label={many ? say`${items.length} 项全天` : items[0].title}
     >
       {items.map(item => (
         <Fragment key={item.id}>
           <div className="onel">
             <p>{many ? item.title : <b>{rangeLabel(item)}</b>}</p>
             {item.own && (
-              <Ctl name={'改 ' + item.title} tip="改" onClick={() => onEdit(item, { day, minute: sheet.page })}>
+              <Ctl name={say`改 ${item.title}`} tip={say`改`} onClick={() => onEdit(item, { day, minute: sheet.page })}>
                 {G.pen}
               </Ctl>
             )}
-            <Ctl name={`给 ${item.title} 排时间`} tip="排时间" onClick={() => onSchedule(item.title, day)}>
+            <Ctl name={say`给 ${item.title} 排时间`} tip={say`排时间`} onClick={() => onSchedule(item.title, day)}>
               {G.sched}
             </Ctl>
           </div>

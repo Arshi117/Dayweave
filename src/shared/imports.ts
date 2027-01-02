@@ -1,3 +1,4 @@
+import { say } from './language'
 import type { CalendarRange, FocusEvent, SubscriptionSnapshot } from './focus'
 import type { GoogleCalendarState } from './google-calendar'
 import type { CalendarLinkSource } from './import-links'
@@ -67,7 +68,7 @@ export function combinedImports(
     sources.push({
       id: 'google',
       label:
-        (names.google || 'Google 日历') +
+        (names.google || say`Google 日历`) +
         (google.calendars.some(calendar => calendar.selected)
           ? ' · ' +
             google.calendars
@@ -89,7 +90,7 @@ export function combinedImports(
   if (legacy.configured && !(google.connected && /(^|\.)google\.com$/i.test(legacy.sourceLabel)))
     sources.push({
       id: 'legacy',
-      label: names.legacy || legacy.calendarName || '日历订阅',
+      label: names.legacy || legacy.calendarName || say`日历订阅`,
       snapshot: legacy,
       provider: 'ical'
     })

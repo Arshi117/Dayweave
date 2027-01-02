@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { say } from '../../../shared/language'
 import { G, Mark } from './glyphs'
 
+export const MAX_SOURCES = 10
 export interface Dropped {
   files: File[]
 }
@@ -61,7 +63,7 @@ export function Drop({
   return createPortal(
     <div className={'over6' + (full ? ' full' : '')} role="status">
       <Mark colour="">{full ? G.x : G.file}</Mark>
-      <b>{full ? '最多 10 个，先移除不用的' : '松手，先看一眼再导入'}</b>
+      <b>{full ? say`最多 ${MAX_SOURCES} 个，先移除不用的` : say`松手，先看一眼再导入`}</b>
     </div>,
     over
   )

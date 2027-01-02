@@ -14,7 +14,6 @@ export function useTextWindow(): HTMLElement | null {
     if (!opened || opened.closed) opened = window.open('about:blank', 'text') ?? undefined
     if (!opened) return
     const { document: page } = opened
-    page.documentElement.lang = 'zh-CN'
     page.title = 'Dayweave'
     // The same style sheet. The development server keeps styles in <style> elements and changes them.
     const dress = () => {
