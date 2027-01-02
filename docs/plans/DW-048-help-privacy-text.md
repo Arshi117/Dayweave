@@ -2,6 +2,9 @@
 
 Settled by the owner on 2027-01-02, in Chinese and English (「可以」 to 「帮助和隐私的中英两版可以定稿吗？」). A change needs the owner again.
 
+Changed the same day, because the app gets English with DW-049 (「软件中英文都有，DW-049正在改」): "The app is in Chinese only" went, and the
+English text names the page as the app does in English.
+
 The owner on draft 1 (606052f), 2027-01-01: 「Windows 10 没试过」 and 「Google 登录：还在测试，只对名单里的账号开放」 go; 「好多都是废话」.
 
 ## 帮助
@@ -38,14 +41,14 @@ The owner on draft 1 (606052f), 2027-01-01: 「Windows 10 没试过」 and 「Go
 
 ### Install
 
-- You need 64-bit Windows 11. The app is in Chinese only.
+- You need 64-bit Windows 11.
 - If Windows warns of an unknown publisher, choose "More info", then "Run anyway".
 - The icon sits next to the clock. If you don't see it, click ^ and drag it out.
 
-### Connect (设置 › 日历, Settings › Calendar)
+### Connect (Settings › Calendars)
 
 - Timetable PDF: import it, check it, and enter the Monday of week one.
-- TickTick (滴答清单): paste the calendar subscription link.
+- TickTick: paste the calendar subscription link.
 - Google Calendar: paste the "Secret address in iCal format".
 - Microsoft To Do: sign in.
 - Other calendars: paste an iCal link or import an .ics file.
