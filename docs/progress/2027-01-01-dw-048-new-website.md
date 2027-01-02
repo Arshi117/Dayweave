@@ -88,7 +88,8 @@ computer from DW-049's folder (70d0adb), which was only read; it is not committe
 ## Left before it can be published
 
 1. DW-049 merged, `trial.tsx` given `setLanguage` and `shortcuts`, and a release that holds it (P-24), named in `RELEASE`.
-2. The owner's trial at the local address and their word to publish.
+2. The owner's word to publish, asked for right before. They tried the site at the local address on 2027-01-02: 「可以」. That is neither this word
+   nor 验收.
 
 ## Old versions
 
