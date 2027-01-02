@@ -43,7 +43,7 @@ import {
 } from '../../../shared/week'
 import { followPointer } from './drag'
 import { EventForm } from './EventForm'
-import { Ctl, G, Go, Mark } from './glyphs'
+import { Ctl, G, Mark } from './glyphs'
 import { calm, useSize } from './windows'
 
 /** Lower than this, the form and an open month do not fit under one another. */
@@ -62,9 +62,11 @@ export interface WeekProps {
   allDay: AllDayItem[]
   now: number
   ghost: Ghost | null
-  /** The block that is being moved, by key, and the one whose end is being pulled. */
+  /** The block that is being moved, by key, or the all-day event, by id, and the one whose end is being pulled. */
   faint: string
   pulled: string
+  /** The all-day event that is being moved, by id: the bar it would be in. */
+  carried: string
   /** The form as it was before its item was dragged: the item stays there while the form goes along. */
   before: EventDraft | null
   /** Just saved: an id whose block or bar lights up. */
@@ -85,6 +87,8 @@ export interface WeekProps {
   onSave: () => void
   onDelete: () => void
   onDragItem: (event: PointerEvent<HTMLElement>, item: WeekItem, edge: boolean) => void
+  /** `day`: where it is held. */
+  onDragAllDay: (event: PointerEvent<HTMLElement>, item: AllDayItem, day: string) => void
   onDraw: (event: PointerEvent<HTMLElement>, day: number) => void
   /** The side of the panel the week stands on; its other edges change its size. */
   side: 'left' | 'right'
@@ -319,7 +323,8 @@ export function Week(props: WeekProps) {
             const marked =
                 (popup?.kind === 'all-day' && popup.day === shiftDay(monday, from)) ||
                 here.some(item => item.id === editing?.id),
-              drafted = here.some(item => item.id === DRAFT)
+              drafted = here.some(item => item.id === DRAFT),
+              alone = here.length === 1 ? here[0] : undefined
             return (
               <div className="ad" key={from} style={{ gridColumn: 'span ' + (to - from + 1) }}>
                 {here.length ? (
@@ -330,14 +335,24 @@ export function Week(props: WeekProps) {
                       own === here.length ? 'own' : own ? 'mix' : 'school',
                       to < today ? 'past' : '',
                       marked ? 'sel' : '',
-                      drafted && here.length === 1 ? 'faint' : '',
-                      here.some(item => item.id === props.lit) ? 'drop fresh' : ''
+                      alone?.own ? 'moves' : '',
+                      alone && (drafted || alone.id === props.faint) ? 'faint' : '',
+                      here.some(item => item.id === props.carried)
+                        ? 'drop'
+                        : here.some(item => item.id === props.lit)
+                          ? 'drop fresh'
+                          : ''
                     ].join(' ')}
                     aria-label={here.length > 1 ? name : say`${name}，全天`}
+                    onPointerDown={event => {
+                      if (!alone?.own || event.button) return
+                      const { left, width } = event.currentTarget.getBoundingClientRect(),
+                        held = from + Math.floor(((event.clientX - left) / width) * (to - from + 1))
+                      props.onDragAllDay(event, alone, shiftDay(monday, Math.min(to, held)))
+                    }}
                     onClick={() => {
                       if (drafted || marked) props.onClosePopup()
-                      else if (here.length === 1 && own)
-                        props.onEdit(here[0], { day: shiftDay(monday, from), minute: page })
+                      else if (alone?.own) props.onEdit(alone, { day: shiftDay(monday, from), minute: page })
                       else props.onPopup({ kind: 'all-day', day: shiftDay(monday, from) })
                     }}
                   >
@@ -643,7 +658,8 @@ function AllDayPop({
   sheet,
   onPopup,
   onEdit,
-  onSchedule
+  onSchedule,
+  onDragAllDay
 }: {
   bars: ReturnType<typeof allDayBars>
   day: string
@@ -652,7 +668,7 @@ function AllDayPop({
   bar: { left: number; width: number }
   /** Of the week. */
   width: number
-} & Pick<WeekProps, 'sheet' | 'onPopup' | 'onEdit' | 'onSchedule'>) {
+} & Pick<WeekProps, 'sheet' | 'onPopup' | 'onEdit' | 'onSchedule' | 'onDragAllDay'>) {
   const column = daysBetween(sheet.monday, day),
     items = bars.find(bar => bar.from <= column && column <= bar.to)?.items ?? [],
     picked = items.find(item => item.id === shown)
@@ -693,19 +709,14 @@ function AllDayPop({
   const at = besideList(width, bar, 220, 250)
   return (
     <>
-      <Pop
-        left={at.list}
-        top={126}
-        width={220}
-        className={'titles ' + at.way}
-        way="down"
-        label={say`${items.length} 项全天`}
-      >
+      <Pop left={at.list} top={126} width={220} className="titles" way="down" label={say`${items.length} 项全天`}>
         {items.map(item => (
           <button
             key={item.id}
             type="button"
+            className={item.own ? 'moves' : undefined}
             aria-expanded={item === picked}
+            onPointerDown={event => item.own && !event.button && onDragAllDay(event, item, day)}
             onClick={event => {
               const button = event.currentTarget
               pressed.current = button
@@ -714,7 +725,6 @@ function AllDayPop({
             }}
           >
             <b>{item.title}</b>
-            <Go />
           </button>
         ))}
       </Pop>

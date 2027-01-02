@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { connectionRows } from '../../shared/connection-rows'
-import { clockOf, dayKey, dayStart, minuteOf, shiftDay } from '../../shared/days'
+import { clockOf, dayKey, daysBetween, dayStart, minuteOf, shiftDay } from '../../shared/days'
 import type { ImportedTask } from '../../shared/imports'
 import { isTuned, saturation } from '../../shared/glass'
 import { say, setLanguage } from '../../shared/language'
@@ -11,7 +11,9 @@ import {
   draftError,
   ownAllDay,
   ownIdOf,
+  overDays,
   readTyped,
+  withDays,
   withDraft,
   withoutEvent,
   withTimed
@@ -19,6 +21,7 @@ import {
 import { CLOSED, mayDelete, nextScreen, type EventDraft, type HourPage } from '../../shared/screen'
 import { viewOf, type Surroundings, type UpdatePress, type Updates } from '../../shared/view'
 import {
+  daysMoved,
   DRAFT,
   drawnFrom,
   importedAllDay,
@@ -137,7 +140,9 @@ export function App() {
     ghost: Ghost | null
     faint: string
     pulled: string
-    held?: { title: string; at: DragPoint }
+    held?: { title: string; at: DragPoint; own?: boolean }
+    /** An own all-day event over the days it would move to. */
+    days?: { id: string; first: string; last: string }
     /** The form that goes along, as it was. */
     before?: EventDraft
   }>()
@@ -553,6 +558,71 @@ export function App() {
       { item: item.key, pulls: slot => edge && slot.day === item.day && !short, form: open }
     )
   }
+  /** The day whose head or all-day row is under the pointer. */
+  function dayAbove(at: DragPoint): number | null {
+    if (!panelRoot) return null
+    const { x, y } = inside(at, panelRoot.ownerDocument.defaultView!)
+    for (const column of panelRoot.querySelectorAll<HTMLElement>('.day')) {
+      const box = column.getBoundingClientRect(),
+        top = column.parentElement!.getBoundingClientRect().top
+      if (x >= box.left - 3 && x < box.right + 3 && y >= top && y <= box.top - 10) return Number(column.dataset.day)
+    }
+    return null
+  }
+  /** An own all-day event, held at `from`. Over the days it goes to another one, over the hours it gets a time. */
+  function dragAllDay(event: PointerEvent<HTMLElement>, item: AllDayItem, from: string) {
+    const { monday } = week!,
+      // The item of the open form takes the form along, over the days only.
+      form = popup?.kind === 'form' && (item.id === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined,
+      id = form?.id ?? item.id,
+      title = form?.title || item.title || say`新日程`
+    let days: { first: string; last: string } | null = null,
+      slot: Slot | null = null
+    const undo = () => {
+      if (form && live.current.popup?.kind === 'form') act({ type: 'type', change: form })
+    }
+    followPointer(event, {
+      start: () => {
+        if (!form) act({ type: 'close-popup' })
+      },
+      move: at => {
+        const day = dayAbove(at),
+          place = day === null && !form ? under(at) : null
+        days = day === null ? null : daysMoved(item, daysBetween(from, shiftDay(monday, day)))
+        slot = place && taskSlot(place.day, place.minute)
+        if (form && day !== null && days) act({ type: 'type', change: overDays(form, days, shiftDay(monday, day)) })
+        else undo()
+        setDrag({
+          ghost: slot && { slot, colour: 'own' },
+          faint: days ? '' : item.id,
+          pulled: '',
+          held: { title, at, own: true },
+          days: days && !form ? { id, ...days } : undefined
+        })
+      },
+      end: () => {
+        setDrag(undefined)
+        if (form) {
+          // A new one is saved with the tick.
+          if (!days) undo()
+          else if (own.allDay.some(entry => entry.id === id))
+            act({
+              type: 'type',
+              change: saveOwn(withDays(own, id, days)) ? { was: days } : { ...form, error: '没存上，请再试一次' }
+            })
+          return toName()
+        }
+        if (days && days.first === item.first) return
+        const saved = days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title })
+        if (!saved) setTrouble('没存上，请再试一次')
+        else if (days) setLit(id)
+      },
+      cancel: () => {
+        setDrag(undefined)
+        undo()
+      }
+    })
+  }
   function draw(event: PointerEvent<HTMLElement>, day: number) {
     const column = event.currentTarget.getBoundingClientRect(),
       from = week!.page + ((event.clientY - column.top) / column.height) * PAGE_MINUTES
@@ -605,7 +675,7 @@ export function App() {
         className="held"
         style={{ top: y + 10, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
       >
-        <Mark colour="todo">{G.todo}</Mark>
+        {drag.held.own ? <Mark colour="own">{G.cal}</Mark> : <Mark colour="todo">{G.todo}</Mark>}
         <b>{drag.held.title}</b>
       </div>
     )
@@ -621,11 +691,15 @@ export function App() {
     <Week
       sheet={week}
       items={weekItems(events, week.monday, ownIdOf)}
-      allDay={[...ownAllDay(own.allDay), ...importedAllDay(active.events)]}
+      allDay={[
+        ...ownAllDay(drag?.days ? withDays(own, drag.days.id, drag.days).allDay : own.allDay),
+        ...importedAllDay(active.events)
+      ]}
       now={now}
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
       pulled={drag?.pulled ?? ''}
+      carried={drag?.days?.id ?? ''}
       before={drag?.before ?? null}
       lit={lit}
       unsaved={unsaved}
@@ -650,6 +724,7 @@ export function App() {
       onSave={save}
       onDelete={remove}
       onDragItem={dragItem}
+      onDragAllDay={dragAllDay}
       onDraw={draw}
       onSize={api.sizeWeek}
     />

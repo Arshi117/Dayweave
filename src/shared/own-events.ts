@@ -63,6 +63,17 @@ export const atSlot = (draft: EventDraft, day: string, slot: { start: number; en
   end: clockOf(slot.end),
   at: { day, minute: slot.start }
 })
+/** Where its all-day event was dragged to, and the form beside `day`. A month that is open shows the first day. */
+export const overDays = (
+  draft: EventDraft,
+  days: { first: string; last: string },
+  day: string
+): Partial<EventDraft> => ({
+  ...onDay(draft, days.first),
+  last: days.last,
+  month: draft.month && { ...monthOf(days.first), view: 'days' },
+  at: { ...draft.at, day }
+})
 /** A day pressed in the month. All day, a second one makes it a stretch, and a third starts again. */
 export function pickedDay(draft: EventDraft, day: string): Partial<EventDraft> {
   const { allDay, first, last } = draft
@@ -116,6 +127,10 @@ export function withDraft(own: OwnEvents, draft: EventDraft, newId: string): Own
     endTime: clockOf(readClock(draft.end) ?? 0)
   })
 }
+export const withDays = (own: OwnEvents, id: string, { first, last }: { first: string; last: string }): OwnEvents => ({
+  ...own,
+  allDay: own.allDay.map(entry => (entry.id === id ? { ...entry, first, last } : entry))
+})
 export function withTimed(
   own: OwnEvents,
   change: { id: string; title?: string; date: string; startTime: string; endTime: string }

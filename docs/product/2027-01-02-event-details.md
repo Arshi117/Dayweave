@@ -3,7 +3,7 @@ type: product
 status: proposed
 date: 2027-01-02
 task: DW-050
-scope: What the small window of an event in the week shows
+scope: What the small window of an event in the week shows, and dragging all-day events
 topics: [week, details]
 ---
 
@@ -21,11 +21,23 @@ Changes the row "details" of S-03 in [v2](2026-12-23-product-v2.md); everything 
 - Several all-day events on one day open a list of their titles (.22). A press on a title brings its details out beside the list, in the same
   window as that of a single event, 排时间 and 改 included; the same title again puts them away, another one replaces them. Nothing is open
   from the start.
-- The details come out on the right while the list still covers its bar, else on the left, as those of any event near the right edge do. The
-  arrows in the list show which. Esc puts the details away first, then the list; the bar closes both.
+- The details come out on the right while the list still covers its bar, else on the left, as those of any event near the right edge do.
+  The titles have no arrow (the owner: 「我觉得这个 SVG 很难看」). Esc puts the details away first, then the list; the bar closes both.
 - An own event opens its form, as before.
 - Why: the owner, 2027-01-02: 「它会弹出具体细节，但是没有标题，我是希望全部细节都要弹出来」. A block is often too narrow for its title, so
   the window was the only place left to read it.
 - Why beside the list: the owner, 2027-01-02: 「点击其中一个待办事项时，就像咱们日历里平常的待办事项一样，详细内容往右弹，再点击就收起」.
 - Not chosen: details that unfold inside the list (built and tried, 「我还是不喜欢这个设计」), all of them open under one another, and titles and
   details as two halves of one window.
+
+## S-03 Dragging an all-day event (.41, .42)
+
+- An own all-day event is dragged like a timed one, by its bar or by its title in the list. The list closes when the drag begins.
+- Over the head or the all-day row of a day it moves to that day and keeps its length. The row shows it there before it is let go.
+- Over the hours it gets a time there, an hour long, and is no longer all day, also when it lasted several days. In its form 全天 makes it
+  all day again.
+- While its form is open, the form goes along over the days; over the hours nothing changes.
+- Let go anywhere else, or Esc: it stays as it was.
+- Events from a calendar cannot be dragged, all-day or not.
+- Why: the owner, 2027-01-02: 「非全天元素，想拖都是可以拖到其他地方的，但是这个全天里面的却不能拖到其他地方」.
+- Left out: a timed event dragged up into the all-day row. Nobody asked for it; its form does that.

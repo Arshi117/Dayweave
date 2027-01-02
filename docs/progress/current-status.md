@@ -52,7 +52,7 @@ Updated: 2027-01-02 (DW-050)
 - DW-049: 语言 (中文 or English) and two shortcuts to record in 通用 (P-19, P-20), accepted 2027-01-02. In no release yet. Open: recording with
   a real keyboard in the real app, and the checks that take the screen, were not run.
 - DW-050: the window of an event in the week shows its title, time, place, calendar and notes; several all-day events
-  are a list with the details of one beside it. Waits for the owner's acceptance. In no release yet.
+  are a list with the details of one beside it. Own all-day events can be dragged. Waits for the owner's acceptance. In no release yet.
 - Open: a clearer glass than the mocks have was tried (`docs/architecture/prototype/2026-12-27-clearer-glass.md`,
   inconclusive); the owner has not chosen, so app and mocks keep their values. It would be a task of its own.
 - Gate: `npm run check` (docs, Prettier, ESLint, types, tests, build).

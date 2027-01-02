@@ -236,3 +236,14 @@ test('one that is saved stays where it is until the form has another day; then i
     ]
   )
 })
+
+test('an all-day event that is moved stays as long as it was, over the end of a month too', () => {
+  assert.deepEqual(week.daysMoved({ first: '2026-12-30', last: '2027-01-01' }, 3), {
+    first: '2027-01-02',
+    last: '2027-01-04'
+  })
+  assert.deepEqual(week.daysMoved({ first: '2026-12-30', last: '2026-12-30' }, -2), {
+    first: '2026-12-28',
+    last: '2026-12-28'
+  })
+})

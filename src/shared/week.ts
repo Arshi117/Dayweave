@@ -155,6 +155,12 @@ export function besideList(
   return { list: left, details: left - LIST_GAP - details, way: 'left' }
 }
 
+/** As many days later, or earlier. However long it is, it stays that long. */
+export const daysMoved = (item: { first: string; last: string }, by: number): { first: string; last: string } => ({
+  first: shiftDay(item.first, by),
+  last: shiftDay(item.last, by)
+})
+
 export interface AllDayBar {
   /** First and last column. */
   from: number

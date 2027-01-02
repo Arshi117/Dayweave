@@ -975,6 +975,11 @@ button.ev.own {
 .ad button.ev {
   cursor: pointer;
 }
+.ad button.moves,
+.titles button.moves {
+  cursor: grab;
+  touch-action: none;
+}
 .ev.new {
   z-index: 4;
   left: 0;
@@ -1191,10 +1196,9 @@ button.ev.own {
 .titles button {
   display: flex;
   align-items: center;
-  gap: 4px;
   width: 100%;
   min-height: 36px;
-  padding: 6px 4px 6px 10px;
+  padding: 6px 10px;
   border-radius: 11px;
   text-align: left;
 }
@@ -1215,9 +1219,6 @@ button.ev.own {
 }
 .titles [aria-expanded='true'] b {
   font-weight: 500;
-}
-.titles.left .go {
-  rotate: 180deg;
 }
 .fld {
   display: block;

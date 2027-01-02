@@ -27,6 +27,7 @@ OWN.add('晨跑').add('看球赛')
 // The new item stands in the week already, faint and with an edge, beside what is there.
 const planned = (i, a, b, title) => WEEK.map((d, k) => (k === i ? [...d, { ...E(a, b, title, ''), src: 'own' }].sort((x, y) => x.s - y.s) : d)), PLAN = '英语演讲稿第二版'
 const dated = (v, o = {}) => week({ data: planned(3, '15:00', '16:00', PLAN), faint: PLAN, ...o, extra: at => box(at, 3, 780, 244, 470, edit(PLAN, on6(12, 24, 24, v), '15:00', '16:00', 1), 'form', '给待办排时间') })
+const DINNER = AD('a7', '回家吃饭', 4, 4, 'own'), heldAt = (at, d, top) => `<div class="held" style="left:${at(d, 480).x + 46}px;top:${top}px">${mk('own', G.cal)}<b>回家吃饭</b></div>`
 const homeward = (n, open) => { const all = [...ALLDAY[1].slice(0, 3), { ...AD('new', '回家', 4, n, 'own') }]; return week({ all, extra: at => box(at, 4, 480, 244, 440, edit('回家', on6(12, 25, 21 + n, { open }), '', '', 1, '', false, { on: 1 }), 'form', '新建日程') }) }
 const NIGHT = WEEK.map((d, i) => (i === 3 ? [{ ...E('2:00', '3:00', '小组讨论', ''), title: '看球赛', lit: 1 }, ...d] : d))
 const busy = WEEK.map(d => d.map(e => (OWN.has(e.title) ? e : { ...e, title: '忙碌', place: '' })))
@@ -58,7 +59,9 @@ WEEKS.push(
   ['点开日期：一整个月。圈着的是今天，实心的是选中', () => dated({ open: true })],
   ['点“2026 年 12 月”：上下滑动选年和月', () => dated({ open: true, view: 'months' })],
   ['全天，只选一天：点一下就够，直接保存', () => homeward(4, true)],
-  ['窗口矮时点开日期：别的几行先让开，选好就回来', () => week({ W: 520, H: 336, small: 1, data: planned(3, '15:00', '16:00', PLAN), faint: PLAN, extra: at => { const p = at(3, 780); return `<div class="pop form low" role="dialog" aria-label="给待办排时间" style="left:${Math.max(8, p.x - 248)}px;top:62px;width:244px">${edit(PLAN, on6(12, 24, 24, { open: true }), '15:00', '16:00', 1)}</div>` } })]
+  ['窗口矮时点开日期：别的几行先让开，选好就回来', () => week({ W: 520, H: 336, small: 1, data: planned(3, '15:00', '16:00', PLAN), faint: PLAN, extra: at => { const p = at(3, 780); return `<div class="pop form low" role="dialog" aria-label="给待办排时间" style="left:${Math.max(8, p.x - 248)}px;top:62px;width:244px">${edit(PLAN, on6(12, 24, 24, { open: true }), '15:00', '16:00', 1)}</div>` } })],
+  ['拖自己加的全天日程：到哪天，那天就先显示放下后的样子', () => week({ all: [...ALLDAY[1], { ...DINNER, d: 1, n: 1, lit: 1 }], extra: at => heldAt(at, 1, 118) })],
+  ['拖到下面的格子里：就有了时间，默认 1 小时', () => week({ all: [...ALLDAY[1], DINNER], faint: '回家吃饭', extra: at => ghost(at, 1, 840, 470 / 14 - 2, 'own', '14:00 – 15:00', 'drop') + heldAt(at, 1, at(1, 840).y + 24) })]
 )
 const MANY = [...all5(), ...[['cal', '社团日历'], ['cal', '图书馆讲座'], ['web', 'Google 日历 2'], ['file', '校历.ics'], ['cal', '实习安排'], ['file', '校队训练.ics']].map(([g, n]) => item('school', g, n, g === 'file' ? '文件' : '8 分钟前'))]
 const page6 = o => conn(all5(), adding(), '', o)

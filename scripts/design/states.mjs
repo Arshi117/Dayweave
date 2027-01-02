@@ -618,6 +618,30 @@ export function states(mock) {
     await planned(openMonth)(app)
   })
 
+  // An own all-day event, dragged from Friday to Tuesday: in the row of the days, and over the hours.
+  const dinner = {
+    allDay: { 0: ALLDAY[1] },
+    storage: {
+      'dayweave.all-day.v1': [{ id: 'dinner', title: '回家吃饭', first: '2026-12-25', last: '2026-12-25' }]
+    }
+  }
+  const carried = { apart: ['.held'], pointer: true }
+  week(
+    'S-03.41',
+    dinner,
+    async app => {
+      const from = await app.where('.ad .ev | 回家吃饭')
+      await app.drag(from, { x: (await slot(app, 1, 840)).x, y: from.y }, false)
+    },
+    carried
+  )
+  week(
+    'S-03.42',
+    dinner,
+    async app => app.drag(await app.where('.ad .ev | 回家吃饭'), await slot(app, 1, 840), false),
+    carried
+  )
+
   // S-04 settings
   sources('S-04.01', { none: true }, undefined, { parts: ['.conn', PANEL] })
   sources('S-04.02', { ...full, todo: TODO }, undefined, { parts: ['.conn', PANEL] })
