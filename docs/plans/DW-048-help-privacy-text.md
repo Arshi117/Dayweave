@@ -1,6 +1,6 @@
-# DW-048: text of help and privacy, draft 2
+# DW-048: text of help and privacy
 
-Both pages are written anew and go into the site only after 定稿. Settled in Chinese first, then put into English. Not settled yet.
+Settled by the owner on 2027-01-02, in Chinese and English (「可以」 to 「帮助和隐私的中英两版可以定稿吗？」). A change needs the owner again.
 
 The owner on draft 1 (606052f), 2027-01-01: 「Windows 10 没试过」 and 「Google 登录：还在测试，只对名单里的账号开放」 go; 「好多都是废话」.
 
@@ -33,3 +33,33 @@ The owner on draft 1 (606052f), 2027-01-01: 「Windows 10 没试过」 and 「Go
 - 每天最多向 GitHub 查一次新版本，可以关掉。
 - 没有统计，没有广告。
 - 网站不用 Cookie。它放在 GitHub，GitHub 会记录 IP 地址。
+
+## Help
+
+### Install
+
+- You need 64-bit Windows 11. The app is in Chinese only.
+- If Windows warns of an unknown publisher, choose "More info", then "Run anyway".
+- The icon sits next to the clock. If you don't see it, click ^ and drag it out.
+
+### Connect (设置 › 日历, Settings › Calendar)
+
+- Timetable PDF: import it, check it, and enter the Monday of week one.
+- TickTick (滴答清单): paste the calendar subscription link.
+- Google Calendar: paste the "Secret address in iCal format".
+- Microsoft To Do: sign in.
+- Other calendars: paste an iCal link or import an .ics file.
+
+### Shortcuts
+
+- Ctrl+Alt+F: panel
+- Ctrl+Alt+D: week
+
+## Privacy
+
+- Your schedule stays on your computer. We have no server and can't see it.
+- Dayweave only reads your calendars. It never changes them.
+- Links, sign-in credentials and imported files are stored encrypted. Events and tasks are not.
+- It checks GitHub for a new version at most once a day. You can turn this off.
+- No statistics, no ads.
+- This website uses no cookies. It is hosted on GitHub, which logs IP addresses.
