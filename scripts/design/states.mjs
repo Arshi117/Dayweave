@@ -785,7 +785,7 @@ export function states(mock) {
   const down = (app, keyCode, key) =>
     app.do(
       (keyCode, key) =>
-        window.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, ctrlKey: true, altKey: keyCode === 18 })),
+        window.dispatchEvent(new KeyboardEvent('keydown', { key, keyCode, ctrlKey: true, altKey: true })),
       keyCode,
       key
     )
@@ -803,8 +803,8 @@ export function states(mock) {
     { ...general('newest'), shortcuts: { taken: ['toggle-week'] } },
     page('通用', async app => {
       await record(app)
-      await down(app, 67, 'c')
-      await app.do(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', keyCode: 17 })))
+      await down(app, 68, 'd')
+      await app.do(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'd', keyCode: 68 })))
     })
   )
   // The original on the left is another file than the mocks' drawing: only its frame counts.

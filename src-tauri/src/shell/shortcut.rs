@@ -1,41 +1,82 @@
 //! A shortcut as it is written, `Ctrl+Alt+F`, and as Windows takes it. The same rules are in
-//! src/shared/shortcut.ts, which says to the user why one is refused; here they only hold.
+//! src/shared/shortcut.ts.
 
 use serde::Serialize;
 use serde_json::{Map, Value};
-use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN};
 
 /// What each one does, by the name the page hears (`Press` in src/shared/view.ts).
 pub const PRESSES: [&str; 2] = ["toggle", "toggle-week"];
 const AS_MADE: [&str; 2] = ["Ctrl+Alt+F", "Ctrl+Alt+D"];
 pub const FILE: &str = "shortcuts.v1.json";
 
-const HELD: [(&str, HOT_KEY_MODIFIERS); 3] = [("Ctrl", MOD_CONTROL), ("Alt", MOD_ALT), ("Shift", MOD_SHIFT)];
-/// Besides letters, digits and F1 to F11. F12 belongs to debuggers, Delete with Ctrl and Alt to Windows.
-const NAMED: [(&str, u32); 20] = [
-    ("Space", 0x20),
-    ("PageUp", 0x21),
-    ("PageDown", 0x22),
-    ("End", 0x23),
-    ("Home", 0x24),
-    ("Left", 0x25),
-    ("Up", 0x26),
-    ("Right", 0x27),
-    ("Down", 0x28),
-    (";", 0xba),
-    ("=", 0xbb),
-    (",", 0xbc),
-    ("-", 0xbd),
-    (".", 0xbe),
-    ("/", 0xbf),
-    ("`", 0xc0),
-    ("[", 0xdb),
-    ("\\", 0xdc),
-    ("]", 0xdd),
-    ("'", 0xde),
+const HELD: [(&str, HOT_KEY_MODIFIERS); 4] =
+    [("Ctrl", MOD_CONTROL), ("Alt", MOD_ALT), ("Shift", MOD_SHIFT), ("Win", MOD_WIN)];
+/// Besides letters, digits and F1 to F24.
+const NAMED: [(&str, u32); 55] = [
+    ("Backspace", 8),
+    ("Tab", 9),
+    ("Clear", 12),
+    ("Enter", 13),
+    ("Pause", 19),
+    ("CapsLock", 20),
+    ("Esc", 27),
+    ("Space", 32),
+    ("PageUp", 33),
+    ("PageDown", 34),
+    ("End", 35),
+    ("Home", 36),
+    ("Left", 37),
+    ("Up", 38),
+    ("Right", 39),
+    ("Down", 40),
+    ("PrintScreen", 44),
+    ("Insert", 45),
+    ("Delete", 46),
+    ("Menu", 93),
+    ("Num0", 96),
+    ("Num1", 97),
+    ("Num2", 98),
+    ("Num3", 99),
+    ("Num4", 100),
+    ("Num5", 101),
+    ("Num6", 102),
+    ("Num7", 103),
+    ("Num8", 104),
+    ("Num9", 105),
+    ("Num*", 106),
+    ("NumPlus", 107),
+    ("Num-", 109),
+    ("Num.", 110),
+    ("Num/", 111),
+    ("NumLock", 144),
+    ("ScrollLock", 145),
+    ("Mute", 173),
+    ("VolumeDown", 174),
+    ("VolumeUp", 175),
+    ("NextTrack", 176),
+    ("PreviousTrack", 177),
+    ("StopMedia", 178),
+    ("PlayPause", 179),
+    (";", 186),
+    ("=", 187),
+    (",", 188),
+    ("-", 189),
+    (".", 190),
+    ("/", 191),
+    ("`", 192),
+    ("[", 219),
+    ("\\", 220),
+    ("]", 221),
+    ("'", 222),
 ];
-/// Taken in every program, by all of its users. A slip would take them away everywhere.
-const EVERYDAY: [&str; 8] = ["Ctrl+A", "Ctrl+C", "Ctrl+S", "Ctrl+V", "Ctrl+X", "Ctrl+Y", "Ctrl+Z", "Alt+F4"];
+/// The number of a key that has no name here.
+fn unnamed(key: &str) -> Option<u32> {
+    let code = key.strip_prefix("Key")?.parse().ok()?;
+    let held = matches!(code, 16..=18 | 91 | 92 | 160..=165);
+    let other = NAMED.iter().any(|(_, named)| *named == code) || matches!(code, 48..=57 | 65..=90 | 112..=135);
+    (key == format!("Key{code}") && matches!(code, 8..=228 | 230..=254) && !held && !other).then_some(code)
+}
 fn code(key: &str) -> Option<u32> {
     if let [letter @ (b'A'..=b'Z' | b'0'..=b'9')] = key.as_bytes() {
         return Some((*letter).into());
@@ -43,7 +84,7 @@ fn code(key: &str) -> Option<u32> {
     if let Some((_, code)) = NAMED.iter().find(|(name, _)| *name == key) {
         return Some(*code);
     }
-    (1..=11).find(|number| key == format!("F{number}")).map(|number| 0x6f + number)
+    (1..=24).find(|number| key == format!("F{number}")).map(|number| 0x6f + number).or_else(|| unnamed(key))
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -56,8 +97,8 @@ pub struct Shortcut {
     key: u32,
 }
 impl Shortcut {
-    /// Any of Ctrl, Alt and Shift, in this order, and a key. Without Ctrl and Alt it would go off in
-    /// the middle of typing; F1 to F11 type nothing and can stand alone.
+    /// Any key, alone or with Ctrl, Alt, Shift and Win in this order. Whether it can be had is for
+    /// Windows to say.
     pub fn read(text: &str) -> Option<Shortcut> {
         let mut parts = text.split('+').peekable();
         let mut held = HOT_KEY_MODIFIERS(0);
@@ -66,10 +107,8 @@ impl Shortcut {
                 held |= bit;
             }
         }
-        let name = parts.next()?;
-        let key = code(name)?;
-        let types = held.0 & (MOD_CONTROL | MOD_ALT).0 == 0 && !(name.len() > 1 && name.starts_with('F'));
-        (!types && parts.next().is_none() && !EVERYDAY.contains(&text)).then(|| Shortcut { text: text.into(), held, key })
+        let key = code(parts.next()?)?;
+        parts.next().is_none().then(|| Shortcut { text: text.into(), held, key })
     }
     pub fn held(&self) -> HOT_KEY_MODIFIERS {
         self.held
@@ -128,7 +167,7 @@ mod tests {
         assert_eq!(texts(None), AS_MADE);
         let own = json!({ "toggle": "Ctrl+Shift+Space", "toggle-week": "Ctrl+Alt+F" });
         assert_eq!(to_keep(&kept(Some(own.clone()))), own);
-        assert_eq!(texts(Some(json!({ "toggle": "F", "toggle-week": "Alt+Shift+1" }))), ["Ctrl+Alt+F", "Alt+Shift+1"]);
+        assert_eq!(texts(Some(json!({ "toggle": "f", "toggle-week": "Alt+Shift+1" }))), ["Ctrl+Alt+F", "Alt+Shift+1"]);
         for bad in [json!(null), json!([1]), json!({ "toggle": 1 }), json!({ "toggle": "Ctrl+Alt+D" })] {
             assert_eq!(texts(Some(bad.clone())), AS_MADE, "{bad}");
         }

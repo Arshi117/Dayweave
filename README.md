@@ -13,7 +13,7 @@ Download the installer from the [newest release](https://github.com/Arshi117/Day
 - The icon is a small clock. Its ring fills as the current event goes by; a red dot means a source could not be read. Click it to open or close the panel; right-click it for 退出, the only entry.
 - **设置 › 外观 › 在任务栏显示文字** puts the event's name and time in the Windows taskbar, in free space clear of the icons. When there is no room, when the places of the icons cannot be read, or under a full-screen app, the text is hidden and the icon stays. Dayweave asks Windows only where the taskbar's parts are, never their names, which hold window titles.
 - Windows puts new icons behind **^**; at its first start Dayweave asks Windows to show its own in the taskbar. Where Windows does not take that, drag it out. A place you chose is never changed.
-- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week. Press one of them in **设置 › 通用** to record another: Ctrl or Alt with one key, or one of F1 to F11 alone. If another program has it, the row says so and the old one stays.
+- `Ctrl+Alt+F` opens or closes the panel, `Ctrl+Alt+D` the week. Press one of them in **设置 › 通用** to record another: any key, alone or with others. If Windows or another program has it, the row says so and the old one stays.
 
 ## Panel
 

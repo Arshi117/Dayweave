@@ -264,14 +264,12 @@ const NEWS: Record<
 /** Each in its own language, so that whoever cannot read the other finds it. */
 const LANGUAGE_NAMES: Record<Language, string> = { zh: '中文', en: 'English' }
 
-const REFUSED: Record<NonNullable<Shortcuts['refused']> | 'bare' | 'everyday' | 'key', () => string> = {
-  taken: () => say`别的程序占着这个热键，换一个`,
+const REFUSED: Record<NonNullable<Shortcuts['refused']>, () => string> = {
+  taken: () => say`Windows 或别的程序占着它，换一个`,
   same: () => say`另一个热键已经用了它，换一个`,
-  unsaved: () => say`没存上，请再试一次`,
-  bare: () => say`加上 Ctrl 或 Alt，不然打字时会按到它`,
-  everyday: () => say`复制、粘贴这类常用的键不能占，换一个`,
-  key: () => say`这个键不能用，换一个`
+  unsaved: () => say`没存上，请再试一次`
 }
+const spaced = (keys: string) => keys.replace(/\+(?=.)/g, ' + ')
 /** The two shortcuts. A press on one records: the next keys are it. Esc or a press elsewhere leaves it as it was. */
 function ShortcutRows({
   shown,
@@ -292,24 +290,38 @@ function ShortcutRows({
   }, [shown])
   useEffect(() => {
     if (!recording) return
-    let taken = false
+    /** Asked for when the keys come up: one that is still down would set off what it just became. */
+    let keys = ''
     void tell({ paused: true })
     const stop = () => setRecording(null)
     const down = (event: globalThis.KeyboardEvent) => {
       // Whatever is pressed now is for this, and nothing else hears it.
       event.preventDefault()
       event.stopImmediatePropagation()
-      if (event.repeat) return
-      if (event.key === 'Escape') return stop()
+      if (event.repeat || keys) return
+      if (event.key === 'Escape' && !heldKeys(event).length) return stop()
       const read = recorded(event)
-      setHeld(heldKeys(event).join(' + '))
-      if ('wait' in read) return
-      if ('wrong' in read) return setWrong({ press: recording, why: read.wrong })
-      taken = true
-      setWrong(null)
-      stop()
-      const change = recording === 'toggle' ? { toggle: read.keys } : { 'toggle-week': read.keys }
-      shortcuts(change).then(
+      keys = 'keys' in read ? read.keys : ''
+      setHeld(keys ? spaced(keys) : heldKeys(event).join(' + '))
+    }
+    const up = (event: globalThis.KeyboardEvent) => {
+      // Of this key Windows tells only that it came up.
+      if (event.key === 'PrintScreen') down(event)
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (keys) stop()
+      else setHeld(heldKeys(event).join(' + '))
+    }
+    window.addEventListener('keydown', down, true)
+    window.addEventListener('keyup', up, true)
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', down, true)
+      window.removeEventListener('keyup', up, true)
+      window.removeEventListener('blur', stop)
+      setHeld('')
+      if (!keys) return void tell({ paused: false })
+      shortcuts(recording === 'toggle' ? { toggle: keys } : { 'toggle-week': keys }).then(
         next => {
           setNow(next)
           if (next.refused) setWrong({ press: recording, why: next.refused })
@@ -320,21 +332,6 @@ function ShortcutRows({
         }
       )
     }
-    const up = (event: globalThis.KeyboardEvent) => {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      setHeld(heldKeys(event).join(' + '))
-    }
-    window.addEventListener('keydown', down, true)
-    window.addEventListener('keyup', up, true)
-    window.addEventListener('blur', stop)
-    return () => {
-      window.removeEventListener('keydown', down, true)
-      window.removeEventListener('keyup', up, true)
-      window.removeEventListener('blur', stop)
-      setHeld('')
-      if (!taken) void tell({ paused: false })
-    }
   }, [recording])
   useEffect(() => {
     if (!shown) setRecording(null)
@@ -343,7 +340,7 @@ function ShortcutRows({
   const row = (press: ShortcutPress, name: string) => {
     const { keys, taken } = now[press],
       on = recording === press,
-      text = keys.replace(/\+(?=.)/g, ' + ')
+      text = spaced(keys)
     const why =
       wrong?.press === press ? REFUSED[wrong.why]() : taken && !on ? say`${text} 被别的程序占着，现在按了没用` : ''
     return (

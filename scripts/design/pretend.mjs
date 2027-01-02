@@ -93,7 +93,9 @@ export function pretend({ now, storage, sources, screen, dark }) {
       return { on: startup.on, blocked: startup.blocked }
     },
     updates: () => updates,
-    shortcuts: () => ({
+    shortcuts: change => ({
+      // As Rust answers when the other one has these keys.
+      ...(change?.toggle === 'Ctrl+Alt+D' && { refused: 'same' }),
       toggle: shortcut('toggle', 'Ctrl+Alt+F'),
       'toggle-week': shortcut('toggle-week', 'Ctrl+Alt+D')
     }),
