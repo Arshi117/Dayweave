@@ -14,5 +14,13 @@
     "strict": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["vite.plugins.ts", "vite.ui-preview.config.ts", "vite.tauri.config.ts", "src/**/*.ts", "src/**/*.tsx"]
+  "include": [
+    "vite.plugins.ts",
+    "vite.ui-preview.config.ts",
+    "vite.tauri.config.ts",
+    "marketing/**/*.ts",
+    "marketing/**/*.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
 }

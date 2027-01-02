@@ -53,4 +53,5 @@ says what git cannot (a task dropped, or merged by another one); otherwise it is
 | DW-044 | 2026-12-31 | Load at rest with the text in the taskbar | dw-044-load-at-rest | 2026-12-31-dw-044-load-at-rest.md | - |
 | DW-045 | 2027-01-01 | Release 0.4.1 | dw-045-release-0-4-1 | 2027-01-01-dw-045-release-0-4-1.md | - |
 | DW-046 | 2027-01-01 | Publish 0.4.1 | dw-046-publish-0-4-1 | 2027-01-01-dw-046-publish-0-4-1.md | - |
+| DW-048 | 2027-01-01 | New website | dw-048-new-website | 2027-01-01-dw-048-new-website.md | - |
 | DW-049 | 2027-01-01 | Language and shortcuts in the settings | dw-049-language-and-shortcuts | 2027-01-01-dw-049-language-and-shortcuts.md | - |
