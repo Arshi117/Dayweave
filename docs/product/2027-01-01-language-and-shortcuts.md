@@ -1,6 +1,6 @@
 ---
 type: product
-status: proposed
+status: approved
 date: 2027-01-01
 task: DW-049
 scope: A language setting, Chinese or English, and two shortcuts the user records, both in 通用
@@ -9,7 +9,7 @@ topics: [settings, language, shortcuts]
 
 # Language and shortcuts
 
-**Proposed.** Built in DW-049 so that the owner can try it; P-19 and P-20 wait for the owner's word by ID. The request, 2027-01-01:
+**Approved**: P-19 and P-20 (owner, 2027-01-02, "可以", replying to the question that named both). The request, 2027-01-01:
 「加个语言设置，中英文切换，加在通用那里，还有俩个热键设置，允许使用者自己录入热键」. Everything else in
 [v2](2026-12-23-product-v2.md) and its changes holds.
 
