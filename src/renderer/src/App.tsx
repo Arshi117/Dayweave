@@ -13,10 +13,8 @@ import {
   draftError,
   ownAllDay,
   ownIdOf,
-  notMoved,
   overDays,
   readTyped,
-  wasOnce,
   withAllDay,
   withDays,
   withDraft,
@@ -145,13 +143,13 @@ export function App() {
     ghost: Ghost | null
     faint: string
     pulled: string
-    held?: { title: string; at: DragPoint; colour?: 'own' | 'school' }
+    held?: { title: string; at: DragPoint; own?: boolean }
     /** The days an own event would take. `title`: it had a time before. */
     days?: { id: string; title?: string; first: string; last: string }
     /** The form that goes along, as it was. */
     before?: EventDraft
   }>()
-  const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string; from?: string } | null>(null)
+  const [unsaved, setUnsaved] = useState<{ slot: Slot; monday: string; title: string } | null>(null)
   const [dropped, setDropped] = useState<Dropped | null>(null)
   /** A timetable is being filled in. */
   const [filling, setFilling] = useState(false)
@@ -164,7 +162,6 @@ export function App() {
   const { active } = sources
   const events = [...planner.events, ...active.events],
     tasks = active.tasks ?? []
-  const imported = importedAllDay(active.events)
   const completedEvents = settled(planner.completedEvents, closing),
     completedTasks = settled(planner.completedTasks, closing)
   const plan = planAt({ ...planner, completedEvents, completedTasks, events, tasks, now })
@@ -438,7 +435,7 @@ export function App() {
     if (saveOwn(withoutEvent(own, popup.draft.id))) act({ type: 'close-popup' })
     else act({ type: 'type', change: { error: '没存上，请再试一次', askedAt: 0 } })
   }
-  function put(slot: Slot, monday: string, change: { id: string; title?: string; from?: string }) {
+  function put(slot: Slot, monday: string, change: { id: string; title?: string }) {
     const saved = saveOwn(
       withTimed(own, {
         ...change,
@@ -450,17 +447,8 @@ export function App() {
     if (saved) setLit(change.id)
     return saved
   }
-  /** An own event out of a to-do, or out of the all-day event `from` of a calendar. */
-  function putNew(slot: Slot, monday: string, made: { title: string; from?: string }) {
-    setUnsaved(put(slot, monday, { id: crypto.randomUUID(), ...made }) ? null : { slot, monday, ...made })
-  }
-  /** Own events that go back to the days they came from are again those of their calendar. */
-  function backTo(id: string, title: string, days: { first: string; last: string }): boolean | undefined {
-    const original = wasOnce(own, id, title, days, imported)
-    if (!original) return undefined
-    const saved = saveOwn(withoutEvent(own, id))
-    if (saved) setLit(original.id)
-    return saved
+  function putTask(slot: Slot, monday: string, title: string) {
+    setUnsaved(put(slot, monday, { id: crypto.randomUUID(), title }) ? null : { slot, monday, title })
   }
 
   // ---- dragging ----
@@ -484,7 +472,6 @@ export function App() {
     /** `pulls`: whether this place only changes the end of `item`, or moves it. */
     more: {
       title?: string
-      held?: 'own' | 'school'
       item?: string
       pulls?: (slot: Slot) => boolean
       tap?: () => void
@@ -495,7 +482,7 @@ export function App() {
   ) {
     let slot: Slot | null = null,
       above: string | null = null
-    const { title, held, item = '', pulls, tap, form: before, whole } = more
+    const { title, item = '', pulls, tap, form: before, whole } = more
     /** The form as it was, unless something closed it meanwhile. */
     const undo = () => {
       if (before && live.current.popup?.kind === 'form') act({ type: 'type', change: before })
@@ -520,7 +507,7 @@ export function App() {
           ghost: slot && { slot, colour, pulled },
           faint: pulled ? '' : item,
           pulled: pulled ? item : '',
-          held: title === undefined ? undefined : { title, at, colour: held },
+          held: title === undefined ? undefined : { title, at },
           before,
           days: days && whole && { id: CARRIED, title: whole.title, ...days }
         })
@@ -546,7 +533,7 @@ export function App() {
         event,
         'todo',
         ({ day, minute }) => taskSlot(day, minute),
-        (slot, monday) => putNew(slot, monday, { title: task.title }),
+        (slot, monday) => putTask(slot, monday, task.title),
         { title: task.title }
       )
   }
@@ -578,10 +565,8 @@ export function App() {
         days = { first: day, last: day }
       // A new one is saved with the tick.
       if (stored) {
-        const { title = '' } = stored as { title?: string },
-          back = open ? undefined : backTo(id, title, days)
-        if (back) return
-        const saved = back ?? saveOwn(withAllDay(own, { id, title: title.trim() || say`新日程`, ...days }))
+        const { title } = stored as { title?: string },
+          saved = saveOwn(withAllDay(own, { id, title: title?.trim() || say`新日程`, ...days }))
         if (open) act({ type: 'type', change: saved ? { was: days } : { ...open, error: '没存上，请再试一次' } })
         else if (saved) setLit(id)
         else setTrouble('没存上，请再试一次')
@@ -621,18 +606,9 @@ export function App() {
     return null
   }
   /**
-   * An all-day event, held at `from`. Over the hours it gets a time; one of a calendar becomes an own one there.
-   * Over the days an own one goes to another day.
+   * An own all-day event, held at `from`. Over the days it goes to another one, over the hours it gets a time.
    */
   function dragAllDay(event: PointerEvent<HTMLElement>, item: AllDayItem, from: string) {
-    if (!item.own)
-      return dragTo(
-        event,
-        'own',
-        ({ day, minute }) => taskSlot(day, minute),
-        (slot, monday) => putNew(slot, monday, { title: item.title, from: item.id }),
-        { title: item.title, held: 'school', item: item.id }
-      )
     const { monday } = week!,
       // The item of the open form takes the form along.
       form = popup?.kind === 'form' && (item.id === DRAFT || item.id === popup.draft.id) ? popup.draft : undefined,
@@ -660,7 +636,7 @@ export function App() {
           ghost: slot && { slot, colour: 'own' },
           faint: days ? '' : item.id,
           pulled: '',
-          held: { title, at, colour: 'own' },
+          held: { title, at, own: true },
           days: days && !form ? { id, ...days } : undefined
         })
       },
@@ -678,9 +654,7 @@ export function App() {
           return toName()
         }
         if (days && days.first === item.first) return
-        const back = days ? backTo(id, title, days) : undefined
-        if (back) return
-        const saved = back ?? (days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title }))
+        const saved = days ? saveOwn(withDays(own, id, days)) : !slot || put(slot, monday, { id, title })
         if (!saved) setTrouble('没存上，请再试一次')
         else if (days) setLit(id)
       },
@@ -742,7 +716,7 @@ export function App() {
         className="held"
         style={{ top: y + 10, ...(x > view.innerWidth - 170 ? { right: view.innerWidth - x + 4 } : { left: x + 12 }) }}
       >
-        <Mark colour={drag.held.colour ?? 'todo'}>{drag.held.colour ? G.cal : G.todo}</Mark>
+        <Mark colour={drag.held.own ? 'own' : 'todo'}>{drag.held.own ? G.cal : G.todo}</Mark>
         <b>{drag.held.title}</b>
       </div>
     )
@@ -758,7 +732,7 @@ export function App() {
     <Week
       sheet={week}
       items={weekItems(events, week.monday, ownIdOf)}
-      allDay={[...ownAllDay(carriedOver(own.allDay, drag?.days)), ...notMoved(imported, own)]}
+      allDay={[...ownAllDay(carriedOver(own.allDay, drag?.days)), ...importedAllDay(active.events)]}
       now={now}
       ghost={drag?.ghost ?? null}
       faint={drag?.faint ?? ''}
@@ -768,7 +742,7 @@ export function App() {
       lit={lit}
       unsaved={unsaved}
       side={sheetSide}
-      onRetry={() => unsaved && putNew(unsaved.slot, unsaved.monday, { title: unsaved.title, from: unsaved.from })}
+      onRetry={() => unsaved && putTask(unsaved.slot, unsaved.monday, unsaved.title)}
       onTurnWeek={weeks => act({ type: 'turn-week', weeks })}
       onToday={() => act({ type: 'go-today', start: weekStart() })}
       onPage={page => act({ type: 'turn-page', page })}

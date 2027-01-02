@@ -19,8 +19,8 @@ What it promises is in [event details](../product/2027-01-02-event-details.md), 
 Then, on several all-day events on one day: 「全天那里要显示细节，但是咱们要显示得让人看得很舒服」. Details that unfold inside the list were drawn,
 chosen, built and then dropped by the owner the same day; they wanted them beside the list, as those of any other event.
 
-Then: no arrow beside the titles, and all-day events that can be dragged, 「这个全天里面的却不能拖到其他地方」. After trying it: also those of a calendar, and timed events up
-into the all-day row. Then: one of a calendar that was dragged into the hours leaves the row.
+Then: no arrow beside the titles, and all-day events that can be dragged, 「这个全天里面的却不能拖到其他地方」. After trying it: timed events up into the all-day row. All-day
+events of a calendar could be dragged into the hours for two commits; the owner then decided that nothing imported moves.
 
 ## What changed
 
@@ -31,21 +31,17 @@ into the all-day row. Then: one of a calendar that was dragged into the hours le
   part of the screen's state (`item` in `src/shared/screen.ts`), so Esc takes one step at a time.
 - Own all-day events are dragged to another day or into the hours (`dragAllDay` in `src/renderer/src/App.tsx`, `daysMoved` in `week.ts`,
   `withDays` and `overDays` in `src/shared/own-events.ts`). Own timed events become all-day ones over the days (`whole` in `dragTo`,
-  `withAllDay`). An all-day event of a calendar becomes an own one in the hours.
-- Stored: an own event may have `from`, the id of the all-day event of a calendar it was (`dayweave.entries.v1`, `dayweave.all-day.v1`);
-  while it is there, that one is not shown (`notMoved`, `wasOnce`). What was stored before is read as it was; an older version ignores
-  `from` and shows both. A calendar that is removed and added again has new ids, so its event shows again.
+  `withAllDay`). Nothing changes in how events are stored.
 - `WeekItem` and `AllDayItem` carry `calendar` (`src/shared/week.ts`).
-- Mocks (`docs/plans/DW-027-mocks/`): S-03.06, S-03.20, S-03.21, S-03.22, the new S-03.41 to S-03.44,
+- Mocks (`docs/plans/DW-027-mocks/`): S-03.06, S-03.20, S-03.21, S-03.22, the new S-03.41 to S-03.43,
   and the working part. Two all-day events there have a place or notes now.
 
 ## Checks
 
-- `npm run check`: exit 0, 205 tests pass. New: an event brings along everything its details show; where list and details stand in
+- `npm run check`: exit 0, 202 tests pass. New: an event brings along everything its details show; where list and details stand in
   weeks 520, 770 and 1400 wide; what a title, Esc and the bar close; moved days, and an
-  all-day event that gets a time, and the other way; one of a calendar that
-  became an own one through every edit, and back.
-- `npm run verify:design`: 0 differences in 135 pictures, run in three parts (S-03; S-04; S-01 and S-02): another project's tests kept the
+  all-day event that gets a time, and the other way.
+- `npm run verify:design`: 0 differences in 134 pictures, run in three parts (S-03; S-04; S-01 and S-02): another project's tests kept the
   computer busy, and the whole run passed its limit of 100 s. With the old `Week.tsx` it finds 12 in S-03.06 and S-03.20, the missing title among them.
 - Seen in the browser preview with made-up data: [an event](../evidence/2027-01-02-dw-050-event.jpg),
   [an all-day one](../evidence/2027-01-02-dw-050-all-day.jpg), [several](../evidence/2027-01-02-dw-050-several-all-day.jpg),
@@ -55,8 +51,7 @@ into the all-day row. Then: one of a calendar that was dragged into the hours le
   ([over the days](../evidence/2027-01-02-dw-050-drag-day.jpg), [over the hours](../evidence/2027-01-02-dw-050-drag-hours.jpg)). Three own
   events out of one list, one after another.
 - Tried there with pointer events from a script: a timed event up and down again, with and without its form, in a week without an all-day
-  row too; one of a calendar [into the hours](../evidence/2027-01-02-dw-050-moved-into-hours.jpg), back by dragging and by deleting.
-  Esc cancels.
+  row too; those of a calendar, which stay where they are. Esc cancels.
 
 ## Checks not run
 

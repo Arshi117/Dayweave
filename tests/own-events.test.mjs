@@ -5,11 +5,9 @@ import {
   atSlot,
   carriedOver,
   draftError,
-  notMoved,
   overDays,
   pickedDay,
   readTyped,
-  wasOnce,
   withAllDay,
   withDays,
   withDraft,
@@ -195,45 +193,4 @@ test('while it is held over a day, an event stands there and nothing is stored',
     { id: 'b', title: '英语角', ...days }
   ])
   assert.equal(entries[0].first, '2026-12-25')
-})
-
-test('an all-day event of a calendar that became an own one is not shown twice, and comes back', () => {
-  const report = { id: 'cal-1', title: '交报告', first: '2026-12-25', last: '2026-12-26' },
-    other = { ...report, id: 'cal-2' },
-    shown = own => notMoved([report, other], own).map(item => item.id)
-  const at = { date: '2026-12-25', startTime: '14:00', endTime: '15:00' }
-  const made = withTimed({ timed: [], allDay: [] }, { id: 'a', title: '交报告', from: 'cal-1', ...at })
-  assert.deepEqual(shown({ timed: [null, { id: 'x' }], allDay: [] }), ['cal-1', 'cal-2'])
-  assert.deepEqual(shown(made), ['cal-2'])
-  // Moved, edited, all day, stored and read again: still one and the same.
-  const moved = withTimed(made, { id: 'a', ...at, date: '2026-12-23' })
-  const edited = withDraft(moved, draft({ id: 'a', title: '报告' }), '-')
-  const whole = withAllDay(edited, { id: 'a', title: '报告', first: '2026-12-22', last: '2026-12-22' })
-  const again = withDraft(whole, draft({ id: 'a', title: '报告', allDay: true }), '-')
-  const read = { timed: [], allDay: allDayFromStorage(JSON.parse(JSON.stringify(again.allDay))) }
-  const timed = withDraft(read, draft({ id: 'a' }), '-')
-  for (const own of [moved, edited, whole, again, read, timed]) assert.deepEqual(shown(own), ['cal-2'])
-  assert.deepEqual(shown(withoutEvent(timed, 'a')), ['cal-1', 'cal-2'])
-})
-
-test('an own event goes back to what it was on its days only, and under its name', () => {
-  const report = { id: 'cal-1', title: '交报告', first: '2026-12-25', last: '2026-12-26' },
-    own = {
-      timed: [
-        { id: 'a', title: '交报告', from: 'cal-1' },
-        { id: 'b', title: '交报告' }
-      ],
-      allDay: []
-    },
-    on = (id, day, title = '交报告') => wasOnce(own, id, title, { first: day, last: day }, [report])?.id
-  assert.equal(on('a', '2026-12-26'), 'cal-1')
-  assert.equal(on('a', '2026-12-24'), undefined)
-  assert.equal(on('a', '2026-12-25', '报告'), undefined)
-  assert.equal(on('b', '2026-12-25'), undefined)
-})
-
-test('all-day events stored before they could come from a calendar are read as they were', () => {
-  const old = [{ id: 'a', title: '回家', first: '2026-12-25', last: '2026-12-27' }]
-  assert.deepEqual(allDayFromStorage(old), old)
-  assert.deepEqual(allDayFromStorage([{ ...old[0], from: 7 }]), old)
 })
