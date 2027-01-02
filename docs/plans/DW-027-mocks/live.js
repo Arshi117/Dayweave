@@ -101,7 +101,7 @@ function pressConn(b, n, t) {
 }
 // The form's own item stands in the week already, faint, where it would be saved; one that is being changed moves along with its date.
 const changed = m => !m.id || !same(m.v.d, m.was.d) || !same(m.v.n, m.was.n)
-const allOf = w => { const mv = L.mv, l = w.all.filter(x => x.src === 'own' || !hid('school')).flatMap(x => (x.id === mv?.id ? inWeek({ ...x, ...mv, lit: 1 }, L.wk) : x)), e = L.edit; if (!e?.all || !changed(e)) return l; return [...l.filter(x => x.id !== e.id), ...inWeek({ ...AD('new', e.title, 0, 0, 'own'), first: dayNo(e.v.d), last: dayNo(e.v.n) }, L.wk)] }
+const allOf = w => { const mv = L.mv, l = w.all.filter(x => x.src === 'own' || !hid('school')).flatMap(x => (x.id === mv?.id ? inWeek({ ...x, ...mv, lit: 1 }, L.wk) : x)).concat(L.up ? [{ ...AD('up', L.up.title, L.up.d, L.up.d, 'own'), lit: 1 }] : []), e = L.edit; if (!e?.all || !changed(e)) return l; return [...l.filter(x => x.id !== e.id), ...inWeek({ ...AD('new', e.title, 0, 0, 'own'), first: dayNo(e.v.d), last: dayNo(e.v.n) }, L.wk)] }
 const withNew = data => { const e = L.edit; if (!e || e.all || !changed(e)) return data; const d = rel(e.v.d), s = clockOf(e.sv ?? hm(e.s)), x = clockOf(e.ev ?? hm(e.e)); return data.map((l, i) => { const own = l.filter(y => y.id !== e.id); return i === d && s != null && x > s ? [...own, { id: 'new', title: e.title, s, e: x, place: '', src: 'own' }].sort((p, q) => p.s - q.s) : own }) }
 function liveWeek() {
   const w = WKS[L.wk], all = w.data.flat(), e = all.find(x => x.id === L.sel), d = e ? w.data.findIndex(x => x.includes(e)) : 0
@@ -359,7 +359,7 @@ function startLive() {
   })
   r.addEventListener('contextmenu', e => { if (e.target.closest('.tbt')) { e.preventDefault(); return menu('text') } const s = slot(e); if (!s) return; e.preventDefault(); if (e.target.closest('.ev')) return; L.edit = null; L.sel = ''; L.menu = { d: s.d, s: clampN(Math.floor(s.m / 15) * 15, 0, 1380) }; live(); r.querySelector('.menu button')?.focus({ preventScroll: true }) })
   r.addEventListener('pointerdown', e => {
-    skip = false; const q = !e.button && e.target.closest('[data-move]'), x = q && SPANS.find(x => x.id === q.dataset.move)
+    skip = false; const q = !e.button && e.target.closest('[data-move]'), x = q && (SPANS.find(x => x.id === q.dataset.move) || WKS[L.wk].all.find(x => x.id === q.dataset.move))
     if (x && L.edit?.id !== x.id) { const b = q.getBoundingClientRect(), c = [...r.querySelectorAll('.week .day')].findIndex(c => e.clientX < c.getBoundingClientRect().right + 3 && e.clientX >= b.left); g = { px: e.clientX, py: e.clientY, kind: 'all', x, name: x.title, d: q.dataset.all ? c : +L.sel.slice(1) }; return }
     if (e.button || e.target.closest('input,.pop,.whead,.ad')) return
     const j = e.target.closest('[data-job]'), v = e.target.closest('.day .ev[data-own]'), grip = e.target.closest('.grip'), day = e.target.closest('.day'), base = { px: e.clientX, py: e.clientY }
@@ -371,10 +371,11 @@ function startLive() {
   })
   addEventListener('pointermove', e => {
     if (!g) return; if (!g.on && Math.hypot(e.clientX - g.px, e.clientY - g.py) < 4) return
-    if (!g.on) { g.on = true; showTip(null); getSelection()?.removeAllRanges(); g.form = g.f && L.edit && L.edit.id === g.f.e.id; if (g.form) { live(); g.old = { ...L.edit, v: { ...L.edit.v } } } if (g.kind !== 'panel' && !g.form && (L.edit || L.sel || L.menu)) { Object.assign(L, { edit: null, sel: '', menu: null }); live() } if (g.kind === 'job' || g.kind === 'all') { g.el = document.createElement('div'); g.el.className = 'dw d4 fly'; g.el.innerHTML = `<div class="held">${g.kind === 'all' ? mk('own', G.cal) : mk('todo', G.todo)}<b>${g.name}</b></div>`; document.body.append(g.el) } }
+    if (!g.on) { g.on = true; showTip(null); getSelection()?.removeAllRanges(); g.form = g.f && L.edit && L.edit.id === g.f.e.id; if (g.form) { live(); g.old = { ...L.edit, v: { ...L.edit.v } } } if (g.kind !== 'panel' && !g.form && (L.edit || L.sel || L.menu)) { Object.assign(L, { edit: null, sel: '', menu: null }); live() } if (g.kind === 'job' || g.kind === 'all') { g.el = document.createElement('div'); g.el.className = 'dw d4 fly'; g.el.innerHTML = `<div class="held">${g.kind === 'all' ? mk(g.x.src, G.cal) : mk('todo', G.todo)}<b>${g.name}</b></div>`; document.body.append(g.el) } }
     if (g.kind === 'panel') { const k = scale4(); L.px = clampN(g.x0 + (e.clientX - g.px) / k, 6, DS - 306); L.py = clampN(g.y0 + (e.clientY - g.py) / k, roof() + 6, floor() - 60); return place() }
     if (g.el) Object.assign(g.el.style, { left: e.clientX + 12 + 'px', top: e.clientY + 10 + 'px' })
-    if (g.kind === 'all') { const d = above(e), by = d - g.d, mv = d === null ? null : { id: g.x.id, first: g.x.first + by, last: g.x.last + by }, off = mv ? '' : g.x.id; if (L.mv?.first !== mv?.first || L.off !== off) { L.mv = mv; L.off = off; live() } if (mv) { g.to = null; return } }
+    if (g.kind === 'move' && !g.form) { const d = above(e); if (d !== (L.up?.d ?? null)) { L.up = d === null ? null : { d, title: g.f.e.title }; L.off = d === null ? '' : g.f.e.id; live() } if (d !== null) { g.to = null; return } }
+    if (g.kind === 'all' && g.x.src === 'own') { const d = above(e), by = d - g.d, mv = d === null ? null : { id: g.x.id, first: g.x.first + by, last: g.x.last + by }, off = mv ? '' : g.x.id; if (L.mv?.first !== mv?.first || L.off !== off) { L.mv = mv; L.off = off; live() } if (mv) { g.to = null; return } }
     const s = slot(e); g.to = null; if (!s) { r.querySelector('.ghost')?.remove(); return }
     if (g.kind === 'job' || g.kind === 'all') { const a = clampN(snap(s.m), 0, 1425); g.to = { d: s.d, s: a, e: Math.min(1440, a + 60) } }
     // Held at the lower edge: within its day the end changes, over another day all of it moves.
@@ -383,19 +384,25 @@ function startLive() {
     if (g.kind === 'new') { const a = Math.floor(g.at.m / 15) * 15, b = clampN(snap(s.m), 0, 1440); g.to = { d: g.at.d, s: Math.min(a, b), e: Math.max(a + 15, b) } }
     shade(g.to.d, g.to.s, g.to.e, g.kind === 'job' ? 'todo' : 'own'); if (g.form) along(g.to)
   })
-  const undo = k => { L.mv = null; L.off = ''; if (k.form && L.edit) L.edit = { ...k.old, fresh: true }; live() } // let go outside: the form is as it was
+  const undo = k => { L.mv = L.up = null; L.off = ''; if (k.form && L.edit) L.edit = { ...k.old, fresh: true }; live() } // let go outside: the form is as it was
   const stay = () => { live(); const i = r.querySelector('.pop input'); i?.focus({ preventScroll: true }); i?.setSelectionRange(99, 99) }
   const drop = () => {
     if (!g) return; const k = g; g = null; k.el?.remove(); if (!k.on) { if (k.kind === 'new' && !L.edit && !L.sel && !L.menu) { const s = clampN(Math.floor(k.at.m / 60) * 60, 0, 1380); skip = true; setTimeout(() => (skip = false)); startEdit({ d: k.at.d, s, e: s + 60, title: '' }) } return }
     skip = true; setTimeout(() => (skip = false)); 
     if (k.kind === 'panel') { const own = rest4(r.querySelector('.panel').offsetHeight); if (Math.abs(L.py - own.y) < 14 && (L.mac ? [own.x] : [14, DS - 314]).some(x => Math.abs(L.px - x) < 14)) { L.left = !L.mac && L.px < 422; L.px = L.py = null } // back in its own place: opens above what is pressed again
       return place() }
+    const light = x => { x.lit = 1; live(); setTimeout(() => { delete x.lit; if (L.wk !== null && !L.edit && !g) live() }, 1600) }
+    if (L.up) {
+      const { d } = L.up, { id, title } = k.f.e, first = L.wk * 7 + d; L.up = null; L.off = ''; wipe(id)
+      SPANS.push({ ...AD(id, title, 0, 0, 'own'), first, last: first }); WKS[L.wk].all.push(...inWeek(SPANS.at(-1), L.wk)); return light(WKS[L.wk].all.at(-1))
+    }
+    if (k.kind === 'all' && k.x.src !== 'own') { if (!k.to) return live(); const id = 'e' + ++uid; put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own' }); live(); return flash(id) }
     if (k.kind === 'all') {
       const mv = L.mv, { id } = k.x; L.mv = null; L.off = ''
       if (!mv && k.to) { wipe(id); put(k.to.d, { id, title: k.name, s: k.to.s, e: k.to.e, place: '', src: 'own' }); live(); return flash(id) }
       if (!mv || mv.first === k.x.first) return live()
       Object.assign(k.x, mv); for (const n in WKS) WKS[n].all = [...WKS[n].all.filter(x => x.id !== id), ...inWeek(k.x, n)]
-      const now = WKS[L.wk].all.find(x => x.id === id); now.lit = 1; live(); return void setTimeout(() => { delete now.lit; if (L.wk !== null && !L.edit && !g) live() }, 1600)
+      return light(WKS[L.wk].all.find(x => x.id === id))
     }
     if (!k.to) return undo(k)
     if (k.kind === 'new') return startEdit({ ...k.to, title: '' })

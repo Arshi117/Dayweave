@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {
   allDayFromStorage,
   atSlot,
+  carriedOver,
   draftError,
   overDays,
   pickedDay,
   readTyped,
+  withAllDay,
   withDays,
   withDraft,
   withoutEvent,
@@ -162,4 +164,33 @@ test('the open form of an all-day event goes along with it, and a closed month s
   const next = { ...old, ...overDays(old, { first: '2026-12-31', last: '2027-01-02' }, '2027-01-01') }
   assert.deepEqual([next.first, next.last, next.at.day], ['2026-12-31', '2027-01-02', '2027-01-01'])
   assert.deepEqual([next.typed, next.error, next.month], [null, '', null])
+})
+
+test('a timed event becomes an all-day one, once, and keeps its id', () => {
+  const own = withTimed(
+    { timed: [], allDay: [] },
+    { id: 'a', title: '搬家', date: '2026-12-23', startTime: '14:00', endTime: '15:00' }
+  )
+  const entry = { id: 'a', title: '搬家', first: '2026-12-25', last: '2026-12-25' }
+  assert.deepEqual(withAllDay(own, entry), { timed: [], allDay: [entry] })
+})
+
+test('dragged up with its form open it is all day, dragged down it has a time, and back', () => {
+  const timed = draft()
+  const up = { ...timed, ...overDays(timed, { first: '2026-12-24', last: '2026-12-24' }, '2026-12-24') }
+  assert.deepEqual([up.allDay, up.first, up.last], [true, '2026-12-24', '2026-12-24'])
+  const down = { ...up, ...atSlot(up, '2026-12-23', { start: 600, end: 660 }) }
+  assert.deepEqual([down.allDay, down.first, down.last, down.start], [false, '2026-12-23', '2026-12-23', '10:00'])
+})
+
+test('while it is held over a day, an event stands there and nothing is stored', () => {
+  const entries = [{ id: 'a', title: '回家', first: '2026-12-25', last: '2026-12-25' }],
+    days = { first: '2026-12-22', last: '2026-12-22' }
+  assert.equal(carriedOver(entries, undefined), entries)
+  assert.deepEqual(carriedOver(entries, { id: 'a', ...days }), [{ ...entries[0], ...days }])
+  assert.deepEqual(carriedOver(entries, { id: 'b', title: '英语角', ...days }), [
+    entries[0],
+    { id: 'b', title: '英语角', ...days }
+  ])
+  assert.equal(entries[0].first, '2026-12-25')
 })

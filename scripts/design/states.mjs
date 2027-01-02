@@ -641,6 +641,23 @@ export function states(mock) {
     async app => app.drag(await app.where('.ad .ev | 回家吃饭'), await slot(app, 1, 840), false),
     carried
   )
+  // The other way, and one of a calendar.
+  week(
+    'S-03.43',
+    { allDay: { 0: ALLDAY[1] } },
+    async app => {
+      const { x, top } = await app.where('.ev | 英语角'),
+        { y } = await app.where('.ad .ev | 校运会')
+      await app.drag({ x, y: top + 3 }, { x: (await slot(app, 1, 840)).x, y }, false)
+    },
+    { pointer: true }
+  )
+  week(
+    'S-03.44',
+    { allDay: { 0: ALLDAY[1] } },
+    async app => app.drag(await app.where('.ad .ev | 校运会'), await slot(app, 1, 840), false),
+    carried
+  )
 
   // S-04 settings
   sources('S-04.01', { none: true }, undefined, { parts: ['.conn', PANEL] })

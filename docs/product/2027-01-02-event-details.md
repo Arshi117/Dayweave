@@ -30,14 +30,16 @@ Changes the row "details" of S-03 in [v2](2026-12-23-product-v2.md); everything 
 - Not chosen: details that unfold inside the list (built and tried, 「我还是不喜欢这个设计」), all of them open under one another, and titles and
   details as two halves of one window.
 
-## S-03 Dragging an all-day event (.41, .42)
+## S-03 Dragging between the days and the hours (.41 to .44)
 
 - An own all-day event is dragged like a timed one, by its bar or by its title in the list. The list closes when the drag begins.
 - Over the head or the all-day row of a day it moves to that day and keeps its length. The row shows it there before it is let go.
-- Over the hours it gets a time there, an hour long, and is no longer all day, also when it lasted several days. In its form 全天 makes it
-  all day again.
-- While its form is open, the form goes along over the days; over the hours nothing changes.
+- Over the hours it gets a time there, an hour long, and is no longer all day, also when it lasted several days.
+- An own timed event dragged up, over the head or the all-day row of a day, becomes an all-day event of that day. The row appears when
+  the week had none. Held at its lower edge it does not: that changes its end.
+- An all-day event of a calendar dragged into the hours leaves an own event there, an hour long, and stays as it is, as with 排时间. It
+  cannot go to another day, and timed events of a calendar cannot be dragged: both belong to their calendar.
+- An open form goes along, and its 全天 changes with the place.
 - Let go anywhere else, or Esc: it stays as it was.
-- Events from a calendar cannot be dragged, all-day or not.
-- Why: the owner, 2027-01-02: 「非全天元素，想拖都是可以拖到其他地方的，但是这个全天里面的却不能拖到其他地方」.
-- Left out: a timed event dragged up into the all-day row. Nobody asked for it; its form does that.
+- Why: the owner, 2027-01-02: 「非全天元素，想拖都是可以拖到其他地方的，但是这个全天里面的却不能拖到其他地方」, and after trying it:
+  「剩下两项我又拖不了了，而且这个有时间的待日程，我不可以往上拖到全天那里」. The two left were of a calendar.

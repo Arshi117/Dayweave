@@ -38,6 +38,19 @@ export function allDayFromStorage(value: unknown): AllDayEntry[] {
       : []
   })
 }
+/** The id a timed event has while it is held over the days: its own may stand there in the open form. */
+export const CARRIED = 'carried'
+/** The own all-day events while one is dragged over `days`. With a `title` it had a time before. */
+export const carriedOver = (
+  entries: readonly AllDayEntry[],
+  days: { id: string; title?: string; first: string; last: string } | undefined
+): readonly AllDayEntry[] => {
+  if (!days) return entries
+  const { id, title, first, last } = days
+  return title === undefined
+    ? entries.map(entry => (entry.id === id ? { ...entry, first, last } : entry))
+    : [...entries, { id, title, first, last }]
+}
 export const ownAllDay = (entries: readonly AllDayEntry[]): AllDayItem[] =>
   entries.map(entry => ({ ...entry, own: true, place: '', calendar: '', notes: '' }))
 
@@ -55,21 +68,23 @@ export function onDay(draft: EventDraft, day: string): Partial<EventDraft> {
     askedAt: 0
   }
 }
-/** Where its item was dragged to. A month that is open shows that day. */
+/** Where its item was dragged to, into the hours. A month that is open shows that day. */
 export const atSlot = (draft: EventDraft, day: string, slot: { start: number; end: number }): Partial<EventDraft> => ({
   ...onDay(draft, day),
+  allDay: false,
   month: draft.month && { ...monthOf(day), view: 'days' },
   start: clockOf(slot.start),
   end: clockOf(slot.end),
   at: { day, minute: slot.start }
 })
-/** Where its all-day event was dragged to, and the form beside `day`. A month that is open shows the first day. */
+/** Where its item was dragged to, over whole days, and the form beside `day`. A month that is open shows the first day. */
 export const overDays = (
   draft: EventDraft,
   days: { first: string; last: string },
   day: string
 ): Partial<EventDraft> => ({
   ...onDay(draft, days.first),
+  allDay: true,
   last: days.last,
   month: draft.month && { ...monthOf(days.first), view: 'days' },
   at: { ...draft.at, day }
@@ -117,7 +132,7 @@ export function withDraft(own: OwnEvents, draft: EventDraft, newId: string): Own
     const entry = { id, title, first: draft.first, last: draft.last }
     return own.allDay.some(item => item.id === id)
       ? { ...own, allDay: own.allDay.map(item => (item.id === id ? entry : item)) }
-      : { timed: withoutEvent(own, id).timed, allDay: [...own.allDay, entry] }
+      : withAllDay(own, entry)
   }
   return withTimed(own, {
     id,
@@ -126,6 +141,11 @@ export function withDraft(own: OwnEvents, draft: EventDraft, newId: string): Own
     startTime: clockOf(readClock(draft.start) ?? 0),
     endTime: clockOf(readClock(draft.end) ?? 0)
   })
+}
+/** A timed event, or a new one, becomes an all-day one. */
+export const withAllDay = (own: OwnEvents, entry: AllDayEntry): OwnEvents => {
+  const others = withoutEvent(own, entry.id)
+  return { ...others, allDay: [...others.allDay, entry] }
 }
 export const withDays = (own: OwnEvents, id: string, { first, last }: { first: string; last: string }): OwnEvents => ({
   ...own,

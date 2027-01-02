@@ -335,7 +335,7 @@ export function Week(props: WeekProps) {
                       own === here.length ? 'own' : own ? 'mix' : 'school',
                       to < today ? 'past' : '',
                       marked ? 'sel' : '',
-                      alone?.own ? 'moves' : '',
+                      alone ? 'moves' : '',
                       alone && (drafted || alone.id === props.faint) ? 'faint' : '',
                       here.some(item => item.id === props.carried)
                         ? 'drop'
@@ -345,7 +345,7 @@ export function Week(props: WeekProps) {
                     ].join(' ')}
                     aria-label={here.length > 1 ? name : say`${name}，全天`}
                     onPointerDown={event => {
-                      if (!alone?.own || event.button) return
+                      if (!alone || event.button) return
                       const { left, width } = event.currentTarget.getBoundingClientRect(),
                         held = from + Math.floor(((event.clientX - left) / width) * (to - from + 1))
                       props.onDragAllDay(event, alone, shiftDay(monday, Math.min(to, held)))
@@ -714,9 +714,9 @@ function AllDayPop({
           <button
             key={item.id}
             type="button"
-            className={item.own ? 'moves' : undefined}
+            className="moves"
             aria-expanded={item === picked}
-            onPointerDown={event => item.own && !event.button && onDragAllDay(event, item, day)}
+            onPointerDown={event => !event.button && onDragAllDay(event, item, day)}
             onClick={event => {
               const button = event.currentTarget
               pressed.current = button
